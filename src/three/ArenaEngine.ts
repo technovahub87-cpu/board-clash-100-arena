@@ -160,7 +160,6 @@ export class ArenaEngine {
   private sceneryGeometries: THREE.BufferGeometry[] = [];
   private sceneryMaterials: THREE.Material[] = [];
 
-  // Sculpted Animal / Chess Tokens
   private playerToken = new THREE.Group();
   private rivalToken = new THREE.Group();
   private playerVisual = new THREE.Group();
@@ -174,7 +173,6 @@ export class ArenaEngine {
   private currentPlayerPrimary = 0x06b6d4;
   private currentPlayerAccent = 0xfbbf24;
 
-  // Distinct Dice for Player vs Rival
   private playerDiceGroup!: THREE.Group;
   private rivalDiceGroup!: THREE.Group;
   private activeDiceOwner: TurnOwner = 'player';
@@ -182,7 +180,7 @@ export class ArenaEngine {
     active: false,
     crashShake: 0,
     elapsed: 0,
-    duration: 0.62,
+    duration: 0.56,
     targetQuat: new THREE.Quaternion(),
     startQuat: new THREE.Quaternion(),
     anchorPos: new THREE.Vector3(0, 2.2, 0),
@@ -227,7 +225,6 @@ export class ArenaEngine {
     submergeDuration: 1,
   };
 
-  // Balanced centered 1-100 Board View + dramatic tile zoom focus
   private userInteracting = false;
   private smoothTarget = new THREE.Vector3(0, 0.3, 0.4);
   private desiredCameraPos = new THREE.Vector3(0, 32.0, 20.5);
@@ -260,7 +257,7 @@ export class ArenaEngine {
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.1;
+    this.renderer.toneMappingExposure = 1.14;
     this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -339,10 +336,10 @@ export class ArenaEngine {
   }
 
   private setupLights() {
-    this.hemiLight = new THREE.HemisphereLight(0xfef08a, 0x78350f, 0.9);
+    this.hemiLight = new THREE.HemisphereLight(0xfef08a, 0x78350f, 0.95);
     this.scene.add(this.hemiLight);
 
-    this.keyLight = new THREE.DirectionalLight(0xfff7d6, 2.3);
+    this.keyLight = new THREE.DirectionalLight(0xfff7d6, 2.35);
     this.keyLight.position.set(16, 28, 18);
     this.keyLight.castShadow = !this.isSoftwareGl;
     this.keyLight.shadow.mapSize.set(2048, 2048);
@@ -357,7 +354,7 @@ export class ArenaEngine {
     this.keyLight.shadow.normalBias = 0.02;
     this.scene.add(this.keyLight);
 
-    this.rimLight = new THREE.DirectionalLight(0xf59e0b, 0.9);
+    this.rimLight = new THREE.DirectionalLight(0xf59e0b, 0.95);
     this.rimLight.position.set(-18, 14, -22);
     this.scene.add(this.rimLight);
   }
@@ -380,7 +377,6 @@ export class ArenaEngine {
     this.arenaFloor.receiveShadow = true;
     this.scene.add(this.arenaFloor);
 
-    // Solid unified plinth flush beneath all 100 tiles (zero awkward poles)
     const deckShape = createRoundedSlabShape(29.2, 29.2, 1.4);
     const deckGeo = new THREE.ExtrudeGeometry(deckShape, {
       depth: 0.54,
@@ -412,7 +408,7 @@ export class ArenaEngine {
     this.deckRimMat = new THREE.MeshStandardMaterial({
       color: 0xfbbf24,
       emissive: 0xfbbf24,
-      emissiveIntensity: 0.45,
+      emissiveIntensity: 0.48,
       roughness: 0.25,
       metalness: 0.78,
     });
@@ -518,9 +514,6 @@ export class ArenaEngine {
     }
   }
 
-  /**
-   * Builds taller, bolder sculpted 3D Animal, Chess, and Crystal Avatar figures (bottom-center pivot y = 0).
-   */
   private buildSculptedPiece(
     style: TokenStyleId,
     primaryHex: number,
@@ -546,7 +539,6 @@ export class ArenaEngine {
       metalness: 0.3,
     });
 
-    // Shared tiered plinth base
     const base1 = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.66, 0.14, 24), accentMat);
     base1.position.y = 0.07;
     base1.castShadow = true;
@@ -579,7 +571,6 @@ export class ArenaEngine {
       const isGrandparent = style === 'crystal_grandparent';
       const isDad = style === 'crystal_dad';
 
-      // Faceted hexagonal crystal torso/robe
       const torsoTopR = isDad ? 0.36 : isFemaleGown ? 0.24 : 0.3;
       const torsoBotR = isFemaleGown || isGrandparent ? 0.44 : 0.26;
       const torsoH = isDad || isGrandparent ? 0.68 : 0.58;
@@ -590,12 +581,10 @@ export class ArenaEngine {
       torso.position.y = 0.24 + torsoH / 2;
       torso.castShadow = true;
 
-      // Glowing inner crystal heart/core
       const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), coreMat);
       core.position.y = 0.24 + torsoH * 0.55;
       piece.add(torso, core);
 
-      // Faceted arms
       const armGeo = new THREE.CylinderGeometry(0.08, 0.07, 0.38, 6);
       const armL = new THREE.Mesh(armGeo, crystalMat);
       armL.position.set(-(torsoTopR + 0.08), 0.24 + torsoH * 0.65, 0);
@@ -611,14 +600,12 @@ export class ArenaEngine {
       }
       piece.add(armL, armR);
 
-      // Faceted Crystal Head
       const headY = 0.24 + torsoH + 0.23;
       const head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.26, 0), crystalMat);
       head.position.set(0, headY, 0);
       head.castShadow = true;
       piece.add(head);
 
-      // Crisp luminous crystal eyes
       const eyeGeo = new THREE.SphereGeometry(0.042, 8, 8);
       const eyeL = new THREE.Mesh(eyeGeo, darkMat);
       eyeL.position.set(-0.09, headY + 0.02, 0.23);
@@ -627,7 +614,6 @@ export class ArenaEngine {
       piece.add(eyeL, eyeR);
 
       if (style === 'crystal_boy') {
-        // Crystal cap visor & spiky crystal hair crest
         const capCrown = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.27, 0.14, 6), coreMat);
         capCrown.position.set(0, headY + 0.18, -0.02);
         const visor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.06, 0.22), coreMat);
@@ -636,7 +622,6 @@ export class ArenaEngine {
         spike.position.set(0, headY + 0.35, -0.04);
         piece.add(capCrown, visor, spike);
       } else if (style === 'crystal_girl') {
-        // Twin crystal ponytails + top star gem
         const tailGeo = new THREE.ConeGeometry(0.12, 0.36, 6);
         const tailL = new THREE.Mesh(tailGeo, coreMat);
         tailL.position.set(-0.28, headY + 0.04, -0.06);
@@ -649,7 +634,6 @@ export class ArenaEngine {
         topGem.name = 'crest';
         piece.add(tailL, tailR, topGem);
       } else if (style === 'crystal_mom') {
-        // Glowing crystal tiara + chest heart gem
         const tiara = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.045, 6, 8, Math.PI), coreMat);
         tiara.position.set(0, headY + 0.22, 0.04);
         const crestGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.13, 0), coreMat);
@@ -659,7 +643,6 @@ export class ArenaEngine {
         brooch.position.set(0, 0.64, 0.31);
         piece.add(tiara, crestGem, brooch);
       } else if (style === 'crystal_dad') {
-        // Broad crystal hero pauldrons + chest tie gem
         const pauldronGeo = new THREE.OctahedronGeometry(0.17, 0);
         const pL = new THREE.Mesh(pauldronGeo, coreMat);
         pL.position.set(-0.38, 0.84, 0);
@@ -672,7 +655,6 @@ export class ArenaEngine {
         hairRidge.position.set(0, headY + 0.22, 0);
         piece.add(pL, pR, tie, hairRidge);
       } else if (style === 'crystal_grandparent') {
-        // Round golden spectacles + crystal walking cane + halo crown
         const rimGeo = new THREE.TorusGeometry(0.065, 0.018, 6, 12);
         const glassL = new THREE.Mesh(rimGeo, accentMat);
         glassL.position.set(-0.09, headY + 0.02, 0.245);
@@ -687,7 +669,6 @@ export class ArenaEngine {
         halo.position.set(0, headY + 0.28, 0);
         piece.add(glassL, glassR, caneShaft, caneOrb, halo);
       } else {
-        // crystal_friend: glowing headphones + floating rotating star crest
         const band = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.04, 6, 14, Math.PI), coreMat);
         band.position.set(0, headY + 0.04, 0);
         const cupGeo = new THREE.CylinderGeometry(0.1, 0.1, 0.08, 8);
@@ -702,7 +683,6 @@ export class ArenaEngine {
         piece.add(band, cupL, cupR, starCrest);
       }
     } else if (style === 'knight') {
-      // Sculpted Chess Steed / Horse
       const neck = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.64, 0.44), bodyMat);
       neck.position.set(0, 0.54, -0.05);
       neck.rotation.x = 0.22;
@@ -731,7 +711,6 @@ export class ArenaEngine {
 
       piece.add(neck, snout, mane, earL, earR, eyeL, eyeR);
     } else if (style === 'lion') {
-      // Sculpted Savanna Lion with golden radial mane
       const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 0.52, 16), bodyMat);
       torso.position.y = 0.48;
       torso.castShadow = true;
@@ -760,7 +739,6 @@ export class ArenaEngine {
 
       piece.add(torso, maneRing, head, snout, earL, earR, eyeL, eyeR);
     } else if (style === 'fox') {
-      // Sculpted Swift Fox with pointed ears & bushy tail
       const torso = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.62, 14), bodyMat);
       torso.position.y = 0.54;
       torso.castShadow = true;
@@ -790,7 +768,6 @@ export class ArenaEngine {
 
       piece.add(torso, head, snout, earL, earR, tail, tailTip);
     } else if (style === 'crown') {
-      // Sculpted Crown Rook Tower
       const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 0.6, 16), bodyMat);
       tower.position.y = 0.52;
       tower.castShadow = true;
@@ -819,7 +796,6 @@ export class ArenaEngine {
       gem.name = 'crest';
       piece.add(tower, collar, gem);
     } else {
-      // Sculpted Sky Dragon Crest
       const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.38, 0.62, 12), bodyMat);
       body.position.y = 0.54;
       body.castShadow = true;
@@ -849,14 +825,10 @@ export class ArenaEngine {
       piece.add(body, wingL, wingR, head, hornL, hornR);
     }
 
-    // Taller & bolder proportions clearly visible even zoomed out across 1-100 board
     piece.scale.setScalar(1.38);
     return piece;
   }
 
-  /**
-   * Builds a distinct opposing Crimson-Obsidian Challenger 3D figure for the Rival / Online opponent.
-   */
   private buildRivalGladiatorPiece(): THREE.Group {
     const piece = new THREE.Group();
 
@@ -1506,14 +1478,10 @@ export class ArenaEngine {
     this.sceneryMaterials = [];
   }
 
-  /**
-   * Lag-free Cartoon Animals & Scenery per theme (no repetitive cones, rings, or plain boxes).
-   */
   private rebuildCartoonScenery(theme: LevelTheme) {
     this.clearSceneryGroup();
     const style = theme.sceneryStyle;
 
-    // Shared low-segment helper geometries registered once per theme rebuild
     const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => {
       this.sceneryGeometries.push(g);
       return g;
@@ -1527,7 +1495,6 @@ export class ArenaEngine {
     const whiteMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.7 }));
 
     if (style === 'savanna') {
-      // Cartoon Savanna: Rolling Hills, Sun, Acacia Trees, Cartoon Giraffes & Elephants
       const hillMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.88 }));
       const sunMat = trackMat(new THREE.MeshBasicMaterial({ color: 0xfef08a }));
       const trunkMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 }));
@@ -1649,7 +1616,6 @@ export class ArenaEngine {
         }
       }
     } else if (style === 'comic') {
-      // Comic Sky Park: Cartoon Hot-Air Balloons, Fluffy Clouds & Friendly Perched Birds
       const balloonColors = [0xf472b6, 0xfacc15, 0x38bdf8, 0x34d399];
       const balloonMats = balloonColors.map((c) =>
         trackMat(new THREE.MeshStandardMaterial({ color: c, roughness: 0.45 }))
@@ -1667,7 +1633,6 @@ export class ArenaEngine {
         const ang = (i / 12) * Math.PI * 2;
         const dist = 21 + (i % 3) * 3.2;
         if (i % 3 === 0) {
-          // Cartoon Perched Bird
           const bird = new THREE.Group();
           const mat = balloonMats[i % balloonMats.length];
           const body = new THREE.Mesh(birdBodyGeo, mat);
@@ -1689,7 +1654,6 @@ export class ArenaEngine {
           bird.lookAt(0, -0.68, 0);
           this.sceneryGroup.add(bird);
         } else if (i % 3 === 1) {
-          // Cartoon Hot-Air Balloon
           const bal = new THREE.Group();
           const env = new THREE.Mesh(balloonGeo, balloonMats[i % balloonMats.length]);
           env.scale.set(1, 1.22, 1);
@@ -1709,7 +1673,6 @@ export class ArenaEngine {
             spinZ: 0,
           });
         } else {
-          // Fluffy Cartoon Cloud
           const cloud = new THREE.Group();
           const c1 = new THREE.Mesh(cloudPuffGeo, whiteMat);
           const c2 = new THREE.Mesh(cloudPuffGeo, whiteMat);
@@ -1733,7 +1696,6 @@ export class ArenaEngine {
         }
       }
     } else if (style === 'canyon') {
-      // Desert Canyon: Layered Sandstone Mesas, Blooming Cacti, Cartoon Desert Foxes & Tortoises
       const mesaMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.88 }));
       const capMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xfb923c, roughness: 0.72 }));
       const cactusMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.7 }));
@@ -1758,7 +1720,6 @@ export class ArenaEngine {
         grp.lookAt(0, -0.68, 0);
 
         if (i % 4 === 0) {
-          // Blooming Saguaro Cactus
           const trunk = new THREE.Mesh(cactusTrunkGeo, cactusMat);
           trunk.position.y = 1.55;
           const armL = new THREE.Mesh(cactusArmGeo, cactusMat);
@@ -1771,7 +1732,6 @@ export class ArenaEngine {
           flower.position.y = 3.05;
           grp.add(trunk, armL, armR, flower);
         } else if (i % 4 === 1) {
-          // Cartoon Desert Tortoise
           const shell = new THREE.Mesh(shellGeo, shellMat);
           shell.position.y = 0.35;
           const head = new THREE.Mesh(bloomGeo, capMat);
@@ -1790,7 +1750,6 @@ export class ArenaEngine {
           });
           grp.add(shell, head);
         } else if (i % 4 === 2) {
-          // Cartoon Desert Fox
           const body = new THREE.Mesh(foxBodyGeo, foxMat);
           body.rotation.x = Math.PI / 2;
           body.position.y = 0.75;
@@ -1806,7 +1765,6 @@ export class ArenaEngine {
           tail.rotation.x = -0.7;
           grp.add(body, head, earL, earR, tail);
         } else {
-          // Rounded Sandstone Mesa
           const hScale = 0.7 + (i % 2) * 0.35;
           const mesa = new THREE.Mesh(mesaGeo, mesaMat);
           mesa.scale.y = hScale;
@@ -1818,7 +1776,6 @@ export class ArenaEngine {
         this.sceneryGroup.add(grp);
       }
     } else if (style === 'crystal') {
-      // Frost Wildlife: Cute Cartoon Penguins & Polar Bears on Ice Floes + Smooth Snowdrifts
       const iceMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xbae6fd, roughness: 0.3 }));
       const snowMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xf0f9ff, roughness: 0.7 }));
       const penguinBlackMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45 }));
@@ -1841,7 +1798,6 @@ export class ArenaEngine {
         grp.lookAt(0, -0.68, 0);
 
         if (i % 3 === 0) {
-          // Cute Cartoon Penguin on Ice Floe
           const floe = new THREE.Mesh(floeGeo, iceMat);
           floe.position.y = 0.25;
           const body = new THREE.Mesh(pBodyGeo, penguinBlackMat);
@@ -1860,7 +1816,6 @@ export class ArenaEngine {
           footR.position.set(0.34, 0.62, 0.35);
           grp.add(floe, body, belly, beak, footL, footR);
         } else if (i % 3 === 1) {
-          // Cartoon Polar Bear on Ice Floe
           const floe = new THREE.Mesh(floeGeo, iceMat);
           floe.scale.set(1.2, 1, 1.2);
           floe.position.y = 0.25;
@@ -1878,7 +1833,6 @@ export class ArenaEngine {
           nose.position.set(0, 1.6, 1.6);
           grp.add(floe, body, head, earL, earR, nose);
         } else {
-          // Smooth Polar Snowbank
           const drift = new THREE.Mesh(snowDriftGeo, snowMat);
           drift.scale.set(1.15, 0.65, 1.15);
           grp.add(drift);
@@ -1886,9 +1840,15 @@ export class ArenaEngine {
         this.sceneryGroup.add(grp);
       }
     } else if (style === 'arcade') {
-      // Neon Toybox Sky: Cute Cartoon Robo-Pups & Floating Toy Blimps
       const bodyMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35 }));
-      const trimMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x10b981, emissiveIntensity: 0.65, roughness: 0.3 }));
+      const trimMat = trackMat(
+        new THREE.MeshStandardMaterial({
+          color: 0x34d399,
+          emissive: 0x10b981,
+          emissiveIntensity: 0.65,
+          roughness: 0.3,
+        })
+      );
       const blimpMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x818cf8, roughness: 0.35 }));
       const visorMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2 }));
 
@@ -1903,7 +1863,6 @@ export class ArenaEngine {
         const dist = 21.5 + (i % 2) * 3.5;
 
         if (i % 2 === 0) {
-          // Cute Cartoon Robo-Pup Mascot
           const bot = new THREE.Group();
           bot.position.set(Math.cos(ang) * dist, -0.68, Math.sin(ang) * dist);
           bot.lookAt(0, -0.68, 0);
@@ -1919,7 +1878,6 @@ export class ArenaEngine {
           bot.add(torso, head, visor, ant);
           this.sceneryGroup.add(bot);
         } else {
-          // Floating Cartoon Toy Blimp
           const blimp = new THREE.Group();
           const hull = new THREE.Mesh(blimpHullGeo, blimpMat);
           hull.scale.set(1.0, 0.95, 2.1);
@@ -1944,9 +1902,15 @@ export class ArenaEngine {
         }
       }
     } else {
-      // Volcanic Ember Ridge: Cartoon Lava Turtles, Rounded Volcanoes & Floating Smoke Puffs
       const rockMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x3b1d1e, roughness: 0.85 }));
-      const lavaMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.9, roughness: 0.35 }));
+      const lavaMat = trackMat(
+        new THREE.MeshStandardMaterial({
+          color: 0xf97316,
+          emissive: 0xea580c,
+          emissiveIntensity: 0.9,
+          roughness: 0.35,
+        })
+      );
       const smokeMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.9 }));
       const turtleMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.7 }));
 
@@ -1963,7 +1927,6 @@ export class ArenaEngine {
         grp.lookAt(0, -0.68, 0);
 
         if (i % 2 === 0) {
-          // Cartoon Volcano with Glowing Magma Rim & Floating Smoke Puff
           const body = new THREE.Mesh(volcanoGeo, rockMat);
           body.position.y = 2.5;
           const magma = new THREE.Mesh(craterGeo, lavaMat);
@@ -1984,7 +1947,6 @@ export class ArenaEngine {
             spinZ: 0,
           });
         } else {
-          // Cute Cartoon Lava Turtle
           const shell = new THREE.Mesh(shellGeo, rockMat);
           shell.position.y = 0.35;
           const crest = new THREE.Mesh(puffGeo, lavaMat);
@@ -2119,12 +2081,12 @@ export class ArenaEngine {
     );
     this.diceAnim.targetQuat.setFromEuler(getDiceTargetEuler(rolledValue));
     this.diceAnim.elapsed = 0;
-    this.diceAnim.duration = 0.62;
-    this.diceAnim.visibleTimer = 1.65;
+    this.diceAnim.duration = 0.54;
+    this.diceAnim.visibleTimer = 1.45;
     this.diceAnim.crashShake = 0;
     this.diceAnim.active = true;
 
-    await this.waitMs(660);
+    await this.waitMs(580);
   }
 
   public triggerDiceCrashEffect(owner: TurnOwner) {
@@ -2139,7 +2101,7 @@ export class ArenaEngine {
     owner: TurnOwner,
     toTile: number,
     ringHex: number,
-    durationMs = 180
+    durationMs = 175
   ): Promise<void> {
     const state = owner === 'player' ? this.playerState : this.rivalState;
     const token = owner === 'player' ? this.playerToken : this.rivalToken;
@@ -2210,7 +2172,7 @@ export class ArenaEngine {
   public async teleportTokenSilently(
     owner: TurnOwner,
     toTile: number,
-    travelMs = 1150
+    travelMs = 1050
   ): Promise<void> {
     const state = owner === 'player' ? this.playerState : this.rivalState;
     const token = owner === 'player' ? this.playerToken : this.rivalToken;
@@ -2321,13 +2283,11 @@ export class ArenaEngine {
     const otherToken = owner === 'player' ? this.rivalToken : this.playerToken;
     const otherState = owner === 'player' ? this.rivalState : this.playerState;
 
-    // 1) Slow dramatic zoom onto ladder base (~1050ms)
     this.focusOnTile(fromTileNum, 7.8, 8.4);
     this.spawnLandingBurst(this.getTileSurfacePos(fromTileNum, owner), 0x2dd4bf);
-    await this.waitMs(1050);
+    await this.waitMs(950);
     if (this.disposed) return;
 
-    // 2) Step-by-step slow-mo climb up 7 rungs along the visible 3D ladder (~5390ms)
     const ladderCurve = this.createLadderCenterCurve(startTile, endTile);
     const totalRungs = 7;
     const dir = new THREE.Vector3(endTile.x - startTile.x, 0, endTile.z - startTile.z);
@@ -2362,17 +2322,17 @@ export class ArenaEngine {
       state.curve = new THREE.CatmullRomCurve3([prevPt, midPt, nextPt]);
       state.endPos.copy(nextPt);
       state.progress = 0;
-      state.duration = 0.74;
+      state.duration = 0.72;
       state.isMoving = true;
 
       this.spawnLandingBurst(nextPt, r % 2 === 0 ? 0x5eead4 : 0xfde047);
-      await this.waitMs(770);
+      await this.waitMs(750);
     }
 
     if (this.disposed) return;
     this.spawnLandingBurst(finalSurface, 0x5eead4);
     this.spawnLandingBurst(finalSurface, 0xfacc15);
-    await this.waitMs(950);
+    await this.waitMs(850);
     this.clearCameraFocus();
   }
 
@@ -2393,12 +2353,10 @@ export class ArenaEngine {
     const otherToken = owner === 'player' ? this.rivalToken : this.playerToken;
     const otherState = owner === 'player' ? this.rivalState : this.playerState;
 
-    // 1) Dramatic camera zoom onto snake head + token (~1150ms)
     this.focusOnTile(fromTileNum, 7.6, 8.2);
-    await this.waitMs(1150);
+    await this.waitMs(1050);
     if (this.disposed) return;
 
-    // 2) Slow-Mo Sculpted 3D Snake Head Strike & Venom Splash FX (~2550ms hold)
     const grp = new THREE.Group();
     grp.position.set(pos.x, pos.y + 1.05, pos.z);
     this.effectsGroup.add(grp);
@@ -2492,10 +2450,9 @@ export class ArenaEngine {
       },
     });
 
-    await this.waitMs(2550);
+    await this.waitMs(2450);
     if (this.disposed) return;
 
-    // 3) Smooth 3.1s slow-mo slide down the exact 3D snake S-curve + camera glide (~3850ms)
     state.currentTile = toTileNum;
     if (!otherState.isMoving && otherState.submergeMode === 'none') {
       otherToken.position.copy(this.getTileSurfacePos(otherState.currentTile, otherOwner));
@@ -2505,17 +2462,17 @@ export class ArenaEngine {
     state.curve = snakeCurve;
     state.endPos.copy(tailSurface);
     state.progress = 0;
-    state.duration = 3.1;
+    state.duration = 2.9;
     state.isMoving = true;
 
-    await this.waitMs(1500);
+    await this.waitMs(1400);
     if (this.disposed) return;
     this.focusOnTile(toTileNum, 8.4, 9.0);
-    await this.waitMs(1650);
+    await this.waitMs(1550);
     if (this.disposed) return;
 
     this.spawnLandingBurst(tailSurface, 0xe879f9);
-    await this.waitMs(700);
+    await this.waitMs(650);
     this.clearCameraFocus();
   }
 
@@ -2528,10 +2485,9 @@ export class ArenaEngine {
     const pos = this.getTileSurfacePos(tileNum, owner);
     const state = owner === 'player' ? this.playerState : this.rivalState;
     this.focusOnTile(tileNum, 7.6, 8.2);
-    await this.waitMs(1000);
+    await this.waitMs(950);
     if (this.disposed) return;
 
-    // Composite 12+ Part 3D Sculpted Lion Head + Articulated Lower Jaw
     const rootGrp = new THREE.Group();
     rootGrp.position.set(pos.x, pos.y + 0.95, pos.z);
     this.effectsGroup.add(rootGrp);
@@ -2598,7 +2554,6 @@ export class ArenaEngine {
     cranium.scale.set(1.05, 0.92, 1.12);
     lionHead.add(cranium);
 
-    // Sculpted Radial Lion Mane Crown
     for (let i = 0; i < 10; i++) {
       const ang = (i / 10) * Math.PI * 2;
       const tuft = new THREE.Mesh(maneGeo, maneMat);
@@ -2608,7 +2563,6 @@ export class ArenaEngine {
       lionHead.add(tuft);
     }
 
-    // Ears & Fierce Glowing Eyes
     [-0.48, 0.48].forEach((ex) => {
       const ear = new THREE.Mesh(earGeo, furMat);
       ear.position.set(ex, 0.58, -0.05);
@@ -2621,7 +2575,6 @@ export class ArenaEngine {
       lionHead.add(eye);
     });
 
-    // Upper Snout, Nose Pad & Upper Canine Fangs
     const upperSnout = new THREE.Mesh(snoutGeo, snoutMat);
     upperSnout.position.set(0, -0.02, 0.62);
     const nose = new THREE.Mesh(noseGeo, noseMat);
@@ -2635,7 +2588,6 @@ export class ArenaEngine {
     upperFangR.position.set(0.18, -0.28, 0.84);
     lionHead.add(upperSnout, nose, upperFangL, upperFangR);
 
-    // Articulated Lower Jaw Pivot (Opens Wide & Snaps Shut onto Token)
     const lowerJawPivot = new THREE.Group();
     lowerJawPivot.position.set(0, -0.24, 0.28);
     const lowerJaw = new THREE.Mesh(lowerJawGeo, snoutMat);
@@ -2651,34 +2603,31 @@ export class ArenaEngine {
     lowerJawPivot.add(lowerJaw, tongue, lowerFangL, lowerFangR);
     lionHead.add(lowerJawPivot);
 
-    // Position Lion Head facing toward token from front-right
-    lionHead.position.set(0.95, 0.9, 1.45);
-    lionHead.lookAt(0, -0.35, 0);
+    // Clean front-right stalk position aligned straight toward the token
+    lionHead.position.set(0.85, 0.75, 1.35);
+    lionHead.lookAt(0, 0.05, 0);
     rootGrp.add(lionHead);
 
     let impactFired = false;
     this.spawnLandingBurst(pos, shielded ? 0x22d3ee : 0xfb923c);
 
-    // 5.65s Lion Stalk + Snap/Bite + Clench/Recoil + Retreat (~6.65s + knockback = ~7.6s total)
     this.tempEffects.push({
       age: 0,
-      duration: 5.65,
+      duration: 5.2,
       onUpdate: (t) => {
-        // Phase 0..0.24 (0..1.35s): Stalk forward, scale up, open jaw wide
-        // Phase 0.24..0.30 (1.35..1.68s): Lunge & SNAP jaw shut!
-        // Phase 0.30..0.72 (1.68..4.05s): Clenched bite hold (or shield bounce!)
-        // Phase 0.72..1.0 (4.05..5.65s): Pull back & fade out
-        if (t < 0.24) {
-          const p = t / 0.24;
+        if (t < 0.25) {
+          const p = t / 0.25;
           const ease = 1 - Math.pow(1 - p, 2);
-          lionHead.scale.setScalar(0.2 + ease * 1.05);
-          lionHead.position.set(0.85 * (1 - ease * 0.55), 0.95 - ease * 0.35, 1.55 - ease * 0.72);
-          lowerJawPivot.rotation.x = ease * 0.78;
-        } else if (t < 0.3) {
-          const p = (t - 0.24) / 0.06;
-          lionHead.scale.setScalar(1.25);
-          lionHead.position.set(0.38 * (1 - p * 0.75), 0.6 - p * 0.32, 0.83 - p * 0.68);
-          lowerJawPivot.rotation.x = 0.78 * (1 - p) + 0.04;
+          lionHead.scale.setScalar(0.25 + ease * 1.05);
+          lionHead.position.set(0.85 * (1 - ease * 0.62), 0.75 - ease * 0.28, 1.35 - ease * 0.65);
+          lionHead.lookAt(0, 0.05, 0);
+          lowerJawPivot.rotation.x = ease * 0.82;
+        } else if (t < 0.32) {
+          const p = (t - 0.25) / 0.07;
+          lionHead.scale.setScalar(1.3);
+          lionHead.position.set(0.32 * (1 - p * 0.72), 0.47 - p * 0.18, 0.7 - p * 0.48);
+          lionHead.lookAt(0, 0.05, 0);
+          lowerJawPivot.rotation.x = 0.82 * (1 - p) + 0.03;
         } else if (t < 0.72) {
           if (!impactFired) {
             impactFired = true;
@@ -2690,29 +2639,30 @@ export class ArenaEngine {
             } else {
               this.spawnLandingBurst(pos, 0xef4444);
               this.spawnLandingBurst(pos, 0xfb923c);
-              state.flinchTimer = 2.6;
-              state.flinchDuration = 2.6;
+              state.flinchTimer = 2.4;
+              state.flinchDuration = 2.4;
             }
           }
-          const holdP = (t - 0.3) / 0.42;
+          const holdP = (t - 0.32) / 0.4;
           if (shielded) {
             const recoil = Math.sin(Math.min(1, holdP * 2.2) * Math.PI * 0.5);
-            lionHead.position.set(0.1 + recoil * 0.65, 0.3 + recoil * 0.4, 0.15 + recoil * 0.95);
-            lionHead.rotation.z = Math.sin(holdP * Math.PI * 6) * 0.18 * (1 - holdP);
-            lowerJawPivot.rotation.x = 0.22;
+            lionHead.position.set(0.1 + recoil * 0.65, 0.3 + recoil * 0.35, 0.22 + recoil * 0.85);
+            lionHead.lookAt(0, 0.05, 0);
+            lowerJawPivot.rotation.x = 0.25;
           } else {
             lionHead.position.set(
-              0.08 + Math.sin(holdP * Math.PI * 8) * 0.08,
-              0.26 + Math.cos(holdP * Math.PI * 6) * 0.06,
-              0.14
+              0.09 + Math.sin(holdP * Math.PI * 8) * 0.06,
+              0.28 + Math.cos(holdP * Math.PI * 6) * 0.05,
+              0.22
             );
-            lionHead.rotation.z = Math.sin(holdP * Math.PI * 7) * 0.14;
-            lowerJawPivot.rotation.x = 0.04 + Math.abs(Math.sin(holdP * Math.PI * 3)) * 0.1;
+            lionHead.lookAt(0, 0.05, 0);
+            lowerJawPivot.rotation.x = 0.03 + Math.abs(Math.sin(holdP * Math.PI * 3)) * 0.09;
           }
         } else {
           const outP = (t - 0.72) / 0.28;
-          lionHead.position.set(0.1 + outP * 0.9, 0.3 + outP * 0.85, 0.15 + outP * 1.1);
-          lionHead.scale.setScalar(1.25 * (1 - outP * 0.5));
+          lionHead.position.set(0.1 + outP * 0.9, 0.3 + outP * 0.85, 0.22 + outP * 1.0);
+          lionHead.lookAt(0, 0.05, 0);
+          lionHead.scale.setScalar(1.3 * (1 - outP * 0.55));
           lowerJawPivot.rotation.x = 0.15 + outP * 0.25;
         }
 
@@ -2746,11 +2696,11 @@ export class ArenaEngine {
       },
     });
 
-    await this.waitMs(2650);
+    await this.waitMs(2450);
     if (this.disposed) return;
     if (shielded) this.spawnShieldBlockFx(pos);
     else this.spawnLandingBurst(pos, 0xef4444);
-    await this.waitMs(3000);
+    await this.waitMs(2800);
     if (this.disposed) return;
     this.clearCameraFocus();
   }
@@ -2768,23 +2718,21 @@ export class ArenaEngine {
     const state = owner === 'player' ? this.playerState : this.rivalState;
     const token = owner === 'player' ? this.playerToken : this.rivalToken;
     this.focusOnTile(tileNum, 7.6, 8.2);
-    await this.waitMs(1000);
+    await this.waitMs(950);
     if (this.disposed) return;
 
     if (shielded) {
       this.spawnShieldBlockFx(pos);
       this.spawnLandingBurst(pos, 0x22d3ee);
       state.bouncePhase = 1;
-      await this.waitMs(2950);
+      await this.waitMs(2400);
       if (this.disposed) return;
       this.spawnShieldBlockFx(pos);
-      await this.waitMs(3150);
+      await this.waitMs(2400);
       this.clearCameraFocus();
       return;
     }
 
-    // True 7.6s Slow-Mo Mud Sink-and-Emerge (NO upward brown dirt scatter!)
-    // Flat glossy dark mud sinkhole + horizontal expanding mud ripple rings
     const grp = new THREE.Group();
     grp.position.set(pos.x, pos.y + 0.03, pos.z);
     this.effectsGroup.add(grp);
@@ -2818,9 +2766,14 @@ export class ArenaEngine {
 
     this.tempEffects.push({
       age: 0,
-      duration: 5.0,
+      duration: 4.5,
       onUpdate: (t) => {
-        const openScale = t < 0.16 ? 0.35 + (t / 0.16) * 0.72 : t > 0.8 ? 1.07 * (1 - (t - 0.8) / 0.2) : 1.07;
+        const openScale =
+          t < 0.16
+            ? 0.35 + (t / 0.16) * 0.72
+            : t > 0.8
+              ? 1.07 * (1 - (t - 0.8) / 0.2)
+              : 1.07;
         puddle.scale.setScalar(Math.max(0.05, openScale));
         puddleMat.opacity = t > 0.78 ? 0.95 * ((1 - t) / 0.22) : 0.95;
 
@@ -2839,25 +2792,26 @@ export class ArenaEngine {
       },
     });
 
-    // Phase 1: Slow-mo sink downward until completely submerged & invisible (3400ms)
+    // Phase 1: Sink smoothly & visibly into mud until completely gone under the puddle (2900ms)
     state.endPos.copy(pos);
     state.submergeMode = 'mud_sink';
-    state.submergeTimer = 3.4;
-    state.submergeDuration = 3.4;
-    await this.waitMs(3400);
+    state.submergeTimer = 2.9;
+    state.submergeDuration = 2.9;
+    await this.waitMs(2900);
     if (this.disposed) return;
 
-    // Phase 2: Hold completely submerged/invisible while panning to emerge spot (1250ms)
+    // Phase 2: Stay completely hidden beneath mud while panning to destination spot (1100ms)
     token.visible = false;
+    state.submergeMode = 'none';
     state.currentTile = destTileNum;
     state.endPos.copy(emergePos);
+    token.position.copy(emergePos);
     if (destTileNum !== tileNum) {
       this.focusOnTile(destTileNum, 7.6, 8.2);
     }
-    await this.waitMs(1250);
+    await this.waitMs(1100);
     if (this.disposed) return;
 
-    // Spawn emerge mud puddle & ripple at destination spot
     const emergeGrp = new THREE.Group();
     emergeGrp.position.set(emergePos.x, emergePos.y + 0.03, emergePos.z);
     this.effectsGroup.add(emergeGrp);
@@ -2887,7 +2841,7 @@ export class ArenaEngine {
 
     this.tempEffects.push({
       age: 0,
-      duration: 2.2,
+      duration: 2.0,
       onUpdate: (t) => {
         const s = t < 0.2 ? 0.4 + (t / 0.2) * 0.65 : t > 0.78 ? 1.05 * (1 - (t - 0.78) / 0.22) : 1.05;
         ePuddle.scale.setScalar(Math.max(0.05, s));
@@ -2904,13 +2858,13 @@ export class ArenaEngine {
       },
     });
 
-    // Phase 3: Pop/emerge slowly back up at destination/next spot (1950ms)
+    // Phase 3: Emerge cleanly back up out of mud (1750ms)
     onEmerge?.();
     token.visible = true;
     state.submergeMode = 'mud_emerge';
-    state.submergeTimer = 1.95;
-    state.submergeDuration = 1.95;
-    await this.waitMs(1950);
+    state.submergeTimer = 1.75;
+    state.submergeDuration = 1.75;
+    await this.waitMs(1750);
     if (this.disposed) return;
 
     state.submergeMode = 'none';
@@ -2934,7 +2888,7 @@ export class ArenaEngine {
 
     if (phase === 'launch') {
       this.focusOnTile(tileNum, 8.0, 8.4);
-      await this.waitMs(950);
+      await this.waitMs(900);
       if (this.disposed) return;
 
       if (tile) {
@@ -2959,15 +2913,14 @@ export class ArenaEngine {
       r2.position.y = 0.55;
       grp.add(r1, r2);
 
-      // Token spirals & disappears into the portal
       state.endPos.copy(pos);
       state.submergeMode = 'portal_out';
-      state.submergeTimer = 2.0;
-      state.submergeDuration = 2.0;
+      state.submergeTimer = 1.85;
+      state.submergeDuration = 1.85;
 
       this.tempEffects.push({
         age: 0,
-        duration: 2.1,
+        duration: 1.95,
         onUpdate: (t) => {
           r1.position.y = t * 2.4;
           r1.scale.setScalar(1 + t * 0.65);
@@ -2982,14 +2935,13 @@ export class ArenaEngine {
         },
       });
 
-      await this.waitMs(2100);
+      await this.waitMs(1950);
       if (this.disposed) return;
       token.visible = false;
       state.submergeMode = 'none';
       return;
     }
 
-    // Reappear at Destination Portal (~3.3s)
     this.focusOnTile(tileNum, 8.2, 8.6);
     onEmerge?.();
     if (tile) {
@@ -3002,8 +2954,8 @@ export class ArenaEngine {
     token.visible = true;
     state.endPos.copy(pos);
     state.submergeMode = 'portal_in';
-    state.submergeTimer = 2.2;
-    state.submergeDuration = 2.2;
+    state.submergeTimer = 1.95;
+    state.submergeDuration = 1.95;
 
     const sparkGrp = new THREE.Group();
     sparkGrp.position.set(pos.x, pos.y + 0.4, pos.z);
@@ -3027,7 +2979,7 @@ export class ArenaEngine {
 
     this.tempEffects.push({
       age: 0,
-      duration: 2.3,
+      duration: 2.05,
       onUpdate: (t) => {
         sparkMat.opacity = 0.95 * (1 - t);
         sparks.forEach((s) => {
@@ -3047,13 +2999,13 @@ export class ArenaEngine {
       },
     });
 
-    await this.waitMs(2300);
+    await this.waitMs(2050);
     if (this.disposed) return;
     state.submergeMode = 'none';
     token.visible = true;
     token.position.copy(pos);
     token.scale.set(1, 1, 1);
-    await this.waitMs(950);
+    await this.waitMs(800);
     this.clearCameraFocus();
   }
 
@@ -3065,17 +3017,17 @@ export class ArenaEngine {
     const pos = this.getTileSurfacePos(tileNum, owner);
     const state = owner === 'player' ? this.playerState : this.rivalState;
     this.focusOnTile(tileNum, 8.0, 8.4);
-    await this.waitMs(1050);
+    await this.waitMs(950);
     if (this.disposed) return;
 
     if (shielded) {
       this.spawnShieldBlockFx(pos);
       this.spawnLandingBurst(pos, 0x22d3ee);
       state.bouncePhase = 1;
-      await this.waitMs(2950);
+      await this.waitMs(2400);
       if (this.disposed) return;
       this.spawnShieldBlockFx(pos);
-      await this.waitMs(3150);
+      await this.waitMs(2400);
       this.clearCameraFocus();
       return;
     }
@@ -3096,13 +3048,13 @@ export class ArenaEngine {
     const r2 = new THREE.Mesh(ringGeo, ringMat);
     grp.add(r1, r2);
 
-    state.flinchTimer = 3.9;
-    state.flinchDuration = 3.9;
+    state.flinchTimer = 3.2;
+    state.flinchDuration = 3.2;
     this.spawnLandingBurst(pos, 0xef4444);
 
     this.tempEffects.push({
       age: 0,
-      duration: 4.1,
+      duration: 3.4,
       onUpdate: (t) => {
         r1.position.y = Math.sin(t * Math.PI) * 1.65;
         r1.scale.setScalar(1.4 - t * 0.55);
@@ -3117,10 +3069,10 @@ export class ArenaEngine {
       },
     });
 
-    await this.waitMs(2100);
+    await this.waitMs(1750);
     if (this.disposed) return;
     this.spawnLandingBurst(pos, 0xf87171);
-    await this.waitMs(2150);
+    await this.waitMs(1750);
     this.clearCameraFocus();
   }
 
@@ -3128,7 +3080,7 @@ export class ArenaEngine {
     const pos = this.getTileSurfacePos(tileNum, owner);
     const state = owner === 'player' ? this.playerState : this.rivalState;
     this.focusOnTile(tileNum, 7.9, 8.3);
-    await this.waitMs(1050);
+    await this.waitMs(950);
     if (this.disposed) return;
 
     const grp = new THREE.Group();
@@ -3165,7 +3117,7 @@ export class ArenaEngine {
 
     this.tempEffects.push({
       age: 0,
-      duration: 4.9,
+      duration: 4.1,
       onUpdate: (t) => {
         halo.scale.setScalar(0.8 + t * 1.15);
         halo.position.y = t * 1.85;
@@ -3191,12 +3143,10 @@ export class ArenaEngine {
       },
     });
 
-    await this.waitMs(2550);
+    await this.waitMs(2100);
     if (this.disposed) return;
     this.spawnLandingBurst(pos, 0xfacc15);
-    await this.waitMs(2500);
-    if (this.disposed) return;
-    await this.waitMs(1200);
+    await this.waitMs(2100);
     this.clearCameraFocus();
   }
 
@@ -3207,7 +3157,7 @@ export class ArenaEngine {
   ): Promise<void> {
     const pos = this.getTileSurfacePos(tileNum, owner);
     this.focusOnTile(tileNum, 8.2, 8.6);
-    await this.waitMs(1000);
+    await this.waitMs(900);
     if (this.disposed) return;
 
     const grp = new THREE.Group();
@@ -3234,7 +3184,7 @@ export class ArenaEngine {
 
     this.tempEffects.push({
       age: 0,
-      duration: 3.8,
+      duration: 3.2,
       onUpdate: (t) => {
         ringMat.opacity = 0.95 * (1 - t);
         rings.forEach((m, idx) => {
@@ -3250,10 +3200,10 @@ export class ArenaEngine {
       },
     });
 
-    await this.waitMs(2000);
+    await this.waitMs(1700);
     if (this.disposed) return;
     this.spawnLandingBurst(pos, isForward ? 0x22d3ee : 0xfbbf24);
-    await this.waitMs(1950);
+    await this.waitMs(1600);
     this.clearCameraFocus();
   }
 
@@ -3262,8 +3212,8 @@ export class ArenaEngine {
     const state = owner === 'player' ? this.playerState : this.rivalState;
     this.focusOnTile(tileNum, 8.2, 8.6);
     this.triggerDiceCrashEffect(owner);
-    state.flinchTimer = 5.4;
-    state.flinchDuration = 5.4;
+    state.flinchTimer = 4.4;
+    state.flinchDuration = 4.4;
 
     const grp = new THREE.Group();
     grp.position.set(pos.x, pos.y + 0.25, pos.z);
@@ -3286,7 +3236,7 @@ export class ArenaEngine {
 
     this.tempEffects.push({
       age: 0,
-      duration: 6.2,
+      duration: 5.0,
       onUpdate: (t) => {
         ringMat.opacity = 0.95 * (1 - t);
         rings.forEach((m, idx) => {
@@ -3302,10 +3252,10 @@ export class ArenaEngine {
       },
     });
 
-    await this.waitMs(3600);
+    await this.waitMs(2600);
     if (this.disposed) return;
     this.spawnLandingBurst(pos, 0xef4444);
-    await this.waitMs(3600);
+    await this.waitMs(2500);
     if (!this.disposed) this.clearCameraFocus();
   }
 
@@ -3367,10 +3317,9 @@ export class ArenaEngine {
     tile.linkTo = linkTo;
 
     this.focusOnTile(tileNum, 8.2, 8.8);
-    await this.waitMs(750);
+    await this.waitMs(700);
     if (this.disposed) return;
 
-    // Dynamically overlay the mutated 3D tile slab & crisp label + hazard props
     const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
     const slabColor =
       newType === 'lion' ? 0xc2410c : newType === 'mud' ? 0x78350f : 0xbe123c;
@@ -3438,7 +3387,7 @@ export class ArenaEngine {
     const pos = new THREE.Vector3(tile.x, 0.38, tile.z);
     this.spawnLandingBurst(pos, 0xef4444);
     this.spawnLandingBurst(pos, 0xfacc15);
-    await this.waitMs(1850);
+    await this.waitMs(1600);
     if (!this.disposed) this.clearCameraFocus();
   }
 
@@ -3449,14 +3398,14 @@ export class ArenaEngine {
       this.spawnLandingBurst(new THREE.Vector3(tile100.x, 0.34, tile100.z), 0xfacc15);
     }
     this.focusOnTile(100, 9.6, 10.2);
-    await this.waitMs(1350);
+    await this.waitMs(1200);
     if (!this.disposed) this.clearCameraFocus();
   }
 
   public async playVictoryZoom(owner: TurnOwner): Promise<void> {
     const pos = this.getTileSurfacePos(100, owner);
     this.focusOnTile(100, 8.6, 9.4);
-    await this.waitMs(550);
+    await this.waitMs(500);
     if (this.disposed) return;
 
     const grp = new THREE.Group();
@@ -3525,7 +3474,7 @@ export class ArenaEngine {
 
     this.tempEffects.push({
       age: 0,
-      duration: 5.2,
+      duration: 4.8,
       onUpdate: (t) => {
         const fade = t < 0.82 ? 1 : Math.max(0, (1 - t) / 0.18);
         coinMat.opacity = 0.96 * fade;
@@ -3563,13 +3512,13 @@ export class ArenaEngine {
       },
     });
 
-    await this.waitMs(1750);
+    await this.waitMs(1600);
     if (this.disposed) return;
     this.spawnLandingBurst(pos, 0xfacc15);
-    await this.waitMs(1750);
+    await this.waitMs(1600);
     if (this.disposed) return;
     this.spawnLandingBurst(pos, 0x38bdf8);
-    await this.waitMs(1750);
+    await this.waitMs(1600);
     this.clearCameraFocus();
   }
 
@@ -3619,18 +3568,19 @@ export class ArenaEngine {
       const p = 1 - state.submergeTimer / Math.max(0.01, state.submergeDuration);
 
       if (state.submergeMode === 'mud_sink') {
-        const ease = p * p;
-        token.position.y = state.endPos.y - ease * 2.35;
-        token.rotation.z = Math.sin(p * Math.PI * 3) * 0.14 * (1 - p);
-        const s = Math.max(0.28, 1 - ease * 0.72);
+        token.visible = p < 0.65;
+        const sinkP = Math.min(1, p / 0.65);
+        const ease = sinkP * sinkP;
+        token.position.y = state.endPos.y - ease * 2.4;
+        token.rotation.z = Math.sin(sinkP * Math.PI * 3) * 0.15 * (1 - sinkP);
+        const s = Math.max(0.22, 1 - ease * 0.78);
         token.scale.set(s, s, s);
-        token.visible = p < 0.74;
       } else if (state.submergeMode === 'mud_emerge') {
         token.visible = true;
         const ease = 1 - Math.pow(1 - p, 2.4);
-        token.position.y = state.endPos.y - (1 - ease) * 2.05;
+        token.position.y = state.endPos.y - (1 - ease) * 2.1;
         token.rotation.z = Math.sin((1 - p) * Math.PI * 2) * 0.08;
-        const s = 0.35 + ease * 0.65;
+        const s = 0.32 + ease * 0.68;
         token.scale.set(s, s, s);
         if (state.submergeTimer <= 0) {
           token.position.y = state.endPos.y;
@@ -3739,7 +3689,6 @@ export class ArenaEngine {
 
   private updateCameraFollow(delta: number) {
     if (this.userInteracting) {
-      // Keep drag-to-pan within the 1-100 arena bounds
       this.controls.target.x = THREE.MathUtils.clamp(this.controls.target.x, -15, 15);
       this.controls.target.z = THREE.MathUtils.clamp(this.controls.target.z, -15, 15);
       this.controls.update();
@@ -3749,7 +3698,7 @@ export class ArenaEngine {
     if (this.focusCam.active) {
       _vec3A.copy(this.focusCam.target);
       _vec3B.copy(this.focusCam.camPos);
-      const lambda = 7.4;
+      const lambda = 9.0;
       this.smoothTarget.x = THREE.MathUtils.damp(this.smoothTarget.x, _vec3A.x, lambda, delta);
       this.smoothTarget.y = THREE.MathUtils.damp(this.smoothTarget.y, _vec3A.y, lambda, delta);
       this.smoothTarget.z = THREE.MathUtils.damp(this.smoothTarget.z, _vec3A.z, lambda, delta);
@@ -3764,7 +3713,6 @@ export class ArenaEngine {
       return;
     }
 
-    // Balanced medium-sized centered 1-100 Board View showing board + surrounding cartoon scenery
     const aspect = this.camera.aspect || 1.6;
     const zoomOut = aspect < 1.25 ? Math.min(1.8, 1.24 / aspect) : 1.0;
     _vec3A.set(0, 0.3, 0.4);
@@ -3776,7 +3724,7 @@ export class ArenaEngine {
       this.controls.target.copy(this.smoothTarget);
       this.forceCamSnap = false;
     } else {
-      const lambda = 4.8;
+      const lambda = 6.2;
       this.smoothTarget.x = THREE.MathUtils.damp(this.smoothTarget.x, _vec3A.x, lambda, delta);
       this.smoothTarget.y = THREE.MathUtils.damp(this.smoothTarget.y, _vec3A.y, lambda, delta);
       this.smoothTarget.z = THREE.MathUtils.damp(this.smoothTarget.z, _vec3A.z, lambda, delta);
