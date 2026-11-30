@@ -1,11 +1,15 @@
-export type MusicMood = 'jungle' | 'sea' | 'boss';
+export type MusicMood = 'jungle' | 'sea' | 'boss' | 'suspense';
 export type VoiceLanguage = 'hi' | 'en';
 
 class SoundEngine {
   private ctx: AudioContext | null = null;
+  private bgmGain: GainNode | null = null;
   private bgmTimer: number | null = null;
   private bgmStep = 0;
   private currentMood: MusicMood = 'jungle';
+  private themeBaseMood: 'jungle' | 'sea' = 'jungle';
+  private currentLevel = 1;
+  private currentSceneryStyle = 'savanna';
   private voiceLanguage: VoiceLanguage = 'hi';
   private voiceEnabled = true;
   public muted = false;
@@ -23,6 +27,11 @@ class SoundEngine {
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
+    if (this.ctx && !this.bgmGain) {
+      this.bgmGain = this.ctx.createGain();
+      this.bgmGain.gain.value = 0.85;
+      this.bgmGain.connect(this.ctx.destination);
+    }
     return this.ctx;
   }
 
@@ -33,6 +42,10 @@ class SoundEngine {
         window.speechSynthesis.getVoices();
       } catch {}
     }
+  }
+
+  public isMuted(): boolean {
+    return this.muted;
   }
 
   public setVoiceEnabled(enabled: boolean) {
@@ -89,8 +102,15 @@ class SoundEngine {
     }
   }
 
-  public speakCallout(text: string, lang?: VoiceLanguage | string) {
-    this.speak(text, lang);
+  public speakCallout(enText: string, hiTextOrLang?: string) {
+    if (!enText) return;
+    if (hiTextOrLang === 'en' || hiTextOrLang === 'hi') {
+      this.speak(enText, hiTextOrLang);
+      return;
+    }
+    const textToSpeak =
+      this.voiceLanguage === 'hi' && hiTextOrLang ? hiTextOrLang : enText;
+    this.speak(textToSpeak, this.voiceLanguage);
   }
 
   public setMuted(mute: boolean) {
@@ -109,6 +129,17 @@ class SoundEngine {
 
   private normalizeMood(input?: string): MusicMood {
     const key = String(input || '').toLowerCase();
+    if (key.includes('suspense') || key.includes('danger') || key.includes('tension')) {
+      return 'suspense';
+    }
+    if (
+      key.includes('boss') ||
+      key.includes('volcan') ||
+      key.includes('dark') ||
+      key.includes('shadow')
+    ) {
+      return 'boss';
+    }
     if (
       key.includes('sea') ||
       key.includes('ocean') ||
@@ -117,13 +148,8 @@ class SoundEngine {
     ) {
       return 'sea';
     }
-    if (
-      key.includes('boss') ||
-      key.includes('volcano') ||
-      key.includes('dark') ||
-      key.includes('shadow')
-    ) {
-      return 'boss';
+    if (key.includes('adventure') || key.includes('normal')) {
+      return this.themeBaseMood;
     }
     return 'jungle';
   }
@@ -142,7 +168,34 @@ class SoundEngine {
   }
 
   public setBgmTheme(themeName?: string) {
-    this.setMusicMood(themeName || 'jungle');
+    const key = String(themeName || '').toLowerCase();
+    this.currentSceneryStyle = key || 'savanna';
+    this.themeBaseMood =
+      key.includes('sea') ||
+      key.includes('ocean') ||
+      key.includes('crystal') ||
+      key.includes('water')
+        ? 'sea'
+        : 'jungle';
+    this.setMusicMood(themeName || this.themeBaseMood);
+  }
+
+  public setLevelAudio(level: number, sceneryStyle?: string) {
+    this.currentLevel = Math.max(1, level);
+    if (sceneryStyle) {
+      this.currentSceneryStyle = sceneryStyle.toLowerCase();
+      this.themeBaseMood =
+        this.currentSceneryStyle.includes('crystal') ||
+        this.currentSceneryStyle.includes('sea')
+          ? 'sea'
+          : 'jungle';
+    }
+    const targetMood: MusicMood =
+      this.currentLevel % 20 === 0 ? 'boss' : this.themeBaseMood;
+    this.currentMood = targetMood;
+    if (!this.muted) {
+      this.startBgm(targetMood);
+    }
   }
 
   public playTone(
@@ -262,11 +315,30 @@ class SoundEngine {
     this.playNoiseBurst(0.75, 420, 1.4, 0.2, delaySec + 0.03);
   }
 
+  public playLionBiteImpact() {
+    this.playTone(155, 0.2, 'sawtooth', 0.16, 48, 0);
+    this.playTone(95, 0.26, 'sine', 0.18, 38, 0.02);
+    this.playNoiseBurst(0.22, 920, 1.5, 0.16, 0.03);
+  }
+
   public playBossIntro() {
     this.setMusicMood('boss');
     this.playTone(110, 0.38, 'sine', 0.14, 73.42, 0);
     this.playTone(146.83, 0.35, 'triangle', 0.11, 98, 0.16);
     this.playNoiseBurst(0.55, 320, 1.3, 0.14, 0.08);
+  }
+
+  public playBossTwist() {
+    this.playTone(98, 0.45, 'sawtooth', 0.11, 65.41, 0);
+    this.playTone(196, 0.35, 'triangle', 0.11, 146.83, 0.1);
+    this.playNoiseBurst(0.38, 460, 1.2, 0.13, 0.06);
+  }
+
+  public playJumanjiDrum() {
+    this.playTone(128, 0.16, 'sine', 0.14, 78, 0);
+    this.playTone(112, 0.14, 'sine', 0.12, 72, 0.18);
+    this.playTone(146, 0.22, 'sine', 0.15, 82, 0.34);
+    this.playNoiseBurst(0.1, 620, 1.6, 0.08, 0.34);
   }
 
   public playBonusSix() {
@@ -277,6 +349,18 @@ class SoundEngine {
     const notes = [523.25, 659.25, 783.99, 1046.5];
     notes.forEach((n, idx) => {
       this.playTone(n, 0.18, 'sine', 0.11, n * 1.04, idx * 0.075);
+    });
+  }
+
+  public playPowerUp() {
+    this.playTone(440, 0.14, 'sine', 0.1, 660, 0);
+    this.playTone(659.25, 0.2, 'triangle', 0.09, 880, 0.08);
+  }
+
+  public playLuckySurge() {
+    const notes = [392, 523.25, 659.25, 987.77];
+    notes.forEach((n, idx) => {
+      this.playTone(n, 0.16, 'sine', 0.1, n * 1.05, idx * 0.065);
     });
   }
 
@@ -310,6 +394,12 @@ class SoundEngine {
     this.playHop(stepIndex);
   }
 
+  public playLadderRung(rungIndex = 0) {
+    const pentatonic = [329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0];
+    const freq = pentatonic[rungIndex % pentatonic.length];
+    this.playTone(freq, 0.09, 'triangle', 0.09, freq * 1.06);
+  }
+
   public playLadderClimb() {
     const notes = [330, 392, 440, 523.25, 659.25, 783.99];
     notes.forEach((n, idx) => {
@@ -328,7 +418,16 @@ class SoundEngine {
     this.playNoiseBurst(0.24, 850, 1.3, 0.15, 0.14);
   }
 
+  public playTrap() {
+    this.playTone(320, 0.18, 'triangle', 0.11, 140, 0);
+    this.playTone(210, 0.24, 'sawtooth', 0.08, 95, 0.08);
+  }
+
   public playMud() {
+    this.playMudSink();
+  }
+
+  public playMudSlow() {
     this.playMudSink();
   }
 
@@ -346,21 +445,54 @@ class SoundEngine {
     this.playPortalWarp();
   }
 
+  public playPortalJump() {
+    this.playPortalWarp();
+    this.playNoiseBurst(0.32, 1100, 1.6, 0.09, 0.02);
+  }
+
+  public playPortalEmerge() {
+    this.playTone(760, 0.24, 'sine', 0.1, 420, 0);
+    this.playTone(523.25, 0.22, 'triangle', 0.09, 783.99, 0.12);
+  }
+
   public playPortalWarp() {
     this.playTone(240, 0.42, 'sine', 0.11, 840, 0);
     this.playTone(360, 0.42, 'sine', 0.08, 1080, 0.05);
   }
 
-  public playWindStampede(isForward: boolean) {
+  public playWindStampede(isForward = true) {
     this.playNoiseBurst(0.45, isForward ? 950 : 480, 1.1, 0.13, 0);
     this.playTone(isForward ? 280 : 440, 0.3, 'sine', 0.1, isForward ? 560 : 200, 0.04);
   }
 
-  public playChestReward() {
-    const chord = [523.25, 659.25, 783.99, 1046.5];
-    chord.forEach((freq, i) => {
-      this.playTone(freq, 0.22, 'sine', 0.11, freq * 1.02, i * 0.08);
+  public playRivalTrapped() {
+    this.playTone(520, 0.14, 'triangle', 0.09, 260, 0);
+    this.playTone(660, 0.16, 'sine', 0.09, 880, 0.12);
+  }
+
+  public playCuriositySpark() {
+    const notes = [440, 554.37, 659.25, 880];
+    notes.forEach((n, idx) => {
+      this.playTone(n, 0.18, 'sine', 0.09, n * 1.03, idx * 0.07);
     });
+  }
+
+  public playCoinFanfare() {
+    const notes = [587.33, 739.99, 880, 1174.66];
+    notes.forEach((freq, i) => {
+      this.playTone(freq, 0.16, 'sine', 0.1, freq * 1.02, i * 0.065);
+    });
+  }
+
+  public playCoinShower() {
+    const shimmer = [783.99, 987.77, 1174.66, 1318.51, 1567.98, 1174.66, 1318.51, 1567.98];
+    shimmer.forEach((freq, i) => {
+      this.playTone(freq, 0.14, 'sine', 0.085, freq * 1.03, i * 0.07);
+    });
+  }
+
+  public playChestReward() {
+    this.playCoinFanfare();
   }
 
   public playGoToStart() {
@@ -390,6 +522,16 @@ class SoundEngine {
     this.playTone(340, 0.16, 'triangle', 0.1, 260, 0);
   }
 
+  public playDangerPulse() {
+    this.playTone(96, 0.11, 'sine', 0.12, 72, 0);
+    this.playTone(112, 0.12, 'sine', 0.1, 80, 0.14);
+  }
+
+  public playFinalStretch() {
+    this.playDangerPulse();
+    this.playTone(440, 0.2, 'triangle', 0.1, 587.33, 0.18);
+  }
+
   public playVictory() {
     const fanfare = [523.25, 659.25, 783.99, 1046.5];
     fanfare.forEach((f, idx) => {
@@ -397,11 +539,143 @@ class SoundEngine {
     });
   }
 
+  public playVictoryCheer() {
+    this.playVictory();
+    this.playNoiseBurst(0.85, 1300, 0.9, 0.08, 0.15);
+    window.setTimeout(() => {
+      if (!this.muted) this.playCoinShower();
+    }, 350);
+  }
+
   public playDefeat() {
     const notes = [392, 349.23, 311.13, 261.63];
     notes.forEach((f, idx) => {
       this.playTone(f, 0.28, 'triangle', 0.1, f * 0.96, idx * 0.16);
     });
+  }
+
+  private playBgmDrum(kind: 'taiko' | 'bongo' | 'wood' | 'shaker', pitchMul = 1, vol = 0.06) {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.bgmGain) return;
+    const now = ctx.currentTime;
+
+    if (kind === 'shaker') {
+      const dur = 0.045;
+      const samples = Math.max(1, Math.floor(ctx.sampleRate * dur));
+      const buf = ctx.createBuffer(1, samples, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < samples; i++) d[i] = Math.random() * 2 - 1;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const filt = ctx.createBiquadFilter();
+      filt.type = 'highpass';
+      filt.frequency.setValueAtTime(3400, now);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0005, now);
+      g.gain.linearRampToValueAtTime(vol * 0.45, now + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0003, now + dur);
+      src.connect(filt);
+      filt.connect(g);
+      g.connect(this.bgmGain);
+      src.start(now);
+      src.stop(now + dur + 0.01);
+      return;
+    }
+
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    if (kind === 'taiko') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(118 * pitchMul, now);
+      osc.frequency.exponentialRampToValueAtTime(52 * pitchMul, now + 0.16);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(vol * 1.35, now + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0005, now + 0.2);
+      osc.connect(g);
+      g.connect(this.bgmGain);
+      osc.start(now);
+      osc.stop(now + 0.22);
+    } else if (kind === 'bongo') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(220 * pitchMul, now);
+      osc.frequency.exponentialRampToValueAtTime(135 * pitchMul, now + 0.09);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(vol * 0.85, now + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0005, now + 0.11);
+      osc.connect(g);
+      g.connect(this.bgmGain);
+      osc.start(now);
+      osc.stop(now + 0.13);
+    } else {
+      // Bamboo woodblock / clave
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(640 * pitchMul, now);
+      osc.frequency.exponentialRampToValueAtTime(520 * pitchMul, now + 0.045);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(vol * 0.52, now + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0005, now + 0.06);
+      osc.connect(g);
+      g.connect(this.bgmGain);
+      osc.start(now);
+      osc.stop(now + 0.075);
+    }
+  }
+
+  private playBgmVoice(
+    freq: number,
+    duration: number,
+    timbre: 'flute' | 'marimba' | 'brass' | 'celeste' | 'bass',
+    vol: number
+  ) {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.bgmGain || freq <= 0) return;
+    const now = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    const filt = ctx.createBiquadFilter();
+    filt.type = 'lowpass';
+
+    if (timbre === 'flute') {
+      osc.type = 'triangle';
+      filt.frequency.setValueAtTime(1900, now);
+      g.gain.setValueAtTime(0.0005, now);
+      g.gain.linearRampToValueAtTime(vol, now + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.0005, now + duration);
+    } else if (timbre === 'marimba') {
+      osc.type = 'sine';
+      filt.frequency.setValueAtTime(2400, now);
+      g.gain.setValueAtTime(0.0005, now);
+      g.gain.linearRampToValueAtTime(vol * 1.05, now + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0005, now + Math.min(duration, 0.24));
+    } else if (timbre === 'brass') {
+      osc.type = 'sawtooth';
+      filt.frequency.setValueAtTime(920, now);
+      filt.frequency.exponentialRampToValueAtTime(1450, now + 0.09);
+      g.gain.setValueAtTime(0.0005, now);
+      g.gain.linearRampToValueAtTime(vol * 0.65, now + 0.035);
+      g.gain.exponentialRampToValueAtTime(0.0005, now + duration);
+    } else if (timbre === 'celeste') {
+      osc.type = 'sine';
+      filt.frequency.setValueAtTime(3200, now);
+      g.gain.setValueAtTime(0.0005, now);
+      g.gain.linearRampToValueAtTime(vol * 0.9, now + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0005, now + duration * 1.15);
+    } else {
+      // Warm bass
+      osc.type = 'triangle';
+      filt.frequency.setValueAtTime(360, now);
+      g.gain.setValueAtTime(0.0005, now);
+      g.gain.linearRampToValueAtTime(vol * 1.15, now + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0005, now + duration * 1.1);
+    }
+
+    osc.frequency.setValueAtTime(freq, now);
+    osc.connect(filt);
+    filt.connect(g);
+    g.connect(this.bgmGain);
+    osc.start(now);
+    osc.stop(now + duration + 0.06);
   }
 
   public startBgm(mood: MusicMood = this.currentMood) {
@@ -414,50 +688,215 @@ class SoundEngine {
 
     this.bgmStep = 0;
 
-    // Softer, warmer ambient intervals instead of harsh "ton-ton" beeps
-    const scales: Record<
-      MusicMood,
-      { notes: number[]; tempoMs: number; wave: OscillatorType; vol: number }
-    > = {
-      jungle: {
-        notes: [220, 0, 261.63, 293.66, 0, 329.63, 293.66, 0, 220, 196.0, 0, 261.63],
-        tempoMs: 520,
-        wave: 'sine',
-        vol: 0.028,
+    // Select distinct Jumanji & Jungle Book style arrangement based on level, biome & mood
+    const lv = Math.max(1, this.currentLevel);
+    const cycle = Math.floor((lv - 1) / 6);
+    const semiOffsets = [0, 2, -2, 4, -3, 1, 3, -1];
+    const keyMul = Math.pow(2, semiOffsets[lv % semiOffsets.length] / 12);
+
+    type TrackStyle = {
+      tempoMs: number;
+      leadTimbre: 'flute' | 'marimba' | 'brass' | 'celeste';
+      subTimbre: 'flute' | 'marimba' | 'brass' | 'celeste';
+      lead: number[];
+      bass: number[];
+      taikoSteps: number[];
+      bongoSteps: number[];
+      woodSteps: number[];
+      vol: number;
+    };
+
+    const tracks: Record<string, TrackStyle> = {
+      // 1. Jungle Book Sunny Canopy March (catchy flute + bongo/taiko groove)
+      jungle_falls: {
+        tempoMs: 210,
+        leadTimbre: 'flute',
+        subTimbre: 'marimba',
+        lead: [329.63, 0, 392.0, 440.0, 0, 523.25, 440.0, 392.0, 329.63, 293.66, 329.63, 0, 392.0, 440.0, 523.25, 0],
+        bass: [110, 0, 0, 0, 164.81, 0, 146.83, 0, 110, 0, 0, 0, 130.81, 0, 146.83, 0],
+        taikoSteps: [0, 6, 8, 12],
+        bongoSteps: [2, 4, 10, 14, 15],
+        woodSteps: [3, 7, 11],
+        vol: 0.036,
       },
-      sea: {
-        notes: [261.63, 0, 329.63, 392.0, 0, 493.88, 392.0, 0, 329.63, 293.66, 0, 392.0],
-        tempoMs: 560,
-        wave: 'sine',
-        vol: 0.028,
+      // 2. Savanna Pride Drums (deep tribal march + brass call)
+      golden_savanna: {
+        tempoMs: 220,
+        leadTimbre: 'brass',
+        subTimbre: 'marimba',
+        lead: [261.63, 0, 329.63, 0, 392.0, 349.23, 329.63, 0, 293.66, 0, 329.63, 392.0, 440.0, 0, 392.0, 0],
+        bass: [98.0, 0, 0, 98.0, 130.81, 0, 0, 0, 110.0, 0, 0, 110.0, 146.83, 0, 130.81, 0],
+        taikoSteps: [0, 3, 8, 11, 14],
+        bongoSteps: [2, 5, 6, 10, 13],
+        woodSteps: [4, 12],
+        vol: 0.035,
       },
+      // 3. Jumanji Mystic Drum Riddle (hypnotic twin-tom + marimba mystery)
+      twilight_temple: {
+        tempoMs: 195,
+        leadTimbre: 'marimba',
+        subTimbre: 'flute',
+        lead: [293.66, 349.23, 0, 440.0, 415.3, 0, 349.23, 329.63, 293.66, 0, 349.23, 440.0, 523.25, 440.0, 349.23, 0],
+        bass: [73.42, 0, 0, 110.0, 0, 0, 87.31, 0, 73.42, 0, 110.0, 0, 98.0, 0, 82.41, 0],
+        taikoSteps: [0, 4, 6, 8, 12],
+        bongoSteps: [1, 3, 7, 10, 11, 14, 15],
+        woodSteps: [2, 5, 9, 13],
+        vol: 0.036,
+      },
+      // 4. Aztec Canyon Expedition
+      aztec_canyon: {
+        tempoMs: 205,
+        leadTimbre: 'flute',
+        subTimbre: 'brass',
+        lead: [293.66, 0, 329.63, 349.23, 0, 440.0, 392.0, 0, 349.23, 329.63, 293.66, 0, 261.63, 293.66, 329.63, 0],
+        bass: [110, 0, 0, 0, 146.83, 0, 0, 130.81, 98.0, 0, 0, 0, 130.81, 0, 146.83, 0],
+        taikoSteps: [0, 8, 12],
+        bongoSteps: [2, 4, 6, 10, 14],
+        woodSteps: [1, 5, 9, 13],
+        vol: 0.035,
+      },
+      // 5. Emerald Pirate Lagoon (breezy shanty marimba bounce)
+      pirate_lagoon: {
+        tempoMs: 195,
+        leadTimbre: 'marimba',
+        subTimbre: 'flute',
+        lead: [329.63, 392.0, 493.88, 0, 440.0, 392.0, 329.63, 0, 293.66, 329.63, 392.0, 440.0, 392.0, 329.63, 293.66, 0],
+        bass: [130.81, 0, 0, 196.0, 146.83, 0, 130.81, 0, 110.0, 0, 164.81, 0, 146.83, 0, 196.0, 0],
+        taikoSteps: [0, 6, 8],
+        bongoSteps: [2, 4, 10, 12, 14],
+        woodSteps: [3, 7, 11, 15],
+        vol: 0.036,
+      },
+      // 6. Crystal Glacier Aurora (sparkling celeste & deep arctic pulse)
+      glacier_aurora: {
+        tempoMs: 225,
+        leadTimbre: 'celeste',
+        subTimbre: 'flute',
+        lead: [523.25, 0, 659.25, 587.33, 0, 493.88, 440.0, 0, 392.0, 440.0, 493.88, 0, 587.33, 523.25, 440.0, 0],
+        bass: [110, 0, 0, 0, 130.81, 0, 0, 0, 98.0, 0, 0, 0, 146.83, 0, 130.81, 0],
+        taikoSteps: [0, 8],
+        bongoSteps: [4, 12],
+        woodSteps: [2, 6, 10, 14],
+        vol: 0.034,
+      },
+      // 7. Sky Sanctuary Temple (uplifting pentatonic koto/flute groove)
+      sky_sanctuary: {
+        tempoMs: 200,
+        leadTimbre: 'celeste',
+        subTimbre: 'marimba',
+        lead: [392.0, 440.0, 523.25, 0, 587.33, 523.25, 440.0, 0, 392.0, 329.63, 392.0, 440.0, 523.25, 0, 587.33, 0],
+        bass: [130.81, 0, 0, 164.81, 196.0, 0, 0, 0, 110.0, 0, 130.81, 0, 146.83, 0, 196.0, 0],
+        taikoSteps: [0, 4, 8, 12],
+        bongoSteps: [2, 6, 10, 14],
+        woodSteps: [3, 7, 11, 15],
+        vol: 0.035,
+      },
+      // 8. Volcanic Dragon Caldera
+      volcanic_caldera: {
+        tempoMs: 188,
+        leadTimbre: 'brass',
+        subTimbre: 'marimba',
+        lead: [220.0, 0, 261.63, 246.94, 220.0, 0, 293.66, 261.63, 220.0, 196.0, 220.0, 0, 329.63, 293.66, 261.63, 0],
+        bass: [73.42, 0, 73.42, 0, 82.41, 0, 87.31, 0, 73.42, 0, 98.0, 0, 82.41, 0, 65.41, 0],
+        taikoSteps: [0, 2, 4, 8, 10, 12, 14],
+        bongoSteps: [1, 3, 6, 9, 11, 15],
+        woodSteps: [5, 13],
+        vol: 0.034,
+      },
+      // Boss Battle Anthem (Every 20th level)
       boss: {
-        notes: [146.83, 0, 174.61, 196.0, 0, 174.61, 146.83, 0, 130.81, 146.83, 0, 196.0],
-        tempoMs: 440,
-        wave: 'triangle',
-        vol: 0.024,
+        tempoMs: 176,
+        leadTimbre: 'brass',
+        subTimbre: 'marimba',
+        lead: [220, 0, 261.63, 293.66, 0, 329.63, 293.66, 261.63, 220, 0, 293.66, 349.23, 329.63, 293.66, 261.63, 246.94],
+        bass: [73.42, 73.42, 0, 87.31, 82.41, 0, 98.0, 0, 73.42, 73.42, 0, 110.0, 98.0, 0, 82.41, 0],
+        taikoSteps: [0, 2, 4, 6, 8, 10, 12, 14],
+        bongoSteps: [1, 3, 5, 7, 9, 11, 13, 15],
+        woodSteps: [3, 7, 11, 15],
+        vol: 0.036,
+      },
+      // 85+ Danger / Suspense Chase
+      suspense: {
+        tempoMs: 162,
+        leadTimbre: 'marimba',
+        subTimbre: 'brass',
+        lead: [293.66, 0, 311.13, 0, 349.23, 0, 311.13, 293.66, 261.63, 0, 293.66, 311.13, 349.23, 0, 392.0, 0],
+        bass: [82.41, 0, 82.41, 0, 87.31, 0, 82.41, 0, 73.42, 0, 73.42, 0, 98.0, 0, 82.41, 0],
+        taikoSteps: [0, 2, 8, 10],
+        bongoSteps: [1, 3, 4, 6, 9, 11, 12, 14],
+        woodSteps: [5, 7, 13, 15],
+        vol: 0.034,
       },
     };
 
-    const cfg = scales[mood];
+    let trackKey: string = mood;
+    if (mood !== 'boss' && mood !== 'suspense') {
+      const s = this.currentSceneryStyle;
+      if (s === 'savanna') trackKey = cycle % 2 === 0 ? 'jungle_falls' : 'golden_savanna';
+      else if (s === 'comic') trackKey = 'twilight_temple';
+      else if (s === 'canyon') trackKey = 'aztec_canyon';
+      else if (s === 'crystal') trackKey = cycle % 2 === 0 ? 'pirate_lagoon' : 'glacier_aurora';
+      else if (s === 'arcade') trackKey = 'sky_sanctuary';
+      else if (s === 'volcanic') trackKey = 'volcanic_caldera';
+      else trackKey = mood === 'sea' ? 'pirate_lagoon' : 'jungle_falls';
+    }
+
+    const cfg = tracks[trackKey] ?? tracks.jungle_falls;
+    const phraseShift = lv % 16; // Gives each level a unique starting phrase & drum accent
+    const drumShift = lv % 4;
+    const tempoAdjust = (lv % 5) * 4;
+
     this.bgmTimer = window.setInterval(() => {
       if (this.muted) return;
-      const idx = this.bgmStep % cfg.notes.length;
-      const freq = cfg.notes[idx];
-      if (freq > 0) {
-        this.playTone(freq, (cfg.tempoMs / 1000) * 1.15, cfg.wave, cfg.vol);
+      const step = this.bgmStep % 16;
+      const leadIdx = (step + phraseShift) % cfg.lead.length;
+      const bassIdx = step % cfg.bass.length;
+
+      const leadFreq = cfg.lead[leadIdx] * keyMul;
+      const bassFreq = cfg.bass[bassIdx] * keyMul;
+
+      if (leadFreq > 0) {
+        const useAlt = this.bgmStep >= 16 && (this.bgmStep % 32 >= 16);
+        this.playBgmVoice(
+          leadFreq * (useAlt && step % 4 === 0 ? 1.5 : 1),
+          (cfg.tempoMs / 1000) * 1.45,
+          useAlt ? cfg.subTimbre : cfg.leadTimbre,
+          cfg.vol
+        );
       }
-      if (this.bgmStep % 4 === 0) {
-        this.playTone(mood === 'boss' ? 73.42 : 110, 0.24, 'sine', cfg.vol * 0.9);
+
+      if (bassFreq > 0) {
+        this.playBgmVoice(bassFreq, (cfg.tempoMs / 1000) * 1.6, 'bass', cfg.vol * 0.9);
       }
+
+      if (cfg.taikoSteps.includes(step)) {
+        this.playBgmDrum('taiko', keyMul, cfg.vol * 1.05);
+      }
+      if (cfg.bongoSteps.includes((step + drumShift) % 16)) {
+        this.playBgmDrum('bongo', keyMul * (step % 2 === 0 ? 1 : 1.15), cfg.vol * 0.85);
+      }
+      if (cfg.woodSteps.includes(step)) {
+        this.playBgmDrum('wood', keyMul, cfg.vol * 0.7);
+      }
+      if (step % 2 === 1) {
+        this.playBgmDrum('shaker', 1, cfg.vol * 0.5);
+      }
+
       this.bgmStep++;
-    }, cfg.tempoMs);
+    }, cfg.tempoMs + tempoAdjust);
   }
 
   public stopBgm() {
     if (this.bgmTimer !== null) {
       window.clearInterval(this.bgmTimer);
       this.bgmTimer = null;
+    }
+    if (this.bgmGain && this.ctx) {
+      try {
+        this.bgmGain.gain.setValueAtTime(0, this.ctx.currentTime);
+        this.bgmGain.disconnect();
+      } catch {}
+      this.bgmGain = null;
     }
   }
 }

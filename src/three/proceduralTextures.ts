@@ -438,18 +438,420 @@ export function createDiceFaceTexture(
   return texture;
 }
 
-export function createSkyDomeTexture(theme: LevelTheme): THREE.CanvasTexture {
+export type AdventureBiomeId =
+  | 'jungle_falls'
+  | 'twilight_temple'
+  | 'aztec_canyon'
+  | 'pirate_lagoon'
+  | 'glacier_aurora'
+  | 'sky_sanctuary'
+  | 'volcanic_caldera'
+  | 'golden_savanna';
+
+export function resolveAdventureBiome(
+  sceneryStyle: LevelTheme['sceneryStyle'],
+  levelNum = 1
+): AdventureBiomeId {
+  const lv = Math.max(1, levelNum);
+  const cycle = Math.floor((lv - 1) / 6); // Shifts sub-biome as player progresses through 1-100
+
+  if (sceneryStyle === 'savanna') {
+    return cycle % 2 === 0 ? 'jungle_falls' : 'golden_savanna';
+  }
+  if (sceneryStyle === 'comic') {
+    return 'twilight_temple';
+  }
+  if (sceneryStyle === 'canyon') {
+    return 'aztec_canyon';
+  }
+  if (sceneryStyle === 'crystal') {
+    return cycle % 2 === 0 ? 'pirate_lagoon' : 'glacier_aurora';
+  }
+  if (sceneryStyle === 'arcade') {
+    return 'sky_sanctuary';
+  }
+  if (sceneryStyle === 'volcanic') {
+    return 'volcanic_caldera';
+  }
+  return 'jungle_falls';
+}
+
+export interface BiomeAtmosphere {
+  biome: AdventureBiomeId;
+  bgHex: number;
+  fogHex: number;
+  fogDensity: number;
+  hemiSkyHex: number;
+  hemiGroundHex: number;
+  keyLightHex: number;
+  keyIntensity: number;
+  rimLightHex: number;
+  particleHex: number;
+  deckHex: number;
+  deckRimHex: number;
+}
+
+export function getBiomeAtmosphere(theme: LevelTheme, levelNum = 1): BiomeAtmosphere {
+  const biome = resolveAdventureBiome(theme.sceneryStyle, levelNum);
+  const isBoss = levelNum % 20 === 0;
+
+  switch (biome) {
+    case 'jungle_falls':
+      return {
+        biome,
+        bgHex: isBoss ? 0x163826 : 0x266b4e,
+        fogHex: isBoss ? 0x1e4a31 : 0x3b8c66,
+        fogDensity: 0.0046,
+        hemiSkyHex: 0xa7f3d0,
+        hemiGroundHex: 0x1e3a1e,
+        keyLightHex: 0xfff3c4,
+        keyIntensity: 2.35,
+        rimLightHex: 0x34d399,
+        particleHex: 0xd9f99d,
+        deckHex: 0x291c12,
+        deckRimHex: 0xfbbf24,
+      };
+    case 'golden_savanna':
+      return {
+        biome,
+        bgHex: 0xd97706,
+        fogHex: 0xf59e0b,
+        fogDensity: 0.0048,
+        hemiSkyHex: 0xfde68a,
+        hemiGroundHex: 0x78350f,
+        keyLightHex: 0xffedd5,
+        keyIntensity: 2.45,
+        rimLightHex: 0xf97316,
+        particleHex: 0xfef08a,
+        deckHex: 0x3b2314,
+        deckRimHex: 0xfbbf24,
+      };
+    case 'twilight_temple':
+      return {
+        biome,
+        bgHex: 0x1a1440,
+        fogHex: 0x2a1d5e,
+        fogDensity: 0.0052,
+        hemiSkyHex: 0xa78bfa,
+        hemiGroundHex: 0x112a22,
+        keyLightHex: 0xe9d5ff,
+        keyIntensity: 2.15,
+        rimLightHex: 0x2dd4bf,
+        particleHex: 0xfde047,
+        deckHex: 0x191436,
+        deckRimHex: 0xc084fc,
+      };
+    case 'aztec_canyon':
+      return {
+        biome,
+        bgHex: 0xc2541d,
+        fogHex: 0xea7a3a,
+        fogDensity: 0.0048,
+        hemiSkyHex: 0x7dd3fc,
+        hemiGroundHex: 0x7c2d12,
+        keyLightHex: 0xffedd5,
+        keyIntensity: 2.4,
+        rimLightHex: 0xfde047,
+        particleHex: 0xfed7aa,
+        deckHex: 0x3a1d15,
+        deckRimHex: 0xf97316,
+      };
+    case 'pirate_lagoon':
+      return {
+        biome,
+        bgHex: 0x0ea5e9,
+        fogHex: 0x38bdf8,
+        fogDensity: 0.0044,
+        hemiSkyHex: 0xbae6fd,
+        hemiGroundHex: 0x0f766e,
+        keyLightHex: 0xfffbeb,
+        keyIntensity: 2.35,
+        rimLightHex: 0x22d3ee,
+        particleHex: 0xe0f2fe,
+        deckHex: 0x1e293b,
+        deckRimHex: 0x38bdf8,
+      };
+    case 'glacier_aurora':
+      return {
+        biome,
+        bgHex: 0x0b2a47,
+        fogHex: 0x14476e,
+        fogDensity: 0.0048,
+        hemiSkyHex: 0x7dd3fc,
+        hemiGroundHex: 0x0c4a6e,
+        keyLightHex: 0xe0f2fe,
+        keyIntensity: 2.25,
+        rimLightHex: 0x34d399,
+        particleHex: 0xe0f2fe,
+        deckHex: 0x0f253d,
+        deckRimHex: 0x67e8f9,
+      };
+    case 'sky_sanctuary':
+      return {
+        biome,
+        bgHex: 0x1d4ed8,
+        fogHex: 0x60a5fa,
+        fogDensity: 0.0045,
+        hemiSkyHex: 0xbfdbfe,
+        hemiGroundHex: 0x0f3b3b,
+        keyLightHex: 0xfef9c3,
+        keyIntensity: 2.3,
+        rimLightHex: 0x34d399,
+        particleHex: 0xfef08a,
+        deckHex: 0x172554,
+        deckRimHex: 0x34d399,
+      };
+    case 'volcanic_caldera':
+      return {
+        biome,
+        bgHex: 0x2d0a0c,
+        fogHex: 0x4c1010,
+        fogDensity: 0.0054,
+        hemiSkyHex: 0xfb923c,
+        hemiGroundHex: 0x1f0707,
+        keyLightHex: 0xfed7aa,
+        keyIntensity: 2.25,
+        rimLightHex: 0xfacc15,
+        particleHex: 0xfb923c,
+        deckHex: 0x221012,
+        deckRimHex: 0xf97316,
+      };
+  }
+}
+
+export function createSkyDomeTexture(
+  theme: LevelTheme,
+  levelNum = 1
+): THREE.CanvasTexture {
+  const width = 1024;
+  const height = 512;
   const canvas = document.createElement('canvas');
-  canvas.width = 64;
-  canvas.height = 512;
+  canvas.width = width;
+  canvas.height = height;
   const ctx = canvas.getContext('2d')!;
 
-  const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-  grad.addColorStop(0, theme.skyTop);
-  grad.addColorStop(0.55, theme.skyBottom);
-  grad.addColorStop(1, theme.skyTop);
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const biome = resolveAdventureBiome(theme.sceneryStyle, levelNum);
+  const hueShift = ((levelNum * 13) % 30) - 15;
+  const sunU = ((levelNum * 0.17) % 1) * width;
+
+  // 1. Sky vertical atmospheric gradient
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, height * 0.72);
+  if (biome === 'jungle_falls') {
+    skyGrad.addColorStop(0, '#0c4a6e');
+    skyGrad.addColorStop(0.32, '#14b8a6');
+    skyGrad.addColorStop(0.55, '#fde68a');
+    skyGrad.addColorStop(0.78, '#3b8c66');
+    skyGrad.addColorStop(1, '#1b4332');
+  } else if (biome === 'golden_savanna') {
+    skyGrad.addColorStop(0, '#451a03');
+    skyGrad.addColorStop(0.28, '#c2410c');
+    skyGrad.addColorStop(0.52, '#f59e0b');
+    skyGrad.addColorStop(0.75, '#fde047');
+    skyGrad.addColorStop(1, '#92400e');
+  } else if (biome === 'twilight_temple') {
+    skyGrad.addColorStop(0, '#09071a');
+    skyGrad.addColorStop(0.32, '#2e1065');
+    skyGrad.addColorStop(0.56, '#6d28d9');
+    skyGrad.addColorStop(0.8, '#0f766e');
+    skyGrad.addColorStop(1, '#0b2924');
+  } else if (biome === 'aztec_canyon') {
+    skyGrad.addColorStop(0, '#075985');
+    skyGrad.addColorStop(0.34, '#0ea5e9');
+    skyGrad.addColorStop(0.58, '#fb923c');
+    skyGrad.addColorStop(0.82, '#ea580c');
+    skyGrad.addColorStop(1, '#7c2d12');
+  } else if (biome === 'pirate_lagoon') {
+    skyGrad.addColorStop(0, '#0369a1');
+    skyGrad.addColorStop(0.35, '#0ea5e9');
+    skyGrad.addColorStop(0.62, '#7dd3fc');
+    skyGrad.addColorStop(0.84, '#2dd4bf');
+    skyGrad.addColorStop(1, '#0f766e');
+  } else if (biome === 'glacier_aurora') {
+    skyGrad.addColorStop(0, '#020617');
+    skyGrad.addColorStop(0.32, '#0c4a6e');
+    skyGrad.addColorStop(0.58, '#155e75');
+    skyGrad.addColorStop(0.82, '#38bdf8');
+    skyGrad.addColorStop(1, '#082f49');
+  } else if (biome === 'sky_sanctuary') {
+    skyGrad.addColorStop(0, '#0f172a');
+    skyGrad.addColorStop(0.3, '#1d4ed8');
+    skyGrad.addColorStop(0.56, '#60a5fa');
+    skyGrad.addColorStop(0.8, '#fef08a');
+    skyGrad.addColorStop(1, '#1e3a8a');
+  } else {
+    skyGrad.addColorStop(0, '#120305');
+    skyGrad.addColorStop(0.34, '#450a0a');
+    skyGrad.addColorStop(0.58, '#991b1b');
+    skyGrad.addColorStop(0.82, '#ea580c');
+    skyGrad.addColorStop(1, '#2d0a0c');
+  }
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, width, height);
+
+  // 2. Stars / Aurora for night & twilight biomes
+  if (biome === 'twilight_temple' || biome === 'glacier_aurora' || biome === 'volcanic_caldera') {
+    for (let i = 0; i < 160; i++) {
+      const sx = ((i * 197 + levelNum * 43) % width);
+      const sy = ((i * 89 + levelNum * 17) % 190) + 12;
+      const r = i % 5 === 0 ? 1.8 : 0.9;
+      ctx.fillStyle = i % 7 === 0 ? 'rgba(253,224,71,0.85)' : 'rgba(255,255,255,0.75)';
+      ctx.beginPath();
+      ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  if (biome === 'glacier_aurora') {
+    for (let ribbon = 0; ribbon < 3; ribbon++) {
+      const auraGrad = ctx.createLinearGradient(0, 50, 0, 195);
+      auraGrad.addColorStop(0, 'rgba(52,211,153,0)');
+      auraGrad.addColorStop(0.5, ribbon === 1 ? 'rgba(34,211,238,0.34)' : 'rgba(52,211,153,0.32)');
+      auraGrad.addColorStop(1, 'rgba(167,139,250,0)');
+      ctx.fillStyle = auraGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, 150);
+      for (let x = 0; x <= width; x += 16) {
+        const ang = (x / width) * Math.PI * 2;
+        const y =
+          105 +
+          ribbon * 18 +
+          Math.sin(ang * (2 + ribbon) + levelNum * 0.5) * 28 +
+          Math.cos(ang * 4) * 10;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(width, 200);
+      ctx.lineTo(0, 200);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  // 3. Glowing Sun or Moon Disc
+  const sunY = biome === 'golden_savanna' ? 215 : 155 + ((levelNum * 11) % 35);
+  const glowR = biome === 'twilight_temple' ? 68 : 96;
+  const sunColor =
+    biome === 'twilight_temple'
+      ? 'rgba(224, 242, 254, 0.9)'
+      : biome === 'volcanic_caldera'
+      ? 'rgba(251, 146, 60, 0.85)'
+      : 'rgba(254, 240, 138, 0.95)';
+  const sunHalo =
+    biome === 'twilight_temple'
+      ? 'rgba(167, 139, 250, 0.25)'
+      : biome === 'volcanic_caldera'
+      ? 'rgba(239, 68, 68, 0.3)'
+      : 'rgba(251, 191, 36, 0.35)';
+
+  [-width, 0, width].forEach((offsetX) => {
+    const cx = sunU + offsetX;
+    const rad = ctx.createRadialGradient(cx, sunY, 8, cx, sunY, glowR);
+    rad.addColorStop(0, sunColor);
+    rad.addColorStop(0.35, sunHalo);
+    rad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = rad;
+    ctx.beginPath();
+    ctx.arc(cx, sunY, glowR, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = sunColor;
+    ctx.beginPath();
+    ctx.arc(cx, sunY, biome === 'twilight_temple' ? 18 : 24, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // 4. Layered Painted Clouds (periodic wrap so seamless)
+  const cloudColor =
+    biome === 'volcanic_caldera'
+      ? 'rgba(69, 10, 10, 0.45)'
+      : biome === 'twilight_temple'
+      ? 'rgba(139, 92, 246, 0.22)'
+      : biome === 'golden_savanna'
+      ? 'rgba(254, 215, 170, 0.38)'
+      : 'rgba(255, 255, 255, 0.34)';
+  ctx.fillStyle = cloudColor;
+  for (let c = 0; c < 14; c++) {
+    const cx = ((c * 79 + levelNum * 37) % width);
+    const cy = 90 + ((c * 29 + hueShift + 100) % 105);
+    const cw = 48 + (c % 4) * 20;
+    const ch = 14 + (c % 3) * 6;
+    [-width, 0, width].forEach((off) => {
+      ctx.beginPath();
+      ctx.ellipse(cx + off, cy, cw, ch, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + off - cw * 0.45, cy + 4, cw * 0.6, ch * 0.8, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + off + cw * 0.45, cy + 5, cw * 0.55, ch * 0.75, 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  // 5. Distant Horizon Mountain / Canopy / Temple / Volcano Silhouettes (3 parallax layers)
+  const layers =
+    biome === 'jungle_falls' || biome === 'twilight_temple'
+      ? [
+          { base: 258, amp: 34, freq: 3, col: biome === 'twilight_temple' ? '#1e1b4b' : '#1b4332' },
+          { base: 274, amp: 24, freq: 5, col: biome === 'twilight_temple' ? '#11302b' : '#14532d' },
+          { base: 292, amp: 14, freq: 9, col: biome === 'twilight_temple' ? '#09221d' : '#052e16' },
+        ]
+      : biome === 'aztec_canyon'
+      ? [
+          { base: 256, amp: 32, freq: 3, col: '#9a3412' },
+          { base: 276, amp: 22, freq: 6, col: '#7c2d12' },
+          { base: 294, amp: 12, freq: 8, col: '#431407' },
+        ]
+      : biome === 'pirate_lagoon'
+      ? [
+          { base: 264, amp: 26, freq: 2, col: '#0f766e' },
+          { base: 280, amp: 14, freq: 4, col: '#115e59' },
+          { base: 294, amp: 6, freq: 7, col: '#042f2e' },
+        ]
+      : biome === 'glacier_aurora'
+      ? [
+          { base: 252, amp: 42, freq: 4, col: '#38bdf8' },
+          { base: 272, amp: 30, freq: 6, col: '#0284c7' },
+          { base: 292, amp: 16, freq: 9, col: '#0c4a6e' },
+        ]
+      : biome === 'volcanic_caldera'
+      ? [
+          { base: 250, amp: 44, freq: 3, col: '#450a0a' },
+          { base: 272, amp: 26, freq: 5, col: '#2b0606' },
+          { base: 292, amp: 14, freq: 8, col: '#180303' },
+        ]
+      : [
+          { base: 258, amp: 30, freq: 3, col: '#78350f' },
+          { base: 276, amp: 20, freq: 5, col: '#451a03' },
+          { base: 294, amp: 10, freq: 8, col: '#271204' },
+        ];
+
+  layers.forEach((layer, lIdx) => {
+    ctx.fillStyle = layer.col;
+    ctx.beginPath();
+    ctx.moveTo(0, height);
+    for (let x = 0; x <= width; x += 8) {
+      const ang = (x / width) * Math.PI * 2;
+      let wave =
+        Math.sin(ang * layer.freq + levelNum * 0.7 + lIdx) * layer.amp +
+        Math.sin(ang * (layer.freq * 2 + 1) - lIdx * 1.3) * (layer.amp * 0.45);
+      if (biome === 'aztec_canyon' && lIdx === 1) {
+        // Stepped flat-top desert mesas
+        wave = Math.round(wave / 10) * 10;
+      } else if (biome === 'glacier_aurora' && lIdx === 0) {
+        // Sharp alpine peaks
+        wave = Math.abs(wave) * -1.1 + layer.amp * 0.5;
+      }
+      ctx.lineTo(x, layer.base - wave);
+    }
+    ctx.lineTo(width, height);
+    ctx.closePath();
+    ctx.fill();
+  });
+
+  // 6. Distant waterfalls on horizon for Jungle Falls / Sky Sanctuary
+  if (biome === 'jungle_falls' || biome === 'sky_sanctuary') {
+    ctx.fillStyle = 'rgba(186, 230, 253, 0.55)';
+    for (let w = 0; w < 3; w++) {
+      const wx = ((w * 340 + levelNum * 73) % (width - 40)) + 20;
+      ctx.fillRect(wx, 255, 8, 52);
+    }
+  }
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -459,7 +861,8 @@ export function createSkyDomeTexture(theme: LevelTheme): THREE.CanvasTexture {
 
 export function createArenaFloorTexture(
   theme: LevelTheme,
-  maxAnisotropy: number
+  maxAnisotropy: number,
+  levelNum = 1
 ): THREE.CanvasTexture {
   const size = 512;
   const canvas = document.createElement('canvas');
@@ -467,27 +870,108 @@ export function createArenaFloorTexture(
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
 
-  const groundCol = `#${theme.groundHex.toString(16).padStart(6, '0')}`;
-  const lineCol = `#${theme.gridLineHex.toString(16).padStart(6, '0')}`;
+  const biome = resolveAdventureBiome(theme.sceneryStyle, levelNum);
 
-  ctx.fillStyle = groundCol;
+  // Base rich organic fill (no repetitive grid!)
+  if (biome === 'jungle_falls') {
+    ctx.fillStyle = '#1b4332';
+  } else if (biome === 'golden_savanna') {
+    ctx.fillStyle = '#a16207';
+  } else if (biome === 'twilight_temple') {
+    ctx.fillStyle = '#132a24';
+  } else if (biome === 'aztec_canyon') {
+    ctx.fillStyle = '#9a3412';
+  } else if (biome === 'pirate_lagoon') {
+    ctx.fillStyle = '#0284c7';
+  } else if (biome === 'glacier_aurora') {
+    ctx.fillStyle = '#bae6fd';
+  } else if (biome === 'sky_sanctuary') {
+    ctx.fillStyle = '#1e3a8a';
+  } else {
+    ctx.fillStyle = '#1c1010';
+  }
   ctx.fillRect(0, 0, size, size);
 
-  ctx.strokeStyle = lineCol;
-  ctx.globalAlpha = 0.2;
-  ctx.lineWidth = 2;
+  // Seamless organic terrain patches / moss / sand / ice / magma veins
+  const patchColors: Record<AdventureBiomeId, string[]> = {
+    jungle_falls: ['#2d6a4f', '#40916c', '#143625', '#3f6212'],
+    golden_savanna: ['#ca8a04', '#854d0e', '#b45309', '#713f12'],
+    twilight_temple: ['#1e3a34', '#2e1065', '#0f5132', '#1b4332'],
+    aztec_canyon: ['#b45309', '#7c2d12', '#c2410c', '#ea580c'],
+    pirate_lagoon: ['#0369a1', '#0ea5e9', '#14b8a6', '#38bdf8'],
+    glacier_aurora: ['#e0f2fe', '#7dd3fc', '#f0f9ff', '#38bdf8'],
+    sky_sanctuary: ['#1d4ed8', '#312e81', '#0f766e', '#60a5fa'],
+    volcanic_caldera: ['#291515', '#450a0a', '#ea580c', '#f97316'],
+  };
 
-  const step = 64;
-  for (let i = 0; i <= size; i += step) {
-    ctx.beginPath();
-    ctx.moveTo(i, 0);
-    ctx.lineTo(i, size);
-    ctx.stroke();
+  const palette = patchColors[biome];
+  for (let i = 0; i < 140; i++) {
+    const px = ((i * 173 + levelNum * 31) % size);
+    const py = ((i * 251 + levelNum * 53) % size);
+    const rx = 18 + (i % 5) * 14;
+    const ry = 14 + ((i * 3) % 5) * 11;
+    ctx.fillStyle = palette[i % palette.length];
+    ctx.globalAlpha = biome === 'volcanic_caldera' && i % 6 === 0 ? 0.42 : 0.28;
+    [
+      [0, 0],
+      [size, 0],
+      [-size, 0],
+      [0, size],
+      [0, -size],
+    ].forEach(([ox, oy]) => {
+      ctx.beginPath();
+      ctx.ellipse(px + ox, py + oy, rx, ry, (i * 0.4) % Math.PI, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
 
-    ctx.beginPath();
-    ctx.moveTo(0, i);
-    ctx.lineTo(size, i);
-    ctx.stroke();
+  // Fine organic detail: jungle grass blades, ocean caustics, canyon cracks, or magma fissures
+  ctx.globalAlpha = 0.35;
+  if (biome === 'volcanic_caldera') {
+    ctx.strokeStyle = '#fb923c';
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 18; i++) {
+      let x = (i * 97) % size;
+      let y = (i * 131) % size;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      for (let s = 0; s < 5; s++) {
+        x += ((i + s) % 2 === 0 ? 1 : -1) * (18 + (s * 7) % 20);
+        y += 22;
+        ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  } else if (biome === 'pirate_lagoon') {
+    ctx.strokeStyle = '#bae6fd';
+    ctx.lineWidth = 2.5;
+    for (let i = 0; i < 42; i++) {
+      const cx = (i * 83) % size;
+      const cy = (i * 127) % size;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 18 + (i % 4) * 9, 0.2, Math.PI * 1.4);
+      ctx.stroke();
+    }
+  } else if (biome === 'glacier_aurora') {
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 28; i++) {
+      const x = (i * 113) % size;
+      const y = (i * 71) % size;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + 36, y + 18);
+      ctx.lineTo(x + 62, y + 6);
+      ctx.stroke();
+    }
+  } else {
+    // Grass / stone / leaf speckles
+    for (let i = 0; i < 240; i++) {
+      const gx = (i * 67 + levelNum * 19) % size;
+      const gy = (i * 109 + levelNum * 29) % size;
+      ctx.fillStyle = palette[(i + 1) % palette.length];
+      ctx.fillRect(gx, gy, 4, 8);
+    }
   }
   ctx.globalAlpha = 1;
 
@@ -495,7 +979,72 @@ export function createArenaFloorTexture(
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(22, 22);
+  texture.repeat.set(10, 10);
+  texture.anisotropy = maxAnisotropy;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+export function createFlowingWaterTexture(
+  kind: 'water' | 'waterfall' | 'lava',
+  maxAnisotropy: number
+): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  if (kind === 'lava') {
+    ctx.fillStyle = '#991b1b';
+    ctx.fillRect(0, 0, size, size);
+    for (let i = 0; i < 36; i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#f97316' : '#facc15';
+      ctx.globalAlpha = 0.55;
+      ctx.beginPath();
+      ctx.ellipse(
+        (i * 53) % size,
+        (i * 89) % size,
+        14 + (i % 4) * 8,
+        28 + (i % 3) * 10,
+        0.3,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+    }
+  } else if (kind === 'waterfall') {
+    const grad = ctx.createLinearGradient(0, 0, size, 0);
+    grad.addColorStop(0, '#0284c7');
+    grad.addColorStop(0.5, '#38bdf8');
+    grad.addColorStop(1, '#0284c7');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+    for (let i = 0; i < 60; i++) {
+      ctx.fillStyle = i % 3 === 0 ? '#ffffff' : '#bae6fd';
+      ctx.globalAlpha = 0.48;
+      ctx.fillRect((i * 37) % size, (i * 41) % size, 5 + (i % 4) * 3, 42 + (i % 5) * 14);
+    }
+  } else {
+    ctx.fillStyle = '#0284c7';
+    ctx.fillRect(0, 0, size, size);
+    for (let i = 0; i < 48; i++) {
+      ctx.strokeStyle = i % 2 === 0 ? '#7dd3fc' : '#2dd4bf';
+      ctx.globalAlpha = 0.42;
+      ctx.lineWidth = 3;
+      const x = (i * 47) % size;
+      const y = (i * 61) % size;
+      ctx.beginPath();
+      ctx.arc(x, y, 16 + (i % 3) * 8, 0.2, Math.PI * 1.15);
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
   texture.anisotropy = maxAnisotropy;
   texture.needsUpdate = true;
   return texture;

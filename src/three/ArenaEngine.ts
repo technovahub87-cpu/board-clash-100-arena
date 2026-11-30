@@ -14,7 +14,13 @@ import {
   createDiceFaceTexture,
   createSkyDomeTexture,
   createTileTopTexture,
+  getBiomeAtmosphere,
 } from './proceduralTextures';
+import {
+  buildAdventureScenery,
+  FlowingTextureHandle,
+  SceneryFloatingProp,
+} from './adventureScenery';
 
 const _vec3A = new THREE.Vector3();
 const _vec3B = new THREE.Vector3();
@@ -64,15 +70,6 @@ interface DiceAnimState {
   startQuat: THREE.Quaternion;
   anchorPos: THREE.Vector3;
   visibleTimer: number;
-}
-
-interface FloatingProp {
-  mesh: THREE.Object3D;
-  baseY: number;
-  speed: number;
-  phase: number;
-  spinY: number;
-  spinZ: number;
 }
 
 function detectSoftwareWebGL(): boolean {
@@ -148,7 +145,8 @@ export class ArenaEngine {
   private deckRimMat!: THREE.MeshStandardMaterial;
 
   private portalRings: THREE.Mesh[] = [];
-  private floatingProps: FloatingProp[] = [];
+  private floatingProps: SceneryFloatingProp[] = [];
+  private flowingTextures: FlowingTextureHandle[] = [];
 
   private particlePoints!: THREE.Points;
   private particleMat!: THREE.PointsMaterial;
@@ -157,6 +155,7 @@ export class ArenaEngine {
   private boardTextures: THREE.Texture[] = [];
   private boardGeometries: THREE.BufferGeometry[] = [];
   private boardMaterials: THREE.Material[] = [];
+  private sceneryTextures: THREE.Texture[] = [];
   private sceneryGeometries: THREE.BufferGeometry[] = [];
   private sceneryMaterials: THREE.Material[] = [];
 
@@ -985,11 +984,12 @@ export class ArenaEngine {
   }
 
   public loadLevel(tiles: TileData[], theme: LevelTheme) {
+    const levelNum = Math.max(1, theme.id || 1);
     this.tiles = tiles;
     this.currentTheme = theme;
-    this.applyTheme(theme);
+    this.applyTheme(theme, levelNum);
     this.rebuildBoardMeshes(tiles, theme);
-    this.rebuildCartoonScenery(theme, tiles.length > 0 ? tiles[tiles.length - 1].number : 100);
+    this.rebuildAdventureScenery(theme, levelNum);
     this.rebuildTokenVisuals(
       this.currentPlayerStyle,
       this.currentPlayerPrimary,
@@ -998,32 +998,31 @@ export class ArenaEngine {
     this.resetTokenPositions();
   }
 
-  private applyTheme(theme: LevelTheme) {
-    // Rich Jungle Adventure atmosphere across levels so scenery feels like Mowgli / Jungle & Sea expedition
-    const jungleBg = new THREE.Color(theme.bgHex).lerp(new THREE.Color(0x0b2919), 0.52);
-    this.scene.background = jungleBg;
-    this.scene.fog = new THREE.FogExp2(0x133824, Math.max(0.0085, theme.fogDensity));
+  private applyTheme(theme: LevelTheme, levelNum = 1) {
+    const atmo = getBiomeAtmosphere(theme, levelNum);
+    this.scene.background = new THREE.Color(atmo.bgHex);
+    this.scene.fog = new THREE.FogExp2(atmo.fogHex, atmo.fogDensity);
 
     if (this.skyMat.map) this.skyMat.map.dispose();
-    this.skyMat.map = createSkyDomeTexture(theme);
+    this.skyMat.map = createSkyDomeTexture(theme, levelNum);
     this.skyMat.needsUpdate = true;
 
     const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
     if (this.arenaFloorMat.map) this.arenaFloorMat.map.dispose();
-    this.arenaFloorMat.map = createArenaFloorTexture(theme, maxAniso);
-    this.arenaFloorMat.color.setHex(0x86efac);
+    this.arenaFloorMat.map = createArenaFloorTexture(theme, maxAniso, levelNum);
+    this.arenaFloorMat.color.setHex(0xffffff);
     this.arenaFloorMat.needsUpdate = true;
 
-    this.deckMat.color.setHex(0x261a11);
-    this.deckRimMat.color.setHex(theme.deckRimHex);
-    this.deckRimMat.emissive.setHex(theme.deckRimHex);
+    this.deckMat.color.setHex(atmo.deckHex);
+    this.deckRimMat.color.setHex(atmo.deckRimHex);
+    this.deckRimMat.emissive.setHex(atmo.deckRimHex);
 
-    this.keyLight.color.setHex(theme.keyLightHex);
-    this.keyLight.intensity = theme.keyLightIntensity;
-    this.hemiLight.color.setHex(0x86efac);
-    this.hemiLight.groundColor.setHex(0x14532d);
-    this.rimLight.color.setHex(theme.rimLightHex);
-    this.particleMat.color.setHex(0xa3e635);
+    this.keyLight.color.setHex(atmo.keyLightHex);
+    this.keyLight.intensity = atmo.keyIntensity;
+    this.hemiLight.color.setHex(atmo.hemiSkyHex);
+    this.hemiLight.groundColor.setHex(atmo.hemiGroundHex);
+    this.rimLight.color.setHex(atmo.rimLightHex);
+    this.particleMat.color.setHex(atmo.particleHex);
   }
 
   private clearBoardGroup() {
@@ -1475,13 +1474,16 @@ export class ArenaEngine {
       this.sceneryGroup.remove(this.sceneryGroup.children[0]);
     }
     this.floatingProps = [];
+    this.flowingTextures = [];
+    this.sceneryTextures.forEach((t) => t.dispose());
     this.sceneryGeometries.forEach((g) => g.dispose());
     this.sceneryMaterials.forEach((m) => m.dispose());
+    this.sceneryTextures = [];
     this.sceneryGeometries = [];
     this.sceneryMaterials = [];
   }
 
-  private rebuildCartoonScenery(theme: LevelTheme, levelNum = 1) {
+  private rebuildAdventureScenery(theme: LevelTheme, levelNum = 1) {
     this.clearSceneryGroup();
 
     const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => {
@@ -1492,149 +1494,22 @@ export class ArenaEngine {
       this.sceneryMaterials.push(m);
       return m;
     };
+    const trackTex = <T extends THREE.Texture>(t: T): T => {
+      this.sceneryTextures.push(t);
+      return t;
+    };
 
-    const isBossLevel = levelNum % 20 === 0;
-    const isSeaMilestone = !isBossLevel && (levelNum % 10 === 0 || theme.sceneryStyle === 'crystal');
-
-    // Outer deep jungle ring around the board
-    const barkMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.9 }));
-    const leafDarkMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.78 }));
-    const leafBrightMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.68 }));
-    const vineLeafMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.72 }));
-
-    const trunkGeo = trackGeo(new THREE.CylinderGeometry(0.36, 0.62, 5.4, 8));
-    const crownGeo = trackGeo(new THREE.DodecahedronGeometry(2.35, 1));
-    const bushGeo = trackGeo(new THREE.SphereGeometry(1.45, 10, 8));
-
-    for (let i = 0; i < 16; i++) {
-      const ang = (i / 16) * Math.PI * 2;
-      const dist = 20.5 + (i % 3) * 3.2;
-      const tree = new THREE.Group();
-      const tScale = 0.82 + (i % 4) * 0.16;
-      const trunk = new THREE.Mesh(trunkGeo, barkMat);
-      trunk.scale.set(tScale, tScale, tScale);
-      trunk.position.y = 2.7 * tScale;
-      trunk.castShadow = true;
-
-      const c1 = new THREE.Mesh(crownGeo, i % 2 === 0 ? leafDarkMat : leafBrightMat);
-      c1.scale.set(1.25 * tScale, 0.88 * tScale, 1.25 * tScale);
-      c1.position.set(0, 5.6 * tScale, 0);
-
-      const c2 = new THREE.Mesh(crownGeo, vineLeafMat);
-      c2.scale.set(0.82 * tScale, 0.72 * tScale, 0.82 * tScale);
-      c2.position.set(1.2 * tScale, 4.9 * tScale, 0.5 * tScale);
-
-      const bush = new THREE.Mesh(bushGeo, leafBrightMat);
-      bush.scale.set(1.2, 0.65, 1.1);
-      bush.position.set(0, 0.55, 0);
-
-      tree.add(trunk, c1, c2, bush);
-      tree.position.set(Math.cos(ang) * dist, -0.68, Math.sin(ang) * dist);
-      this.sceneryGroup.add(tree);
-    }
-
-    // Floating jungle leaves / fireflies drifting in the air
-    const leafCardGeo = trackGeo(new THREE.ConeGeometry(0.28, 0.65, 4));
-    const leafCardMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x84cc16, roughness: 0.5 }));
-    for (let i = 0; i < 10; i++) {
-      const ang = (i / 10) * Math.PI * 2 + 0.25;
-      const dist = 16.5 + (i % 3) * 2.5;
-      const leaf = new THREE.Mesh(leafCardGeo, leafCardMat);
-      leaf.rotation.z = Math.PI / 2.4;
-      const baseY = 3.2 + (i % 4) * 1.3;
-      leaf.position.set(Math.cos(ang) * dist, baseY, Math.sin(ang) * dist);
-      this.sceneryGroup.add(leaf);
-      this.floatingProps.push({
-        mesh: leaf,
-        baseY,
-        speed: 1.1 + (i % 3) * 0.25,
-        phase: i * 0.85,
-        spinY: 0.9,
-        spinZ: 0.45,
-      });
-    }
-
-    if (isSeaMilestone || theme.sceneryStyle === 'crystal') {
-      // Coastal / Sea Adventure accent: turquoise sea band, sand shore & explorer boat
-      const seaMat = trackMat(
-        new THREE.MeshStandardMaterial({
-          color: 0x0284c7,
-          emissive: 0x0369a1,
-          emissiveIntensity: 0.22,
-          roughness: 0.22,
-          metalness: 0.35,
-        })
-      );
-      const sandMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.85 }));
-      const hullMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.6 }));
-      const sailMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 }));
-
-      const seaRingGeo = trackGeo(new THREE.RingGeometry(27.5, 46, 36));
-      seaRingGeo.rotateX(-Math.PI / 2);
-      const seaRing = new THREE.Mesh(seaRingGeo, seaMat);
-      seaRing.position.y = -0.65;
-      this.sceneryGroup.add(seaRing);
-
-      const sandRingGeo = trackGeo(new THREE.RingGeometry(25.2, 27.8, 36));
-      sandRingGeo.rotateX(-Math.PI / 2);
-      const sandRing = new THREE.Mesh(sandRingGeo, sandMat);
-      sandRing.position.y = -0.66;
-      this.sceneryGroup.add(sandRing);
-
-      const hullGeo = trackGeo(new THREE.CylinderGeometry(0.95, 0.55, 3.2, 8));
-      hullGeo.rotateX(Math.PI / 2);
-      const sailGeo = trackGeo(new THREE.ConeGeometry(1.1, 2.2, 4));
-
-      for (let b = 0; b < 4; b++) {
-        const ang = (b / 4) * Math.PI * 2 + 0.4;
-        const boat = new THREE.Group();
-        const hull = new THREE.Mesh(hullGeo, hullMat);
-        hull.position.y = 0.25;
-        const sail = new THREE.Mesh(sailGeo, sailMat);
-        sail.position.set(0, 1.55, 0);
-        boat.add(hull, sail);
-        const baseY = -0.55;
-        boat.position.set(Math.cos(ang) * 32.5, baseY, Math.sin(ang) * 32.5);
-        boat.lookAt(0, baseY, 0);
-        boat.rotateY(Math.PI / 2);
-        this.sceneryGroup.add(boat);
-        this.floatingProps.push({
-          mesh: boat,
-          baseY,
-          speed: 1.2,
-          phase: b * 1.4,
-          spinY: 0,
-          spinZ: 0.08,
-        });
-      }
-    } else if (isBossLevel || theme.sceneryStyle === 'volcano' || theme.sceneryStyle === 'canyon') {
-      // Boss / Ancient Jungle Ruin Totems & Ember Pillars
-      const stoneMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x44403c, roughness: 0.85 }));
-      const goldTrimMat = trackMat(
-        new THREE.MeshStandardMaterial({
-          color: 0xf59e0b,
-          emissive: 0xd97706,
-          emissiveIntensity: 0.55,
-          roughness: 0.3,
-        })
-      );
-      const pillarGeo = trackGeo(new THREE.BoxGeometry(1.6, 6.2, 1.6));
-      const crownRingGeo = trackGeo(new THREE.TorusGeometry(1.1, 0.16, 8, 16));
-      crownRingGeo.rotateX(Math.PI / 2);
-
-      for (let i = 0; i < 6; i++) {
-        const ang = (i / 6) * Math.PI * 2 + 0.3;
-        const totem = new THREE.Group();
-        const pillar = new THREE.Mesh(pillarGeo, stoneMat);
-        pillar.position.y = 3.1;
-        const ring = new THREE.Mesh(crownRingGeo, goldTrimMat);
-        ring.position.y = 6.35;
-        totem.add(pillar, ring);
-        totem.position.set(Math.cos(ang) * 24.5, -0.68, Math.sin(ang) * 24.5);
-        totem.lookAt(0, -0.68, 0);
-        this.sceneryGroup.add(totem);
-      }
-    }
+    buildAdventureScenery({
+      sceneryGroup: this.sceneryGroup,
+      theme,
+      levelNum,
+      maxAniso: this.renderer.capabilities.getMaxAnisotropy(),
+      trackGeo,
+      trackMat,
+      trackTex,
+      floatingProps: this.floatingProps,
+      flowingTextures: this.flowingTextures,
+    });
   }
 
   private getTileSurfacePos(tileNum: number, owner: TurnOwner): THREE.Vector3 {
@@ -3459,11 +3334,32 @@ export class ArenaEngine {
       ring.scale.setScalar(isPulsed ? 1.4 : 1.0);
     }
 
+    for (let i = 0; i < this.flowingTextures.length; i++) {
+      const ft = this.flowingTextures[i];
+      ft.texture.offset.x = (ft.texture.offset.x + delta * ft.speedU) % 1;
+      ft.texture.offset.y = (ft.texture.offset.y + delta * ft.speedV) % 1;
+    }
+
     for (let i = 0; i < this.floatingProps.length; i++) {
       const fp = this.floatingProps[i];
-      fp.mesh.position.y = fp.baseY + Math.sin(elapsed * fp.speed + fp.phase) * 0.8;
-      fp.mesh.rotation.y += delta * fp.spinY;
-      fp.mesh.rotation.z += delta * fp.spinZ;
+      if (fp.orbitCenter && fp.orbitRadius && fp.orbitSpeed) {
+        const ang = fp.phase + elapsed * fp.orbitSpeed;
+        const nx = fp.orbitCenter.x + Math.cos(ang) * fp.orbitRadius;
+        const nz = fp.orbitCenter.z + Math.sin(ang) * fp.orbitRadius;
+        fp.mesh.position.set(
+          nx,
+          fp.baseY + Math.sin(elapsed * fp.speed + fp.phase) * 0.55,
+          nz
+        );
+        const tangentX = -Math.sin(ang) * (fp.orbitSpeed >= 0 ? 1 : -1);
+        const tangentZ = Math.cos(ang) * (fp.orbitSpeed >= 0 ? 1 : -1);
+        fp.mesh.rotation.y = Math.atan2(tangentX, tangentZ);
+        fp.mesh.rotation.z = Math.sin(elapsed * 4.5 + fp.phase) * fp.spinZ;
+      } else {
+        fp.mesh.position.y = fp.baseY + Math.sin(elapsed * fp.speed + fp.phase) * 0.35;
+        fp.mesh.rotation.y += delta * fp.spinY;
+        fp.mesh.rotation.z = Math.sin(elapsed * 1.4 + fp.phase) * fp.spinZ;
+      }
     }
 
     if (this.shieldBubble.visible) this.shieldBubble.rotation.y += delta * 0.8;

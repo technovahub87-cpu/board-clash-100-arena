@@ -327,11 +327,48 @@ export function getThemeForLevel(level: number): LevelTheme {
   const index = (Math.max(1, level) - 1) % LEVEL_THEMES.length;
   const base = LEVEL_THEMES[index];
   const difficulty = getDifficultyForLevel(level);
+  const cycle = Math.floor((Math.max(1, level) - 1) / 6);
+
+  let worldName = base.name;
+  let worldSub = base.subtitle;
+
+  if (base.sceneryStyle === 'savanna') {
+    if (cycle % 2 === 0) {
+      worldName = 'Jungle Canopy Falls';
+      worldSub = 'Banyan Ruins · Cascading Waterfall';
+    } else {
+      worldName = 'Golden Pride Savanna';
+      worldSub = 'Acacia Plains · Sunset Cliff';
+    }
+  } else if (base.sceneryStyle === 'comic') {
+    worldName = 'Jumanji Twilight Temple';
+    worldSub = 'Mystic Ruins · Firefly Swamp';
+  } else if (base.sceneryStyle === 'canyon') {
+    worldName = 'Aztec Canyon Oasis';
+    worldSub = 'Red-Rock Mesas · Sun Temple';
+  } else if (base.sceneryStyle === 'crystal') {
+    if (cycle % 2 === 0) {
+      worldName = 'Emerald Pirate Lagoon';
+      worldSub = 'Coral Reefs · Explorer Galleons';
+    } else {
+      worldName = 'Glacier Aurora Peaks';
+      worldSub = 'Northern Lights · Crystal Spires';
+    }
+  } else if (base.sceneryStyle === 'arcade') {
+    worldName = 'Sky Sanctuary Temple';
+    worldSub = 'Floating Gardens · Emerald Falls';
+  } else if (base.sceneryStyle === 'volcanic') {
+    worldName = 'Volcanic Dragon Caldera';
+    worldSub = 'Molten Lava Moat · Obsidian Gate';
+  }
+
   return {
     ...base,
     id: level,
+    name: worldName,
+    subtitle: worldSub,
     difficulty,
-    twistTitle: `Level ${level} · ${difficulty} — ${base.name}`,
+    twistTitle: `Level ${level} · ${difficulty} — ${worldName}`,
   };
 }
 

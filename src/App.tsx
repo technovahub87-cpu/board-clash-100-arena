@@ -314,7 +314,7 @@ export default function App() {
       const freshPowerUps = getInitialPowerUpsForLevel(targetLevel);
       const turnLimit = getTurnLimitForLevel(targetLevel);
 
-      soundEngine.setBgmTheme(newTheme.sceneryStyle);
+      soundEngine.setLevelAudio(targetLevel, newTheme.sceneryStyle);
       soundEngine.setBgmMood(targetSpecial?.isBoss ? 'boss' : 'adventure');
 
       setTiles(newTiles);
