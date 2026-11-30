@@ -25,6 +25,10 @@ class SoundEngine {
     return this.ctx;
   }
 
+  public unlock() {
+    this.ensureContext();
+  }
+
   public setVoiceLanguage(lang: VoiceLanguage | string) {
     this.voiceLanguage = lang === 'en' ? 'en' : 'hi';
   }
@@ -38,9 +42,10 @@ class SoundEngine {
       return;
     }
     try {
-      const targetLang = (lang === 'en' || lang === 'hi' ? lang : this.voiceLanguage) === 'en'
-        ? 'en-IN'
-        : 'hi-IN';
+      const targetLang =
+        (lang === 'en' || lang === 'hi' ? lang : this.voiceLanguage) === 'en'
+          ? 'en-IN'
+          : 'hi-IN';
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = targetLang;
