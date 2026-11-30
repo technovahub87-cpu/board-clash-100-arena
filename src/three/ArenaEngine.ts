@@ -257,7 +257,7 @@ export class ArenaEngine {
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.14;
+    this.renderer.toneMappingExposure = 1.15;
     this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -336,10 +336,10 @@ export class ArenaEngine {
   }
 
   private setupLights() {
-    this.hemiLight = new THREE.HemisphereLight(0xfef08a, 0x78350f, 0.95);
+    this.hemiLight = new THREE.HemisphereLight(0x86efac, 0x14532d, 1.05);
     this.scene.add(this.hemiLight);
 
-    this.keyLight = new THREE.DirectionalLight(0xfff7d6, 2.35);
+    this.keyLight = new THREE.DirectionalLight(0xfffbeb, 2.4);
     this.keyLight.position.set(16, 28, 18);
     this.keyLight.castShadow = !this.isSoftwareGl;
     this.keyLight.shadow.mapSize.set(2048, 2048);
@@ -354,7 +354,7 @@ export class ArenaEngine {
     this.keyLight.shadow.normalBias = 0.02;
     this.scene.add(this.keyLight);
 
-    this.rimLight = new THREE.DirectionalLight(0xf59e0b, 0.95);
+    this.rimLight = new THREE.DirectionalLight(0x2dd4bf, 1.0);
     this.rimLight.position.set(-18, 14, -22);
     this.scene.add(this.rimLight);
   }
@@ -369,8 +369,8 @@ export class ArenaEngine {
     floorGeo.rotateX(-Math.PI / 2);
     this.arenaFloorMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
-      roughness: 0.85,
-      metalness: 0.12,
+      roughness: 0.88,
+      metalness: 0.08,
     });
     this.arenaFloor = new THREE.Mesh(floorGeo, this.arenaFloorMat);
     this.arenaFloor.position.y = -0.68;
@@ -387,9 +387,9 @@ export class ArenaEngine {
     });
     deckGeo.rotateX(Math.PI / 2);
     this.deckMat = new THREE.MeshStandardMaterial({
-      color: 0x3b2618,
-      roughness: 0.45,
-      metalness: 0.4,
+      color: 0x291d14,
+      roughness: 0.52,
+      metalness: 0.32,
     });
     this.deckMesh = new THREE.Mesh(deckGeo, this.deckMat);
     this.deckMesh.position.y = -0.07;
@@ -407,10 +407,10 @@ export class ArenaEngine {
     rimGeo.rotateX(Math.PI / 2);
     this.deckRimMat = new THREE.MeshStandardMaterial({
       color: 0xfbbf24,
-      emissive: 0xfbbf24,
-      emissiveIntensity: 0.48,
-      roughness: 0.25,
-      metalness: 0.78,
+      emissive: 0xd97706,
+      emissiveIntensity: 0.42,
+      roughness: 0.28,
+      metalness: 0.75,
     });
     this.deckRimMesh = new THREE.Mesh(rimGeo, this.deckRimMat);
     this.deckRimMesh.position.y = -0.4;
@@ -955,7 +955,7 @@ export class ArenaEngine {
   }
 
   private buildParticles() {
-    const count = 160;
+    const count = 180;
     const positions = new Float32Array(count * 3);
     this.particleBaseY = new Float32Array(count);
 
@@ -963,7 +963,7 @@ export class ArenaEngine {
       const r = 12 + Math.random() * 26;
       const a = Math.random() * Math.PI * 2;
       positions[i * 3] = Math.cos(a) * r;
-      const py = 1.4 + Math.random() * 11;
+      const py = 1.2 + Math.random() * 10;
       positions[i * 3 + 1] = py;
       this.particleBaseY[i] = py;
       positions[i * 3 + 2] = Math.sin(a) * r;
@@ -972,10 +972,10 @@ export class ArenaEngine {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     this.particleMat = new THREE.PointsMaterial({
-      color: 0xfef08a,
-      size: 0.28,
+      color: 0xa3e635,
+      size: 0.3,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.78,
       sizeAttenuation: true,
       depthWrite: false,
     });
@@ -989,7 +989,7 @@ export class ArenaEngine {
     this.currentTheme = theme;
     this.applyTheme(theme);
     this.rebuildBoardMeshes(tiles, theme);
-    this.rebuildCartoonScenery(theme);
+    this.rebuildCartoonScenery(theme, tiles.length > 0 ? tiles[tiles.length - 1].number : 100);
     this.rebuildTokenVisuals(
       this.currentPlayerStyle,
       this.currentPlayerPrimary,
@@ -999,8 +999,10 @@ export class ArenaEngine {
   }
 
   private applyTheme(theme: LevelTheme) {
-    this.scene.background = new THREE.Color(theme.bgHex);
-    this.scene.fog = new THREE.FogExp2(theme.fogHex, theme.fogDensity);
+    // Rich Jungle Adventure atmosphere across levels so scenery feels like Mowgli / Jungle & Sea expedition
+    const jungleBg = new THREE.Color(theme.bgHex).lerp(new THREE.Color(0x0b2919), 0.52);
+    this.scene.background = jungleBg;
+    this.scene.fog = new THREE.FogExp2(0x133824, Math.max(0.0085, theme.fogDensity));
 
     if (this.skyMat.map) this.skyMat.map.dispose();
     this.skyMat.map = createSkyDomeTexture(theme);
@@ -1009,18 +1011,19 @@ export class ArenaEngine {
     const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
     if (this.arenaFloorMat.map) this.arenaFloorMat.map.dispose();
     this.arenaFloorMat.map = createArenaFloorTexture(theme, maxAniso);
+    this.arenaFloorMat.color.setHex(0x86efac);
     this.arenaFloorMat.needsUpdate = true;
 
-    this.deckMat.color.setHex(theme.deckHex);
+    this.deckMat.color.setHex(0x261a11);
     this.deckRimMat.color.setHex(theme.deckRimHex);
     this.deckRimMat.emissive.setHex(theme.deckRimHex);
 
     this.keyLight.color.setHex(theme.keyLightHex);
     this.keyLight.intensity = theme.keyLightIntensity;
-    this.hemiLight.color.setHex(theme.hemiSkyHex);
-    this.hemiLight.groundColor.setHex(theme.hemiGroundHex);
+    this.hemiLight.color.setHex(0x86efac);
+    this.hemiLight.groundColor.setHex(0x14532d);
     this.rimLight.color.setHex(theme.rimLightHex);
-    this.particleMat.color.setHex(theme.particleHex);
+    this.particleMat.color.setHex(0xa3e635);
   }
 
   private clearBoardGroup() {
@@ -1478,9 +1481,8 @@ export class ArenaEngine {
     this.sceneryMaterials = [];
   }
 
-  private rebuildCartoonScenery(theme: LevelTheme) {
+  private rebuildCartoonScenery(theme: LevelTheme, levelNum = 1) {
     this.clearSceneryGroup();
-    const style = theme.sceneryStyle;
 
     const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => {
       this.sceneryGeometries.push(g);
@@ -1491,473 +1493,146 @@ export class ArenaEngine {
       return m;
     };
 
-    const eyeMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 }));
-    const whiteMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.7 }));
+    const isBossLevel = levelNum % 20 === 0;
+    const isSeaMilestone = !isBossLevel && (levelNum % 10 === 0 || theme.sceneryStyle === 'crystal');
 
-    if (style === 'savanna') {
-      const hillMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.88 }));
-      const sunMat = trackMat(new THREE.MeshBasicMaterial({ color: 0xfef08a }));
-      const trunkMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 }));
-      const leafMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.75 }));
-      const giraffeMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.55 }));
-      const spotMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.7 }));
-      const eleMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.65 }));
+    // Outer deep jungle ring around the board
+    const barkMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.9 }));
+    const leafDarkMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.78 }));
+    const leafBrightMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.68 }));
+    const vineLeafMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.72 }));
 
-      const sunGeo = trackGeo(new THREE.CircleGeometry(8.5, 24));
-      const hillGeo = trackGeo(new THREE.SphereGeometry(8.5, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2));
-      const trunkGeo = trackGeo(new THREE.CylinderGeometry(0.32, 0.52, 4.2, 8));
-      const canopyGeo = trackGeo(new THREE.CylinderGeometry(2.6, 1.8, 0.9, 10));
-      const bodyGeo = trackGeo(new THREE.CapsuleGeometry(0.75, 1.2, 5, 10));
-      const neckGeo = trackGeo(new THREE.CylinderGeometry(0.24, 0.36, 2.7, 8));
-      const headGeo = trackGeo(new THREE.SphereGeometry(0.45, 10, 8));
-      const legGeo = trackGeo(new THREE.CylinderGeometry(0.14, 0.14, 1.5, 6));
-      const earGeo = trackGeo(new THREE.SphereGeometry(0.65, 10, 8));
-      const eyeGeo = trackGeo(new THREE.SphereGeometry(0.09, 6, 6));
+    const trunkGeo = trackGeo(new THREE.CylinderGeometry(0.36, 0.62, 5.4, 8));
+    const crownGeo = trackGeo(new THREE.DodecahedronGeometry(2.35, 1));
+    const bushGeo = trackGeo(new THREE.SphereGeometry(1.45, 10, 8));
 
-      const sun = new THREE.Mesh(sunGeo, sunMat);
-      sun.position.set(0, 12.5, -38);
-      this.sceneryGroup.add(sun);
+    for (let i = 0; i < 16; i++) {
+      const ang = (i / 16) * Math.PI * 2;
+      const dist = 20.5 + (i % 3) * 3.2;
+      const tree = new THREE.Group();
+      const tScale = 0.82 + (i % 4) * 0.16;
+      const trunk = new THREE.Mesh(trunkGeo, barkMat);
+      trunk.scale.set(tScale, tScale, tScale);
+      trunk.position.y = 2.7 * tScale;
+      trunk.castShadow = true;
 
-      for (let i = 0; i < 8; i++) {
-        const ang = (i / 8) * Math.PI * 2;
-        const hill = new THREE.Mesh(hillGeo, hillMat);
-        hill.position.set(Math.cos(ang) * 32, -0.72, Math.sin(ang) * 32);
-        hill.scale.set(1.25, 0.5 + (i % 2) * 0.2, 1.25);
-        this.sceneryGroup.add(hill);
-      }
+      const c1 = new THREE.Mesh(crownGeo, i % 2 === 0 ? leafDarkMat : leafBrightMat);
+      c1.scale.set(1.25 * tScale, 0.88 * tScale, 1.25 * tScale);
+      c1.position.set(0, 5.6 * tScale, 0);
 
-      const makeGiraffe = () => {
-        const g = new THREE.Group();
-        const body = new THREE.Mesh(bodyGeo, giraffeMat);
-        body.rotation.z = Math.PI / 2;
-        body.position.y = 1.65;
-        const neck = new THREE.Mesh(neckGeo, giraffeMat);
-        neck.position.set(0.65, 3.05, 0);
-        neck.rotation.z = -0.2;
-        const head = new THREE.Mesh(headGeo, giraffeMat);
-        head.position.set(0.95, 4.35, 0);
-        const spot = new THREE.Mesh(headGeo, spotMat);
-        spot.scale.set(0.7, 0.55, 0.85);
-        spot.position.set(0, 1.95, 0);
-        g.add(body, neck, head, spot);
-        [-0.45, 0.45].forEach((lx) => {
-          [-0.35, 0.35].forEach((lz) => {
-            const leg = new THREE.Mesh(legGeo, giraffeMat);
-            leg.position.set(lx, 0.75, lz);
-            g.add(leg);
-          });
-        });
-        const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
-        eyeL.position.set(1.22, 4.45, 0.25);
-        const eyeR = new THREE.Mesh(eyeGeo, eyeMat);
-        eyeR.position.set(1.22, 4.45, -0.25);
-        g.add(eyeL, eyeR);
-        return g;
-      };
+      const c2 = new THREE.Mesh(crownGeo, vineLeafMat);
+      c2.scale.set(0.82 * tScale, 0.72 * tScale, 0.82 * tScale);
+      c2.position.set(1.2 * tScale, 4.9 * tScale, 0.5 * tScale);
 
-      const makeElephant = () => {
-        const e = new THREE.Group();
-        const body = new THREE.Mesh(bodyGeo, eleMat);
-        body.rotation.z = Math.PI / 2;
-        body.scale.set(1.3, 1.2, 1.3);
-        body.position.y = 1.5;
-        const head = new THREE.Mesh(earGeo, eleMat);
-        head.scale.set(1.05, 1.05, 1.05);
-        head.position.set(1.05, 2.0, 0);
-        const earL = new THREE.Mesh(earGeo, eleMat);
-        earL.scale.set(0.25, 1.1, 1.05);
-        earL.position.set(0.85, 2.05, 0.72);
-        const earR = new THREE.Mesh(earGeo, eleMat);
-        earR.scale.set(0.25, 1.1, 1.05);
-        earR.position.set(0.85, 2.05, -0.72);
-        const trunk = new THREE.Mesh(neckGeo, eleMat);
-        trunk.scale.set(0.65, 0.5, 0.65);
-        trunk.position.set(1.58, 1.45, 0);
-        trunk.rotation.z = 0.45;
-        e.add(body, head, earL, earR, trunk);
-        [-0.55, 0.55].forEach((lx) => {
-          [-0.45, 0.45].forEach((lz) => {
-            const leg = new THREE.Mesh(legGeo, eleMat);
-            leg.scale.set(1.3, 0.9, 1.3);
-            leg.position.set(lx, 0.68, lz);
-            e.add(leg);
-          });
-        });
-        return e;
-      };
+      const bush = new THREE.Mesh(bushGeo, leafBrightMat);
+      bush.scale.set(1.2, 0.65, 1.1);
+      bush.position.set(0, 0.55, 0);
 
-      for (let i = 0; i < 10; i++) {
-        const ang = (i / 10) * Math.PI * 2 + 0.18;
-        const dist = 21 + (i % 2) * 3.5;
-        if (i % 3 === 0) {
-          const tree = new THREE.Group();
-          const t = new THREE.Mesh(trunkGeo, trunkMat);
-          t.position.y = 2.1;
-          const c1 = new THREE.Mesh(canopyGeo, leafMat);
-          c1.position.y = 4.3;
-          const c2 = new THREE.Mesh(canopyGeo, leafMat);
-          c2.scale.set(0.7, 0.8, 0.7);
-          c2.position.set(0.8, 4.9, 0.4);
-          tree.add(t, c1, c2);
-          tree.position.set(Math.cos(ang) * dist, -0.68, Math.sin(ang) * dist);
-          this.sceneryGroup.add(tree);
-        } else if (i % 2 === 0) {
-          const giraffe = makeGiraffe();
-          giraffe.position.set(Math.cos(ang) * dist, -0.68, Math.sin(ang) * dist);
-          giraffe.lookAt(0, -0.68, 0);
-          giraffe.rotateY(-Math.PI / 2);
-          this.sceneryGroup.add(giraffe);
-        } else {
-          const elephant = makeElephant();
-          elephant.position.set(Math.cos(ang) * dist, -0.68, Math.sin(ang) * dist);
-          elephant.lookAt(0, -0.68, 0);
-          elephant.rotateY(-Math.PI / 2);
-          this.sceneryGroup.add(elephant);
-        }
-      }
-    } else if (style === 'comic') {
-      const balloonColors = [0xf472b6, 0xfacc15, 0x38bdf8, 0x34d399];
-      const balloonMats = balloonColors.map((c) =>
-        trackMat(new THREE.MeshStandardMaterial({ color: c, roughness: 0.45 }))
-      );
-      const basketMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.8 }));
-      const beakMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4 }));
+      tree.add(trunk, c1, c2, bush);
+      tree.position.set(Math.cos(ang) * dist, -0.68, Math.sin(ang) * dist);
+      this.sceneryGroup.add(tree);
+    }
 
-      const balloonGeo = trackGeo(new THREE.SphereGeometry(1.75, 14, 12));
-      const basketGeo = trackGeo(new THREE.CylinderGeometry(0.62, 0.5, 0.75, 8));
-      const cloudPuffGeo = trackGeo(new THREE.SphereGeometry(1.3, 10, 8));
-      const birdBodyGeo = trackGeo(new THREE.SphereGeometry(0.95, 12, 10));
-      const beakGeo = trackGeo(new THREE.ConeGeometry(0.28, 0.6, 6));
+    // Floating jungle leaves / fireflies drifting in the air
+    const leafCardGeo = trackGeo(new THREE.ConeGeometry(0.28, 0.65, 4));
+    const leafCardMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x84cc16, roughness: 0.5 }));
+    for (let i = 0; i < 10; i++) {
+      const ang = (i / 10) * Math.PI * 2 + 0.25;
+      const dist = 16.5 + (i % 3) * 2.5;
+      const leaf = new THREE.Mesh(leafCardGeo, leafCardMat);
+      leaf.rotation.z = Math.PI / 2.4;
+      const baseY = 3.2 + (i % 4) * 1.3;
+      leaf.position.set(Math.cos(ang) * dist, baseY, Math.sin(ang) * dist);
+      this.sceneryGroup.add(leaf);
+      this.floatingProps.push({
+        mesh: leaf,
+        baseY,
+        speed: 1.1 + (i % 3) * 0.25,
+        phase: i * 0.85,
+        spinY: 0.9,
+        spinZ: 0.45,
+      });
+    }
 
-      for (let i = 0; i < 12; i++) {
-        const ang = (i / 12) * Math.PI * 2;
-        const dist = 21 + (i % 3) * 3.2;
-        if (i % 3 === 0) {
-          const bird = new THREE.Group();
-          const mat = balloonMats[i % balloonMats.length];
-          const body = new THREE.Mesh(birdBodyGeo, mat);
-          body.position.y = 1.1;
-          const belly = new THREE.Mesh(birdBodyGeo, whiteMat);
-          belly.scale.set(0.75, 0.75, 0.5);
-          belly.position.set(0, 1.0, 0.52);
-          const beak = new THREE.Mesh(beakGeo, beakMat);
-          beak.rotation.x = Math.PI / 2;
-          beak.position.set(0, 1.25, 1.05);
-          const wingL = new THREE.Mesh(birdBodyGeo, mat);
-          wingL.scale.set(0.3, 0.7, 0.6);
-          wingL.position.set(-0.92, 1.1, 0);
-          const wingR = new THREE.Mesh(birdBodyGeo, mat);
-          wingR.scale.set(0.3, 0.7, 0.6);
-          wingR.position.set(0.92, 1.1, 0);
-          bird.add(body, belly, beak, wingL, wingR);
-          bird.position.set(Math.cos(ang) * dist, -0.68, Math.sin(ang) * dist);
-          bird.lookAt(0, -0.68, 0);
-          this.sceneryGroup.add(bird);
-        } else if (i % 3 === 1) {
-          const bal = new THREE.Group();
-          const env = new THREE.Mesh(balloonGeo, balloonMats[i % balloonMats.length]);
-          env.scale.set(1, 1.22, 1);
-          env.position.y = 2.0;
-          const basket = new THREE.Mesh(basketGeo, basketMat);
-          basket.position.y = -0.5;
-          bal.add(env, basket);
-          const baseY = 5.2 + (i % 3) * 1.4;
-          bal.position.set(Math.cos(ang) * dist, baseY, Math.sin(ang) * dist);
-          this.sceneryGroup.add(bal);
-          this.floatingProps.push({
-            mesh: bal,
-            baseY,
-            speed: 0.9 + (i % 2) * 0.3,
-            phase: i * 0.9,
-            spinY: 0.16,
-            spinZ: 0,
-          });
-        } else {
-          const cloud = new THREE.Group();
-          const c1 = new THREE.Mesh(cloudPuffGeo, whiteMat);
-          const c2 = new THREE.Mesh(cloudPuffGeo, whiteMat);
-          c2.scale.setScalar(0.8);
-          c2.position.set(-1.1, -0.2, 0.1);
-          const c3 = new THREE.Mesh(cloudPuffGeo, whiteMat);
-          c3.scale.setScalar(0.75);
-          c3.position.set(1.15, -0.18, -0.1);
-          cloud.add(c1, c2, c3);
-          const baseY = 6.0 + (i % 2) * 1.5;
-          cloud.position.set(Math.cos(ang) * (dist + 3), baseY, Math.sin(ang) * (dist + 3));
-          this.sceneryGroup.add(cloud);
-          this.floatingProps.push({
-            mesh: cloud,
-            baseY,
-            speed: 0.7,
-            phase: i * 1.1,
-            spinY: 0.06,
-            spinZ: 0,
-          });
-        }
-      }
-    } else if (style === 'canyon') {
-      const mesaMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.88 }));
-      const capMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xfb923c, roughness: 0.72 }));
-      const cactusMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.7 }));
-      const bloomMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.45 }));
-      const foxMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.55 }));
-      const shellMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x65a30d, roughness: 0.65 }));
-
-      const mesaGeo = trackGeo(new THREE.CylinderGeometry(2.6, 4.4, 5.2, 10));
-      const capGeo = trackGeo(new THREE.CylinderGeometry(2.9, 2.7, 0.9, 10));
-      const cactusTrunkGeo = trackGeo(new THREE.CapsuleGeometry(0.45, 2.1, 5, 8));
-      const cactusArmGeo = trackGeo(new THREE.CapsuleGeometry(0.28, 0.85, 5, 8));
-      const bloomGeo = trackGeo(new THREE.SphereGeometry(0.28, 8, 6));
-      const shellGeo = trackGeo(new THREE.SphereGeometry(1.1, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2));
-      const foxBodyGeo = trackGeo(new THREE.CapsuleGeometry(0.5, 1.0, 5, 8));
-      const earGeo = trackGeo(new THREE.ConeGeometry(0.22, 0.55, 5));
-
-      for (let i = 0; i < 12; i++) {
-        const ang = (i / 12) * Math.PI * 2;
-        const dist = 22 + (i % 2) * 3.8;
-        const grp = new THREE.Group();
-        grp.position.set(Math.cos(ang) * dist, -0.68, Math.sin(ang) * dist);
-        grp.lookAt(0, -0.68, 0);
-
-        if (i % 4 === 0) {
-          const trunk = new THREE.Mesh(cactusTrunkGeo, cactusMat);
-          trunk.position.y = 1.55;
-          const armL = new THREE.Mesh(cactusArmGeo, cactusMat);
-          armL.position.set(-0.65, 1.8, 0);
-          armL.rotation.z = 0.55;
-          const armR = new THREE.Mesh(cactusArmGeo, cactusMat);
-          armR.position.set(0.65, 2.1, 0);
-          armR.rotation.z = -0.55;
-          const flower = new THREE.Mesh(bloomGeo, bloomMat);
-          flower.position.y = 3.05;
-          grp.add(trunk, armL, armR, flower);
-        } else if (i % 4 === 1) {
-          const shell = new THREE.Mesh(shellGeo, shellMat);
-          shell.position.y = 0.35;
-          const head = new THREE.Mesh(bloomGeo, capMat);
-          head.scale.setScalar(1.4);
-          head.position.set(0, 0.55, 1.15);
-          const legOffsets = [
-            [-0.65, 0.25, 0.6],
-            [0.65, 0.25, 0.6],
-            [-0.65, 0.25, -0.6],
-            [0.65, 0.25, -0.6],
-          ];
-          legOffsets.forEach(([lx, ly, lz]) => {
-            const leg = new THREE.Mesh(bloomGeo, shellMat);
-            leg.position.set(lx, ly, lz);
-            grp.add(leg);
-          });
-          grp.add(shell, head);
-        } else if (i % 4 === 2) {
-          const body = new THREE.Mesh(foxBodyGeo, foxMat);
-          body.rotation.x = Math.PI / 2;
-          body.position.y = 0.75;
-          const head = new THREE.Mesh(bloomGeo, foxMat);
-          head.scale.setScalar(1.7);
-          head.position.set(0, 1.25, 0.75);
-          const earL = new THREE.Mesh(earGeo, foxMat);
-          earL.position.set(-0.28, 1.85, 0.72);
-          const earR = new THREE.Mesh(earGeo, foxMat);
-          earR.position.set(0.28, 1.85, 0.72);
-          const tail = new THREE.Mesh(cactusArmGeo, whiteMat);
-          tail.position.set(0, 0.95, -0.9);
-          tail.rotation.x = -0.7;
-          grp.add(body, head, earL, earR, tail);
-        } else {
-          const hScale = 0.7 + (i % 2) * 0.35;
-          const mesa = new THREE.Mesh(mesaGeo, mesaMat);
-          mesa.scale.y = hScale;
-          mesa.position.y = (5.2 * hScale) / 2;
-          const cap = new THREE.Mesh(capGeo, capMat);
-          cap.position.y = 5.2 * hScale + 0.45;
-          grp.add(mesa, cap);
-        }
-        this.sceneryGroup.add(grp);
-      }
-    } else if (style === 'crystal') {
-      const iceMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xbae6fd, roughness: 0.3 }));
-      const snowMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xf0f9ff, roughness: 0.7 }));
-      const penguinBlackMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45 }));
-      const beakMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4 }));
-
-      const floeGeo = trackGeo(new THREE.CylinderGeometry(2.2, 2.6, 0.55, 10));
-      const snowDriftGeo = trackGeo(new THREE.SphereGeometry(3.8, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2));
-      const pBodyGeo = trackGeo(new THREE.CapsuleGeometry(0.68, 1.15, 6, 10));
-      const pBellyGeo = trackGeo(new THREE.SphereGeometry(0.62, 10, 8));
-      const beakGeo = trackGeo(new THREE.ConeGeometry(0.2, 0.45, 6));
-      const bearBodyGeo = trackGeo(new THREE.CapsuleGeometry(0.8, 1.2, 6, 10));
-      const bearHeadGeo = trackGeo(new THREE.SphereGeometry(0.65, 10, 8));
-      const earGeo = trackGeo(new THREE.SphereGeometry(0.22, 8, 6));
-
-      for (let i = 0; i < 12; i++) {
-        const ang = (i / 12) * Math.PI * 2;
-        const dist = 21.5 + (i % 2) * 3.8;
-        const grp = new THREE.Group();
-        grp.position.set(Math.cos(ang) * dist, -0.68, Math.sin(ang) * dist);
-        grp.lookAt(0, -0.68, 0);
-
-        if (i % 3 === 0) {
-          const floe = new THREE.Mesh(floeGeo, iceMat);
-          floe.position.y = 0.25;
-          const body = new THREE.Mesh(pBodyGeo, penguinBlackMat);
-          body.position.y = 1.5;
-          const belly = new THREE.Mesh(pBellyGeo, whiteMat);
-          belly.scale.set(0.85, 1.2, 0.55);
-          belly.position.set(0, 1.35, 0.44);
-          const beak = new THREE.Mesh(beakGeo, beakMat);
-          beak.rotation.x = Math.PI / 2;
-          beak.position.set(0, 2.0, 0.72);
-          const footL = new THREE.Mesh(earGeo, beakMat);
-          footL.scale.set(1.2, 0.5, 1.6);
-          footL.position.set(-0.34, 0.62, 0.35);
-          const footR = new THREE.Mesh(earGeo, beakMat);
-          footR.scale.set(1.2, 0.5, 1.6);
-          footR.position.set(0.34, 0.62, 0.35);
-          grp.add(floe, body, belly, beak, footL, footR);
-        } else if (i % 3 === 1) {
-          const floe = new THREE.Mesh(floeGeo, iceMat);
-          floe.scale.set(1.2, 1, 1.2);
-          floe.position.y = 0.25;
-          const body = new THREE.Mesh(bearBodyGeo, snowMat);
-          body.rotation.x = Math.PI / 2;
-          body.position.y = 1.2;
-          const head = new THREE.Mesh(bearHeadGeo, snowMat);
-          head.position.set(0, 1.65, 1.0);
-          const earL = new THREE.Mesh(earGeo, snowMat);
-          earL.position.set(-0.42, 2.15, 0.95);
-          const earR = new THREE.Mesh(earGeo, snowMat);
-          earR.position.set(0.42, 2.15, 0.95);
-          const nose = new THREE.Mesh(earGeo, penguinBlackMat);
-          nose.scale.setScalar(0.55);
-          nose.position.set(0, 1.6, 1.6);
-          grp.add(floe, body, head, earL, earR, nose);
-        } else {
-          const drift = new THREE.Mesh(snowDriftGeo, snowMat);
-          drift.scale.set(1.15, 0.65, 1.15);
-          grp.add(drift);
-        }
-        this.sceneryGroup.add(grp);
-      }
-    } else if (style === 'arcade') {
-      const bodyMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35 }));
-      const trimMat = trackMat(
+    if (isSeaMilestone || theme.sceneryStyle === 'crystal') {
+      // Coastal / Sea Adventure accent: turquoise sea band, sand shore & explorer boat
+      const seaMat = trackMat(
         new THREE.MeshStandardMaterial({
-          color: 0x34d399,
-          emissive: 0x10b981,
-          emissiveIntensity: 0.65,
+          color: 0x0284c7,
+          emissive: 0x0369a1,
+          emissiveIntensity: 0.22,
+          roughness: 0.22,
+          metalness: 0.35,
+        })
+      );
+      const sandMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.85 }));
+      const hullMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.6 }));
+      const sailMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 }));
+
+      const seaRingGeo = trackGeo(new THREE.RingGeometry(27.5, 46, 36));
+      seaRingGeo.rotateX(-Math.PI / 2);
+      const seaRing = new THREE.Mesh(seaRingGeo, seaMat);
+      seaRing.position.y = -0.65;
+      this.sceneryGroup.add(seaRing);
+
+      const sandRingGeo = trackGeo(new THREE.RingGeometry(25.2, 27.8, 36));
+      sandRingGeo.rotateX(-Math.PI / 2);
+      const sandRing = new THREE.Mesh(sandRingGeo, sandMat);
+      sandRing.position.y = -0.66;
+      this.sceneryGroup.add(sandRing);
+
+      const hullGeo = trackGeo(new THREE.CylinderGeometry(0.95, 0.55, 3.2, 8));
+      hullGeo.rotateX(Math.PI / 2);
+      const sailGeo = trackGeo(new THREE.ConeGeometry(1.1, 2.2, 4));
+
+      for (let b = 0; b < 4; b++) {
+        const ang = (b / 4) * Math.PI * 2 + 0.4;
+        const boat = new THREE.Group();
+        const hull = new THREE.Mesh(hullGeo, hullMat);
+        hull.position.y = 0.25;
+        const sail = new THREE.Mesh(sailGeo, sailMat);
+        sail.position.set(0, 1.55, 0);
+        boat.add(hull, sail);
+        const baseY = -0.55;
+        boat.position.set(Math.cos(ang) * 32.5, baseY, Math.sin(ang) * 32.5);
+        boat.lookAt(0, baseY, 0);
+        boat.rotateY(Math.PI / 2);
+        this.sceneryGroup.add(boat);
+        this.floatingProps.push({
+          mesh: boat,
+          baseY,
+          speed: 1.2,
+          phase: b * 1.4,
+          spinY: 0,
+          spinZ: 0.08,
+        });
+      }
+    } else if (isBossLevel || theme.sceneryStyle === 'volcano' || theme.sceneryStyle === 'canyon') {
+      // Boss / Ancient Jungle Ruin Totems & Ember Pillars
+      const stoneMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x44403c, roughness: 0.85 }));
+      const goldTrimMat = trackMat(
+        new THREE.MeshStandardMaterial({
+          color: 0xf59e0b,
+          emissive: 0xd97706,
+          emissiveIntensity: 0.55,
           roughness: 0.3,
         })
       );
-      const blimpMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x818cf8, roughness: 0.35 }));
-      const visorMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2 }));
+      const pillarGeo = trackGeo(new THREE.BoxGeometry(1.6, 6.2, 1.6));
+      const crownRingGeo = trackGeo(new THREE.TorusGeometry(1.1, 0.16, 8, 16));
+      crownRingGeo.rotateX(Math.PI / 2);
 
-      const roboBodyGeo = trackGeo(new THREE.CapsuleGeometry(0.65, 0.8, 5, 10));
-      const roboHeadGeo = trackGeo(new THREE.BoxGeometry(1.15, 0.9, 1.0));
-      const visorGeo = trackGeo(new THREE.BoxGeometry(0.95, 0.4, 0.12));
-      const blimpHullGeo = trackGeo(new THREE.SphereGeometry(1.4, 12, 10));
-      const finGeo = trackGeo(new THREE.BoxGeometry(0.16, 0.9, 0.9));
-
-      for (let i = 0; i < 10; i++) {
-        const ang = (i / 10) * Math.PI * 2;
-        const dist = 21.5 + (i % 2) * 3.5;
-
-        if (i % 2 === 0) {
-          const bot = new THREE.Group();
-          bot.position.set(Math.cos(ang) * dist, -0.68, Math.sin(ang) * dist);
-          bot.lookAt(0, -0.68, 0);
-          const torso = new THREE.Mesh(roboBodyGeo, bodyMat);
-          torso.position.y = 1.0;
-          const head = new THREE.Mesh(roboHeadGeo, whiteMat);
-          head.position.y = 2.05;
-          const visor = new THREE.Mesh(visorGeo, visorMat);
-          visor.position.set(0, 2.08, 0.48);
-          const ant = new THREE.Mesh(finGeo, trimMat);
-          ant.scale.set(0.7, 0.6, 0.2);
-          ant.position.y = 2.75;
-          bot.add(torso, head, visor, ant);
-          this.sceneryGroup.add(bot);
-        } else {
-          const blimp = new THREE.Group();
-          const hull = new THREE.Mesh(blimpHullGeo, blimpMat);
-          hull.scale.set(1.0, 0.95, 2.1);
-          const gondola = new THREE.Mesh(roboHeadGeo, trimMat);
-          gondola.scale.set(0.6, 0.45, 1.1);
-          gondola.position.y = -1.3;
-          const fin = new THREE.Mesh(finGeo, trimMat);
-          fin.position.set(0, 0.55, -2.2);
-          blimp.add(hull, gondola, fin);
-          const baseY = 5.0 + (i % 3) * 1.3;
-          blimp.position.set(Math.cos(ang) * dist, baseY, Math.sin(ang) * dist);
-          blimp.lookAt(0, baseY, 0);
-          this.sceneryGroup.add(blimp);
-          this.floatingProps.push({
-            mesh: blimp,
-            baseY,
-            speed: 1.0,
-            phase: i * 0.8,
-            spinY: 0.12,
-            spinZ: 0,
-          });
-        }
-      }
-    } else {
-      const rockMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x3b1d1e, roughness: 0.85 }));
-      const lavaMat = trackMat(
-        new THREE.MeshStandardMaterial({
-          color: 0xf97316,
-          emissive: 0xea580c,
-          emissiveIntensity: 0.9,
-          roughness: 0.35,
-        })
-      );
-      const smokeMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.9 }));
-      const turtleMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.7 }));
-
-      const volcanoGeo = trackGeo(new THREE.CylinderGeometry(1.6, 4.2, 5.0, 12));
-      const craterGeo = trackGeo(new THREE.CylinderGeometry(1.4, 1.4, 0.4, 12));
-      const puffGeo = trackGeo(new THREE.SphereGeometry(0.95, 10, 8));
-      const shellGeo = trackGeo(new THREE.SphereGeometry(1.3, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2));
-
-      for (let i = 0; i < 10; i++) {
-        const ang = (i / 10) * Math.PI * 2;
-        const dist = 22.5 + (i % 2) * 3.8;
-        const grp = new THREE.Group();
-        grp.position.set(Math.cos(ang) * dist, -0.68, Math.sin(ang) * dist);
-        grp.lookAt(0, -0.68, 0);
-
-        if (i % 2 === 0) {
-          const body = new THREE.Mesh(volcanoGeo, rockMat);
-          body.position.y = 2.5;
-          const magma = new THREE.Mesh(craterGeo, lavaMat);
-          magma.position.y = 4.95;
-          grp.add(body, magma);
-          this.sceneryGroup.add(grp);
-
-          const smoke = new THREE.Mesh(puffGeo, smokeMat);
-          const baseY = 5.9 + (i % 2) * 0.6;
-          smoke.position.set(grp.position.x, baseY, grp.position.z);
-          this.sceneryGroup.add(smoke);
-          this.floatingProps.push({
-            mesh: smoke,
-            baseY,
-            speed: 0.9,
-            phase: i,
-            spinY: 0.15,
-            spinZ: 0,
-          });
-        } else {
-          const shell = new THREE.Mesh(shellGeo, rockMat);
-          shell.position.y = 0.35;
-          const crest = new THREE.Mesh(puffGeo, lavaMat);
-          crest.scale.set(0.65, 0.35, 0.65);
-          crest.position.y = 1.55;
-          const head = new THREE.Mesh(puffGeo, turtleMat);
-          head.scale.setScalar(0.55);
-          head.position.set(0, 0.65, 1.45);
-          grp.add(shell, crest, head);
-          this.sceneryGroup.add(grp);
-        }
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * Math.PI * 2 + 0.3;
+        const totem = new THREE.Group();
+        const pillar = new THREE.Mesh(pillarGeo, stoneMat);
+        pillar.position.y = 3.1;
+        const ring = new THREE.Mesh(crownRingGeo, goldTrimMat);
+        ring.position.y = 6.35;
+        totem.add(pillar, ring);
+        totem.position.set(Math.cos(ang) * 24.5, -0.68, Math.sin(ang) * 24.5);
+        totem.lookAt(0, -0.68, 0);
+        this.sceneryGroup.add(totem);
       }
     }
   }
@@ -2484,12 +2159,12 @@ export class ArenaEngine {
   ): Promise<void> {
     const pos = this.getTileSurfacePos(tileNum, owner);
     const state = owner === 'player' ? this.playerState : this.rivalState;
-    this.focusOnTile(tileNum, 7.6, 8.2);
-    await this.waitMs(950);
+    this.focusOnTile(tileNum, 8.2, 8.8);
+    await this.waitMs(750);
     if (this.disposed) return;
 
     const rootGrp = new THREE.Group();
-    rootGrp.position.set(pos.x, pos.y + 0.95, pos.z);
+    rootGrp.position.set(pos.x, pos.y + 0.9, pos.z);
     this.effectsGroup.add(rootGrp);
 
     const furMat = new THREE.MeshStandardMaterial({
@@ -2509,7 +2184,7 @@ export class ArenaEngine {
     const maneMat = new THREE.MeshStandardMaterial({
       color: 0x78350f,
       emissive: 0x451a03,
-      emissiveIntensity: 0.28,
+      emissiveIntensity: 0.32,
       roughness: 0.85,
       transparent: true,
       opacity: 0.98,
@@ -2538,6 +2213,13 @@ export class ArenaEngine {
       transparent: true,
       opacity: 0.98,
     });
+    const shockWaveMat = new THREE.MeshBasicMaterial({
+      color: 0xf97316,
+      transparent: true,
+      opacity: 0.85,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
 
     const headGeo = new THREE.SphereGeometry(0.68, 14, 12);
     const snoutGeo = new THREE.BoxGeometry(0.56, 0.34, 0.62);
@@ -2548,6 +2230,13 @@ export class ArenaEngine {
     const fangGeo = new THREE.ConeGeometry(0.068, 0.32, 6);
     const lowerJawGeo = new THREE.BoxGeometry(0.48, 0.2, 0.56);
     const tongueGeo = new THREE.BoxGeometry(0.28, 0.07, 0.36);
+    const shockWaveGeo = new THREE.RingGeometry(0.55, 0.82, 24);
+    shockWaveGeo.rotateX(-Math.PI / 2);
+
+    const shockWave = new THREE.Mesh(shockWaveGeo, shockWaveMat);
+    shockWave.position.set(0, -0.75, 0);
+    shockWave.scale.setScalar(0.2);
+    rootGrp.add(shockWave);
 
     const lionHead = new THREE.Group();
     const cranium = new THREE.Mesh(headGeo, furMat);
@@ -2603,9 +2292,9 @@ export class ArenaEngine {
     lowerJawPivot.add(lowerJaw, tongue, lowerFangL, lowerFangR);
     lionHead.add(lowerJawPivot);
 
-    // Clean front-right stalk position aligned straight toward the token
-    lionHead.position.set(0.85, 0.75, 1.35);
-    lionHead.lookAt(0, 0.05, 0);
+    // High-energy leap from afar -> fast lunge & bite snap onto token
+    lionHead.position.set(2.8, 2.2, 3.2);
+    lionHead.lookAt(0, 0.0, 0);
     rootGrp.add(lionHead);
 
     let impactFired = false;
@@ -2613,21 +2302,32 @@ export class ArenaEngine {
 
     this.tempEffects.push({
       age: 0,
-      duration: 5.2,
+      duration: 4.5,
       onUpdate: (t) => {
-        if (t < 0.25) {
-          const p = t / 0.25;
-          const ease = 1 - Math.pow(1 - p, 2);
-          lionHead.scale.setScalar(0.25 + ease * 1.05);
-          lionHead.position.set(0.85 * (1 - ease * 0.62), 0.75 - ease * 0.28, 1.35 - ease * 0.65);
-          lionHead.lookAt(0, 0.05, 0);
-          lowerJawPivot.rotation.x = ease * 0.82;
-        } else if (t < 0.32) {
-          const p = (t - 0.25) / 0.07;
-          lionHead.scale.setScalar(1.3);
-          lionHead.position.set(0.32 * (1 - p * 0.72), 0.47 - p * 0.18, 0.7 - p * 0.48);
-          lionHead.lookAt(0, 0.05, 0);
-          lowerJawPivot.rotation.x = 0.82 * (1 - p) + 0.03;
+        if (t < 0.22) {
+          // Fast pounce/lunge from outer edge toward token with wide jaw
+          const p = t / 0.22;
+          const ease = p * p;
+          const arcY = Math.sin(p * Math.PI) * 0.9;
+          lionHead.scale.setScalar(0.75 + p * 0.65);
+          lionHead.position.set(
+            2.8 * (1 - ease * 0.88),
+            2.2 * (1 - ease * 0.82) + arcY,
+            3.2 * (1 - ease * 0.88)
+          );
+          lionHead.lookAt(0, 0.0, 0);
+          lowerJawPivot.rotation.x = 0.25 + p * 0.65;
+          shockWave.scale.setScalar(0.2 + p * 0.8);
+          shockWaveMat.opacity = 0.7 * (1 - p);
+        } else if (t < 0.28) {
+          // Explosive snap bite!
+          const p = (t - 0.22) / 0.06;
+          lionHead.scale.setScalar(1.4);
+          lionHead.position.set(0.34 * (1 - p * 0.72), 0.4 * (1 - p * 0.45), 0.38 * (1 - p * 0.72));
+          lionHead.lookAt(0, 0.0, 0);
+          lowerJawPivot.rotation.x = 0.9 * (1 - p) + 0.02;
+          shockWave.scale.setScalar(0.6 + p * 1.9);
+          shockWaveMat.opacity = 0.9 * (1 - p);
         } else if (t < 0.72) {
           if (!impactFired) {
             impactFired = true;
@@ -2639,31 +2339,31 @@ export class ArenaEngine {
             } else {
               this.spawnLandingBurst(pos, 0xef4444);
               this.spawnLandingBurst(pos, 0xfb923c);
-              state.flinchTimer = 2.4;
-              state.flinchDuration = 2.4;
+              state.flinchTimer = 2.2;
+              state.flinchDuration = 2.2;
             }
           }
-          const holdP = (t - 0.32) / 0.4;
+          const holdP = (t - 0.28) / 0.44;
           if (shielded) {
-            const recoil = Math.sin(Math.min(1, holdP * 2.2) * Math.PI * 0.5);
-            lionHead.position.set(0.1 + recoil * 0.65, 0.3 + recoil * 0.35, 0.22 + recoil * 0.85);
-            lionHead.lookAt(0, 0.05, 0);
-            lowerJawPivot.rotation.x = 0.25;
+            const recoil = Math.sin(Math.min(1, holdP * 2.4) * Math.PI * 0.5);
+            lionHead.position.set(0.12 + recoil * 1.1, 0.25 + recoil * 0.65, 0.14 + recoil * 1.2);
+            lionHead.lookAt(0, 0.0, 0);
+            lowerJawPivot.rotation.x = 0.28;
           } else {
             lionHead.position.set(
-              0.09 + Math.sin(holdP * Math.PI * 8) * 0.06,
-              0.28 + Math.cos(holdP * Math.PI * 6) * 0.05,
-              0.22
+              0.1 + Math.sin(holdP * Math.PI * 10) * 0.09,
+              0.22 + Math.cos(holdP * Math.PI * 8) * 0.08,
+              0.12
             );
-            lionHead.lookAt(0, 0.05, 0);
-            lowerJawPivot.rotation.x = 0.03 + Math.abs(Math.sin(holdP * Math.PI * 3)) * 0.09;
+            lionHead.lookAt(0, 0.0, 0);
+            lowerJawPivot.rotation.x = 0.02 + Math.abs(Math.sin(holdP * Math.PI * 4)) * 0.14;
           }
         } else {
           const outP = (t - 0.72) / 0.28;
-          lionHead.position.set(0.1 + outP * 0.9, 0.3 + outP * 0.85, 0.22 + outP * 1.0);
-          lionHead.lookAt(0, 0.05, 0);
-          lionHead.scale.setScalar(1.3 * (1 - outP * 0.55));
-          lowerJawPivot.rotation.x = 0.15 + outP * 0.25;
+          lionHead.position.set(0.1 + outP * 1.8, 0.22 + outP * 1.4, 0.12 + outP * 1.8);
+          lionHead.lookAt(0, 0.0, 0);
+          lionHead.scale.setScalar(1.4 * (1 - outP * 0.6));
+          lowerJawPivot.rotation.x = 0.18 + outP * 0.25;
         }
 
         const fade = t < 0.8 ? 1 : Math.max(0, (1 - t) / 0.2);
@@ -2686,6 +2386,7 @@ export class ArenaEngine {
         fangGeo.dispose();
         lowerJawGeo.dispose();
         tongueGeo.dispose();
+        shockWaveGeo.dispose();
         furMat.dispose();
         snoutMat.dispose();
         maneMat.dispose();
@@ -2693,14 +2394,15 @@ export class ArenaEngine {
         eyeMat.dispose();
         fangMat.dispose();
         tongueMat.dispose();
+        shockWaveMat.dispose();
       },
     });
 
-    await this.waitMs(2450);
+    await this.waitMs(2100);
     if (this.disposed) return;
     if (shielded) this.spawnShieldBlockFx(pos);
     else this.spawnLandingBurst(pos, 0xef4444);
-    await this.waitMs(2800);
+    await this.waitMs(2400);
     if (this.disposed) return;
     this.clearCameraFocus();
   }
@@ -2792,7 +2494,6 @@ export class ArenaEngine {
       },
     });
 
-    // Phase 1: Sink smoothly & visibly into mud until completely gone under the puddle (2900ms)
     state.endPos.copy(pos);
     state.submergeMode = 'mud_sink';
     state.submergeTimer = 2.9;
@@ -2800,7 +2501,6 @@ export class ArenaEngine {
     await this.waitMs(2900);
     if (this.disposed) return;
 
-    // Phase 2: Stay completely hidden beneath mud while panning to destination spot (1100ms)
     token.visible = false;
     state.submergeMode = 'none';
     state.currentTile = destTileNum;
@@ -2858,7 +2558,6 @@ export class ArenaEngine {
       },
     });
 
-    // Phase 3: Emerge cleanly back up out of mud (1750ms)
     onEmerge?.();
     token.visible = true;
     state.submergeMode = 'mud_emerge';
