@@ -3374,6 +3374,41 @@ export class ArenaEngine {
     this.ringBursts.push({ mesh, material: mat, age: 0, duration: 0.45 });
   }
 
+  public playMiniGameBackdropPulse(accentHex = 0xf59e0b) {
+    if (this.disposed) return;
+    const centerPos = new THREE.Vector3(0, 0.45, 0);
+    this.spawnLandingBurst(centerPos, accentHex);
+    this.spawnLandingBurst(this.playerToken.position.clone(), 0x38bdf8);
+    this.playerState.funnyMode = 'boing_flip';
+    this.playerState.funnyDuration = 0.85;
+    this.playerState.funnyTimer = 0.85;
+  }
+
+  public playMiniGameSuccessBurst(accentHex = 0xfacc15) {
+    if (this.disposed) return;
+    const pos = this.playerToken.position.clone();
+    this.spawnConfettiBurst(pos, 22);
+    this.spawnLandingBurst(pos, accentHex);
+    this.spawnLandingBurst(pos, 0x38bdf8);
+    this.playerState.funnyMode = 'happy_dance';
+    this.playerState.funnyDuration = 1.8;
+    this.playerState.funnyTimer = 1.8;
+  }
+
+  public resetBoardViewForMatch() {
+    if (this.disposed) return;
+    this.clearTempEffects();
+    this.flushWaitTimers();
+    this.playerDiceGroup.visible = false;
+    this.rivalDiceGroup.visible = false;
+    this.diceAnim.active = false;
+    this.diceAnim.visibleTimer = 0;
+    this.diceAnim.crashShake = 0;
+    this.focusCam.active = false;
+    this.userInteracting = false;
+    this.forceCamSnap = true;
+  }
+
   private updateTokenAnimation(
     state: TokenAnimState,
     token: THREE.Group,

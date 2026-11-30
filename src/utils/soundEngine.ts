@@ -601,7 +601,24 @@ class SoundEngine {
   }
 
   public playChestReward() {
+    this.playTone(290, 0.1, 'triangle', 0.11, 520, 0);
     this.playCoinFanfare();
+    this.playTone(1318.51, 0.22, 'sine', 0.09, 1567.98, 0.28);
+  }
+
+  public playMissionComplete() {
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, i) => {
+      this.playTone(freq, 0.16, 'triangle', 0.095, freq * 1.03, i * 0.075);
+    });
+  }
+
+  public playMissionClaim() {
+    this.playCoinFanfare();
+    const sparkle = [1046.5, 1318.51, 1567.98];
+    sparkle.forEach((freq, i) => {
+      this.playTone(freq, 0.2, 'sine', 0.1, freq * 1.02, 0.18 + i * 0.075);
+    });
   }
 
   public playGoToStart() {
@@ -691,6 +708,25 @@ class SoundEngine {
     sparkle.forEach((f, idx) => {
       this.playTone(f, 0.18, 'sine', 0.11, undefined, 0.05 + idx * 0.06);
     });
+  }
+
+  public playMiniGameIntro() {
+    this.playJumanjiDrum();
+    const notes = [392.0, 493.88, 587.33, 783.99];
+    notes.forEach((f, idx) => {
+      this.playTone(f, 0.18, 'triangle', 0.1, f * 1.03, 0.08 + idx * 0.085);
+    });
+  }
+
+  public playMiniGameStart() {
+    this.playTone(523.25, 0.12, 'sine', 0.11, 523.25, 0);
+    this.playTone(659.25, 0.12, 'sine', 0.11, 659.25, 0.12);
+    this.playTone(1046.5, 0.24, 'triangle', 0.13, 1174.66, 0.24);
+  }
+
+  public playMiniGameFail() {
+    this.playTone(392.0, 0.18, 'triangle', 0.1, 311.13, 0);
+    this.playTone(293.66, 0.26, 'sine', 0.1, 220.0, 0.14);
   }
 
   private playBgmDrum(kind: 'taiko' | 'bongo' | 'wood' | 'shaker', pitchMul = 1, vol = 0.06) {

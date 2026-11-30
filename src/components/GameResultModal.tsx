@@ -4,8 +4,13 @@ import {
   ArrowRight,
   Coins,
   Crown,
+  Disc,
+  Flame,
+  Gamepad2,
   Home,
+  PackageOpen,
   RotateCcw,
+  Target,
   Trophy,
   Users,
 } from 'lucide-react';
@@ -14,26 +19,44 @@ import { MatchResult } from '../types/game';
 interface GameResultModalProps {
   result: MatchResult | null;
   winStreak: number;
+  bestStreak: number;
   nextThemeName: string;
+  claimableMissionsCount: number;
+  unclaimedChestsCount: number;
+  availableSpinsCount: number;
+  milestoneMiniGameTitle?: string | null;
   onNextLevel: () => void;
-  onReplayLevel: () => void;
+  onInstantRematch: () => void;
   onSwitchMode: () => void;
+  onOpenMissions: () => void;
+  onOpenChests: () => void;
+  onOpenSpin: () => void;
   onMainMenu: () => void;
 }
 
 export const GameResultModal: React.FC<GameResultModalProps> = ({
   result,
   winStreak,
+  bestStreak,
   nextThemeName,
+  claimableMissionsCount,
+  unclaimedChestsCount,
+  availableSpinsCount,
+  milestoneMiniGameTitle,
   onNextLevel,
-  onReplayLevel,
+  onInstantRematch,
   onSwitchMode,
+  onOpenMissions,
+  onOpenChests,
+  onOpenSpin,
   onMainMenu,
 }) => {
   if (!result) return null;
 
   const isWin = result.winner === 'player';
   const isBossWin = isWin && Boolean(result.isBossLevel);
+  const streakBonusCoins = result.streakBonusCoins ?? 0;
+  const shownBestStreak = Math.max(bestStreak, result.bestStreak ?? 0);
   const lossMessage =
     result.lossReason === 'out_of_turns'
       ? `Turn limit reached on Tile ${result.playerTile}. Retry Level ${result.level} to beat the clock!`
@@ -89,6 +112,15 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
               ? `Level ${result.level} (${result.difficulty}) cleared! Next arena: ${nextThemeName}.`
               : lossMessage}
           </p>
+          {isWin && winStreak >= 2 && (
+            <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg border border-amber-400/45 bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-200">
+              <Flame className="h-3.5 w-3.5 text-amber-400" />
+              <span>
+                {winStreak} Win Streak Celebration!
+                {streakBonusCoins > 0 ? ` +${streakBonusCoins} Bonus Coins` : ''}
+              </span>
+            </div>
+          )}
         </div>
 
         <div className="mt-5 grid grid-cols-2 gap-3 border-y border-slate-800 py-4 text-left">
@@ -106,9 +138,12 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
             </div>
           </div>
           <div>
-            <div className="text-xs text-slate-400">Win Streak</div>
-            <div className="font-mono-num text-base font-bold text-cyan-300">
-              {winStreak} {winStreak === 1 ? 'Win' : 'Wins'}
+            <div className="text-xs text-slate-400">Win Streak (Best: {shownBestStreak})</div>
+            <div className="font-mono-num text-base font-bold text-cyan-300 inline-flex items-center gap-1">
+              <Flame className="h-3.5 w-3.5 text-amber-400" />
+              <span>
+                {winStreak} {winStreak === 1 ? 'Win' : 'Wins'}
+              </span>
             </div>
           </div>
           <div>
@@ -121,22 +156,39 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
 
         <div className="mt-5 flex flex-col gap-2.5">
           {isWin ? (
-            <button
-              type="button"
-              onClick={onNextLevel}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 py-3 font-display text-base font-bold text-slate-950 transition-transform hover:bg-amber-300 active:scale-[0.98] cursor-pointer"
-            >
-              <span>Advance to Level {Math.min(100, result.level + 1)}</span>
-              <ArrowRight className="h-4 w-4" />
-            </button>
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={onNextLevel}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 py-3 font-display text-base font-bold text-slate-950 transition-transform hover:bg-amber-300 active:scale-[0.98] cursor-pointer"
+              >
+                {milestoneMiniGameTitle && <Gamepad2 className="h-4 w-4 shrink-0" />}
+                <span>
+                  {milestoneMiniGameTitle
+                    ? result.level >= 100
+                      ? `Mystery Mini-Game: ${milestoneMiniGameTitle}`
+                      : `Mystery Mini-Game → Level ${Math.min(100, result.level + 1)}`
+                    : `Advance to Level ${Math.min(100, result.level + 1)}`}
+                </span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={onInstantRematch}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-400/50 bg-cyan-500/15 px-5 py-2.5 font-display text-sm font-bold text-cyan-200 transition-colors hover:bg-cyan-500/25 active:scale-[0.98] cursor-pointer"
+              >
+                <RotateCcw className="h-4 w-4" />
+                <span>Instant Rematch · Level {result.level}</span>
+              </button>
+            </div>
           ) : (
             <button
               type="button"
-              onClick={onReplayLevel}
+              onClick={onInstantRematch}
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-rose-500 px-5 py-3 font-display text-base font-bold text-white transition-transform hover:bg-rose-400 active:scale-[0.98] cursor-pointer"
             >
               <RotateCcw className="h-4 w-4" />
-              <span>Retry Level {result.level}</span>
+              <span>Instant Rematch · Level {result.level}</span>
             </button>
           )}
 
@@ -161,6 +213,54 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
               </span>
             </button>
           </div>
+
+          {unclaimedChestsCount > 0 && (
+            <button
+              type="button"
+              onClick={onOpenChests}
+              className="flex w-full items-center justify-between rounded-xl border border-cyan-400/60 bg-cyan-500/15 px-4 py-2.5 text-xs font-bold text-cyan-100 hover:bg-cyan-500/25 transition-colors cursor-pointer"
+            >
+              <span className="flex items-center gap-2">
+                <PackageOpen className="h-4 w-4 text-amber-300" />
+                <span>Mystery Chest Unlocked!</span>
+              </span>
+              <span className="rounded bg-amber-400 px-2 py-0.5 font-mono-num text-[11px] font-bold text-slate-950">
+                Open ({unclaimedChestsCount})
+              </span>
+            </button>
+          )}
+
+          {claimableMissionsCount > 0 && (
+            <button
+              type="button"
+              onClick={onOpenMissions}
+              className="flex w-full items-center justify-between rounded-xl border border-amber-400/55 bg-amber-500/12 px-4 py-2.5 text-xs font-bold text-amber-200 hover:bg-amber-500/20 transition-colors cursor-pointer"
+            >
+              <span className="flex items-center gap-2">
+                <Target className="h-4 w-4 text-amber-300" />
+                <span>Daily Mission Reward Ready!</span>
+              </span>
+              <span className="rounded bg-amber-400 px-2 py-0.5 font-mono-num text-[11px] font-bold text-slate-950">
+                Claim ({claimableMissionsCount})
+              </span>
+            </button>
+          )}
+
+          {availableSpinsCount > 0 && (
+            <button
+              type="button"
+              onClick={onOpenSpin}
+              className="flex w-full items-center justify-between rounded-xl border border-emerald-400/55 bg-emerald-500/12 px-4 py-2.5 text-xs font-bold text-emerald-200 hover:bg-emerald-500/20 transition-colors cursor-pointer"
+            >
+              <span className="flex items-center gap-2">
+                <Disc className="h-4 w-4 text-amber-300" />
+                <span>Daily Lucky Spin Available!</span>
+              </span>
+              <span className="rounded bg-emerald-400 px-2 py-0.5 font-mono-num text-[11px] font-bold text-slate-950">
+                Spin ({availableSpinsCount})
+              </span>
+            </button>
+          )}
         </div>
       </div>
     </div>

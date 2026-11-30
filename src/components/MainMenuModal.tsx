@@ -2,16 +2,21 @@ import React, { useState } from 'react';
 import {
   ArrowLeft,
   Bot,
+  CalendarCheck2,
   Check,
   Coins,
   Crown,
+  Disc,
   Flame,
+  Gamepad2,
   Globe,
   Grid,
   Languages,
+  PackageOpen,
   Play,
   Shield,
   Sparkles,
+  Target,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -25,17 +30,28 @@ interface MainMenuModalProps {
   coins: number;
   totalScore: number;
   winStreak: number;
+  bestStreak: number;
   mode: GameMode;
   unlockedTokens: TokenStyleId[];
   selectedToken: TokenStyleId;
   muted: boolean;
   voiceLang: VoiceLanguage;
+  claimableMissionsCount: number;
+  unclaimedChestsCount: number;
+  availableSpinsCount: number;
+  loginRewardReady: boolean;
+  unlockedMiniGamesCount: number;
   onSelectMode: (mode: GameMode) => void;
   onPlayLevel: (level: number) => void;
   onUnlockToken: (tokenId: TokenStyleId, cost: number) => void;
   onSelectToken: (tokenId: TokenStyleId) => void;
   onToggleMute: () => void;
   onToggleVoiceLang: () => void;
+  onOpenMissions: () => void;
+  onOpenChests: () => void;
+  onOpenSpin: () => void;
+  onOpenLoginRewards: () => void;
+  onOpenMiniGames: () => void;
 }
 
 type MenuView = 'home' | 'levels' | 'tokens';
@@ -46,17 +62,28 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
   coins,
   totalScore,
   winStreak,
+  bestStreak,
   mode,
   unlockedTokens,
   selectedToken,
   muted,
   voiceLang,
+  claimableMissionsCount,
+  unclaimedChestsCount,
+  availableSpinsCount,
+  loginRewardReady,
+  unlockedMiniGamesCount,
   onSelectMode,
   onPlayLevel,
   onUnlockToken,
   onSelectToken,
   onToggleMute,
   onToggleVoiceLang,
+  onOpenMissions,
+  onOpenChests,
+  onOpenSpin,
+  onOpenLoginRewards,
+  onOpenMiniGames,
 }) => {
   const [view, setView] = useState<MenuView>('home');
 
@@ -148,6 +175,10 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
                   <Flame className="h-4 w-4 text-amber-400" />
                   <span>{winStreak}</span>
                 </div>
+                <div className="text-[10px] font-semibold text-slate-400">
+                  Best: {bestStreak}
+                  {winStreak >= 2 ? ' · Bonus On!' : ''}
+                </div>
               </div>
             </div>
 
@@ -216,6 +247,110 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
                   <span className="truncate">Avatars ({equippedSkin.name})</span>
                 </button>
               </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={onOpenMissions}
+                  className={`flex items-center justify-between rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors cursor-pointer ${
+                    claimableMissionsCount > 0
+                      ? 'border-amber-400/60 bg-amber-500/12 text-amber-100 hover:bg-amber-500/20'
+                      : 'border-slate-700 bg-slate-900 text-slate-100 hover:bg-slate-800'
+                  }`}
+                >
+                  <span className="flex items-center gap-2">
+                    <Target className="h-4 w-4 text-amber-300" />
+                    <span>Daily Missions</span>
+                  </span>
+                  {claimableMissionsCount > 0 ? (
+                    <span className="rounded-md bg-amber-400 px-2 py-0.5 font-mono-num text-[11px] font-bold text-slate-950">
+                      {claimableMissionsCount} Ready!
+                    </span>
+                  ) : (
+                    <span className="text-xs text-slate-400">3 Goals</span>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onOpenChests}
+                  className={`flex items-center justify-between rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors cursor-pointer ${
+                    unclaimedChestsCount > 0
+                      ? 'border-cyan-400/65 bg-cyan-500/12 text-cyan-100 hover:bg-cyan-500/20'
+                      : 'border-slate-700 bg-slate-900 text-slate-100 hover:bg-slate-800'
+                  }`}
+                >
+                  <span className="flex items-center gap-2">
+                    <PackageOpen className="h-4 w-4 text-amber-300" />
+                    <span>Mystery Chests</span>
+                  </span>
+                  {unclaimedChestsCount > 0 ? (
+                    <span className="rounded-md bg-amber-400 px-2 py-0.5 font-mono-num text-[11px] font-bold text-slate-950">
+                      {unclaimedChestsCount} Open!
+                    </span>
+                  ) : (
+                    <span className="text-xs text-slate-400">Rewards</span>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onOpenSpin}
+                  className={`flex items-center justify-between rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors cursor-pointer ${
+                    availableSpinsCount > 0
+                      ? 'border-amber-400/65 bg-amber-500/12 text-amber-100 hover:bg-amber-500/20'
+                      : 'border-slate-700 bg-slate-900 text-slate-100 hover:bg-slate-800'
+                  }`}
+                >
+                  <span className="flex items-center gap-2">
+                    <Disc className="h-4 w-4 text-amber-300" />
+                    <span>Lucky Spin</span>
+                  </span>
+                  {availableSpinsCount > 0 ? (
+                    <span className="rounded-md bg-amber-400 px-2 py-0.5 font-mono-num text-[11px] font-bold text-slate-950">
+                      {availableSpinsCount} Free!
+                    </span>
+                  ) : (
+                    <span className="text-xs text-slate-400">Daily Wheel</span>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onOpenLoginRewards}
+                  className={`flex items-center justify-between rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors cursor-pointer ${
+                    loginRewardReady
+                      ? 'border-emerald-400/65 bg-emerald-500/12 text-emerald-100 hover:bg-emerald-500/20'
+                      : 'border-slate-700 bg-slate-900 text-slate-100 hover:bg-slate-800'
+                  }`}
+                >
+                  <span className="flex items-center gap-2">
+                    <CalendarCheck2 className="h-4 w-4 text-emerald-300" />
+                    <span>7-Day Rewards</span>
+                  </span>
+                  {loginRewardReady ? (
+                    <span className="rounded-md bg-emerald-400 px-2 py-0.5 text-[11px] font-bold text-slate-950">
+                      Claim!
+                    </span>
+                  ) : (
+                    <span className="text-xs text-slate-400">Calendar</span>
+                  )}
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={onOpenMiniGames}
+                className="flex w-full items-center justify-between rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm font-semibold text-slate-100 hover:bg-slate-800 transition-colors cursor-pointer"
+              >
+                <span className="flex items-center gap-2">
+                  <Gamepad2 className="h-4 w-4 text-cyan-300" />
+                  <span>Mystery Mini-Games</span>
+                </span>
+                <span className="font-mono-num text-xs font-bold text-cyan-300">
+                  {unlockedMiniGamesCount}/8 Unlocked
+                </span>
+              </button>
             </div>
           </div>
         )}

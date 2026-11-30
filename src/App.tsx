@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GameHUD } from './components/GameHUD';
+import { DailyMissionsModal } from './components/DailyMissionsModal';
 import { GameResultModal } from './components/GameResultModal';
 import {
   CoinRainOverlay,
@@ -7,8 +8,13 @@ import {
   DramaticEventBanner,
   LevelTwistBanner,
 } from './components/LevelTwistBanner';
+import { LoginRewardsModal } from './components/LoginRewardsModal';
+import { LuckySpinModal } from './components/LuckySpinModal';
 import { MainMenuModal } from './components/MainMenuModal';
 import { MatchmakingModal } from './components/MatchmakingModal';
+import { MiniGamesCollectionModal } from './components/MiniGamesCollectionModal';
+import { MysteryChestModal } from './components/MysteryChestModal';
+import { MysteryMiniGameModal } from './components/MysteryMiniGameModal';
 import { PauseModal } from './components/PauseModal';
 import { SplashScreen } from './components/SplashScreen';
 import {
@@ -22,10 +28,20 @@ import {
 } from './constants/themes';
 import { ArenaEngine } from './three/ArenaEngine';
 import {
+  DailyMissionCategory,
+  DailyMissionsState,
   DramaticEventNotice,
   GameMode,
   GamePhase,
+  LoginRewardsState,
+  LuckySpinSegment,
+  LuckySpinState,
   MatchResult,
+  MysteryChestEntry,
+  MysteryChestPowerUp,
+  MysteryChestReward,
+  MysteryMiniGameDef,
+  MysteryMiniGamesProgress,
   PowerUpsState,
   RivalProfile,
   TileData,
@@ -35,18 +51,47 @@ import {
   VoiceLanguage,
 } from './types/game';
 import { generateBoardTiles, TOTAL_TILES } from './utils/boardGenerator';
+import {
+  getLocalDateKey,
+  loadOrRefreshDailyMissions,
+  saveDailyMissionsState,
+} from './utils/dailyMissions';
+import {
+  isLoginRewardClaimableToday,
+  loadOrRefreshLoginRewards,
+  loadOrRefreshLuckySpin,
+  saveLoginRewardsState,
+  saveLuckySpinState,
+  SEVEN_DAY_REWARDS,
+} from './utils/dailyRewards';
+import {
+  getMiniGameForMilestoneLevel,
+  isMiniGameMilestoneLevel,
+  loadMiniGamesProgress,
+  saveMiniGamesProgress,
+} from './utils/miniGames';
 import { soundEngine } from './utils/soundEngine';
 
 const STORAGE_KEY = 'board_clash_100_save_v1';
+
+interface BonusPowerUpsPool {
+  shield: number;
+  turbo: number;
+  lucky: number;
+  freeze: number;
+}
 
 interface SavedProgress {
   maxUnlockedLevel: number;
   coins: number;
   totalScore: number;
   winStreak: number;
+  bestStreak: number;
   unlockedTokens: TokenStyleId[];
   selectedToken: TokenStyleId;
   voiceLanguage: VoiceLanguage;
+  bonusPowerUps?: Partial<BonusPowerUpsPool>;
+  mysteryChests?: MysteryChestEntry[];
 }
 
 function loadSavedProgress(): SavedProgress {
@@ -54,17 +99,33 @@ function loadSavedProgress(): SavedProgress {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<SavedProgress>;
+      const winStreak = Math.max(0, parsed.winStreak ?? 0);
+      const bestStreak = Math.max(winStreak, parsed.bestStreak ?? 0);
+      const chests = Array.isArray(parsed.mysteryChests)
+        ? parsed.mysteryChests.filter(
+            (c): c is MysteryChestEntry =>
+              Boolean(c) && typeof c.id === 'string' && typeof c.reason === 'string'
+          )
+        : [];
       return {
         maxUnlockedLevel: Math.max(1, Math.min(100, parsed.maxUnlockedLevel ?? 1)),
         coins: Math.max(0, parsed.coins ?? 50),
         totalScore: Math.max(0, parsed.totalScore ?? 0),
-        winStreak: Math.max(0, parsed.winStreak ?? 0),
+        winStreak,
+        bestStreak,
         unlockedTokens:
           Array.isArray(parsed.unlockedTokens) && parsed.unlockedTokens.length > 0
             ? parsed.unlockedTokens
             : ['knight'],
         selectedToken: parsed.selectedToken ?? 'knight',
         voiceLanguage: parsed.voiceLanguage === 'hi' ? 'hi' : 'en',
+        bonusPowerUps: {
+          shield: Math.max(0, Number(parsed.bonusPowerUps?.shield) || 0),
+          turbo: Math.max(0, Number(parsed.bonusPowerUps?.turbo) || 0),
+          lucky: Math.max(0, Number(parsed.bonusPowerUps?.lucky) || 0),
+          freeze: Math.max(0, Number(parsed.bonusPowerUps?.freeze) || 0),
+        },
+        mysteryChests: chests,
       };
     }
   } catch {
@@ -75,9 +136,12 @@ function loadSavedProgress(): SavedProgress {
     coins: 50,
     totalScore: 0,
     winStreak: 0,
+    bestStreak: 0,
     unlockedTokens: ['knight'],
     selectedToken: 'knight',
     voiceLanguage: 'en',
+    bonusPowerUps: { shield: 0, turbo: 0, lucky: 0, freeze: 0 },
+    mysteryChests: [],
   };
 }
 
@@ -125,6 +189,7 @@ export default function App() {
   );
   const [score, setScore] = useState(initialSave.totalScore);
   const [winStreak, setWinStreak] = useState(initialSave.winStreak);
+  const [bestStreak, setBestStreak] = useState(initialSave.bestStreak);
   const [lastRoll, setLastRoll] = useState<number | null>(null);
   const [pendingSixes, setPendingSixes] = useState<number[]>([]);
   const [statusBanner, setStatusBanner] = useState('Race to Tile 100!');
@@ -138,6 +203,41 @@ export default function App() {
   const [voiceLang, setVoiceLang] = useState<VoiceLanguage>(
     initialSave.voiceLanguage
   );
+  const [bonusPowerUps, setBonusPowerUps] = useState<BonusPowerUpsPool>(() => ({
+    shield: initialSave.bonusPowerUps?.shield ?? 0,
+    turbo: initialSave.bonusPowerUps?.turbo ?? 0,
+    lucky: initialSave.bonusPowerUps?.lucky ?? 0,
+    freeze: initialSave.bonusPowerUps?.freeze ?? 0,
+  }));
+  const [mysteryChests, setMysteryChests] = useState<MysteryChestEntry[]>(
+    () => initialSave.mysteryChests ?? []
+  );
+  const [chestsOpen, setChestsOpen] = useState(false);
+  const [lastOpenedChest, setLastOpenedChest] = useState<MysteryChestEntry | null>(
+    null
+  );
+  const [dailyMissions, setDailyMissions] = useState<DailyMissionsState>(() =>
+    loadOrRefreshDailyMissions()
+  );
+  const [missionsOpen, setMissionsOpen] = useState(false);
+  const [luckySpinState, setLuckySpinState] = useState<LuckySpinState>(() =>
+    loadOrRefreshLuckySpin()
+  );
+  const [spinOpen, setSpinOpen] = useState(false);
+  const [loginRewardsState, setLoginRewardsState] = useState<LoginRewardsState>(() =>
+    loadOrRefreshLoginRewards()
+  );
+  const [loginRewardsOpen, setLoginRewardsOpen] = useState(false);
+  const [miniGamesProgress, setMiniGamesProgress] = useState<MysteryMiniGamesProgress>(
+    () => loadMiniGamesProgress()
+  );
+  const [miniGamesOpen, setMiniGamesOpen] = useState(false);
+  const [activeMiniGame, setActiveMiniGame] = useState<{
+    game: MysteryMiniGameDef;
+    milestoneLevel: number | null;
+    nextLevelAfter: number | null;
+    isPractice: boolean;
+  } | null>(null);
   const [showCoinRain, setShowCoinRain] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [matchResult, setMatchResult] = useState<MatchResult | null>(null);
@@ -148,6 +248,7 @@ export default function App() {
   // Refs for async turn safety
   const matchIdRef = useRef(0);
   const pausedRef = useRef(false);
+  const missionsAutoPausedRef = useRef(false);
   const mutedRef = useRef(false);
   const pauseResolversRef = useRef<Array<() => void>>([]);
   const playerTileRef = useRef(1);
@@ -158,6 +259,12 @@ export default function App() {
   const scoreRef = useRef(initialSave.totalScore);
   const coinsRef = useRef(initialSave.coins);
   const maxUnlockedRef = useRef(initialSave.maxUnlockedLevel);
+  const bonusPowerUpsRef = useRef<BonusPowerUpsPool>(bonusPowerUps);
+  const mysteryChestsRef = useRef<MysteryChestEntry[]>(mysteryChests);
+  const dailyMissionsRef = useRef<DailyMissionsState>(dailyMissions);
+  const luckySpinRef = useRef<LuckySpinState>(luckySpinState);
+  const loginRewardsRef = useRef<LoginRewardsState>(loginRewardsState);
+  const miniGamesProgressRef = useRef<MysteryMiniGamesProgress>(miniGamesProgress);
   const matchPointsRef = useRef(0);
   const turnsRef = useRef(0);
   const starsRef = useRef(0);
@@ -172,8 +279,10 @@ export default function App() {
   const tilesRef = useRef<TileData[]>(tiles);
   const levelRef = useRef(level);
   const modeRef = useRef(mode);
+  const rivalProfileRef = useRef<RivalProfile>(rivalProfile);
   const rivalNameRef = useRef(rivalProfile.name);
   const winStreakRef = useRef(winStreak);
+  const bestStreakRef = useRef(bestStreak);
   const lastAnnouncedGroupRef = useRef<number | null>(null);
   const tileStreakRef = useRef(0);
   const finalStretchAnnouncedRef = useRef(false);
@@ -186,11 +295,19 @@ export default function App() {
   tilesRef.current = tiles;
   levelRef.current = level;
   modeRef.current = mode;
+  rivalProfileRef.current = rivalProfile;
   rivalNameRef.current = rivalProfile.name;
   winStreakRef.current = winStreak;
+  bestStreakRef.current = bestStreak;
   phaseRef.current = phase;
   coinsRef.current = coins;
   maxUnlockedRef.current = maxUnlockedLevel;
+  bonusPowerUpsRef.current = bonusPowerUps;
+  mysteryChestsRef.current = mysteryChests;
+  dailyMissionsRef.current = dailyMissions;
+  luckySpinRef.current = luckySpinState;
+  loginRewardsRef.current = loginRewardsState;
+  miniGamesProgressRef.current = miniGamesProgress;
   mutedRef.current = muted;
 
   // Sync voice language & persist progress whenever core profile metrics change
@@ -202,15 +319,33 @@ export default function App() {
         coins,
         totalScore: score,
         winStreak,
+        bestStreak,
         unlockedTokens,
         selectedToken,
         voiceLanguage: voiceLang,
+        bonusPowerUps,
+        mysteryChests,
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {
       // Ignore storage errors
     }
-  }, [maxUnlockedLevel, coins, score, winStreak, unlockedTokens, selectedToken, voiceLang]);
+  }, [
+    maxUnlockedLevel,
+    coins,
+    score,
+    winStreak,
+    bestStreak,
+    unlockedTokens,
+    selectedToken,
+    voiceLang,
+    bonusPowerUps,
+    mysteryChests,
+  ]);
+
+  useEffect(() => {
+    saveDailyMissionsState(dailyMissions);
+  }, [dailyMissions]);
 
   const theme = getThemeForLevel(level);
   const nextTheme = getThemeForLevel(Math.min(100, level + 1));
@@ -299,19 +434,533 @@ export default function App() {
     setCoins(nextCoins);
   }, []);
 
+  const recordMissionProgress = useCallback(
+    (category: DailyMissionCategory, amount = 1) => {
+      if (amount <= 0) return;
+      const base =
+        dailyMissionsRef.current.dayKey === getLocalDateKey()
+          ? dailyMissionsRef.current
+          : loadOrRefreshDailyMissions();
+
+      let changed = false;
+      let justCompleted = false;
+
+      const updatedMissions = base.missions.map((mission) => {
+        if (mission.category !== category || mission.progress >= mission.target) {
+          return mission;
+        }
+        changed = true;
+        const nextProgress = Math.min(mission.target, mission.progress + amount);
+        if (nextProgress >= mission.target && mission.progress < mission.target) {
+          justCompleted = true;
+        }
+        return { ...mission, progress: nextProgress };
+      });
+
+      if (!changed && base === dailyMissionsRef.current) return;
+
+      const nextState: DailyMissionsState = {
+        dayKey: base.dayKey,
+        missions: updatedMissions,
+      };
+      dailyMissionsRef.current = nextState;
+      setDailyMissions(nextState);
+      saveDailyMissionsState(nextState);
+
+      if (justCompleted) {
+        soundEngine.playMissionComplete();
+        soundEngine.speakCallout(
+          'Awesome! Daily mission complete! Claim your reward!',
+          'शाबाश! दैनिक लक्ष्य पूरा हो गया! इनाम ले लो!'
+        );
+      }
+    },
+    []
+  );
+
+  const handleOpenMissions = useCallback(() => {
+    soundEngine.unlock();
+    soundEngine.playClick();
+    if (dailyMissionsRef.current.dayKey !== getLocalDateKey()) {
+      const refreshed = loadOrRefreshDailyMissions();
+      dailyMissionsRef.current = refreshed;
+      setDailyMissions(refreshed);
+    }
+    if (phaseRef.current === 'playing' && !pausedRef.current) {
+      pausedRef.current = true;
+      engineRef.current?.setPaused(true);
+      missionsAutoPausedRef.current = true;
+    } else {
+      missionsAutoPausedRef.current = false;
+    }
+    setMissionsOpen(true);
+  }, []);
+
+  const handleCloseMissions = useCallback(() => {
+    soundEngine.playClick();
+    setMissionsOpen(false);
+    if (missionsAutoPausedRef.current) {
+      missionsAutoPausedRef.current = false;
+      if (phaseRef.current === 'playing' && !isPaused) {
+        pausedRef.current = false;
+        engineRef.current?.setPaused(false);
+        flushPauseWaiters();
+      }
+    }
+  }, [flushPauseWaiters, isPaused]);
+
+  const handleClaimMission = useCallback((missionId: string) => {
+    soundEngine.unlock();
+    const current =
+      dailyMissionsRef.current.dayKey === getLocalDateKey()
+        ? dailyMissionsRef.current
+        : loadOrRefreshDailyMissions();
+
+    const targetMission = current.missions.find((m) => m.id === missionId);
+    if (
+      !targetMission ||
+      targetMission.claimed ||
+      targetMission.progress < targetMission.target
+    ) {
+      return;
+    }
+
+    const updatedMissions = current.missions.map((m) =>
+      m.id === missionId ? { ...m, claimed: true } : m
+    );
+    const nextState: DailyMissionsState = {
+      dayKey: current.dayKey,
+      missions: updatedMissions,
+    };
+    dailyMissionsRef.current = nextState;
+    setDailyMissions(nextState);
+    saveDailyMissionsState(nextState);
+
+    const nextCoins = coinsRef.current + targetMission.rewardCoins;
+    coinsRef.current = nextCoins;
+    setCoins(nextCoins);
+
+    if (targetMission.rewardPowerUp) {
+      const rewardType = targetMission.rewardPowerUp;
+      if (phaseRef.current === 'playing') {
+        const nextPU: PowerUpsState = {
+          ...powerUpsRef.current,
+          shieldCount:
+            powerUpsRef.current.shieldCount + (rewardType === 'shield' ? 1 : 0),
+          turboCount:
+            powerUpsRef.current.turboCount + (rewardType === 'turbo' ? 1 : 0),
+          luckyCount:
+            powerUpsRef.current.luckyCount + (rewardType === 'lucky' ? 1 : 0),
+        };
+        powerUpsRef.current = nextPU;
+        setPowerUps(nextPU);
+      } else {
+        const nextPool: BonusPowerUpsPool = {
+          shield: bonusPowerUpsRef.current.shield + (rewardType === 'shield' ? 1 : 0),
+          turbo: bonusPowerUpsRef.current.turbo + (rewardType === 'turbo' ? 1 : 0),
+          lucky: bonusPowerUpsRef.current.lucky + (rewardType === 'lucky' ? 1 : 0),
+          freeze: bonusPowerUpsRef.current.freeze,
+        };
+        bonusPowerUpsRef.current = nextPool;
+        setBonusPowerUps(nextPool);
+      }
+    }
+
+    const wasAllClaimed = current.missions.every((m) => m.claimed);
+    const nowAllClaimed = updatedMissions.every((m) => m.claimed);
+    if (!wasAllClaimed && nowAllClaimed) {
+      const spinBase =
+        luckySpinRef.current.dayKey === getLocalDateKey()
+          ? luckySpinRef.current
+          : loadOrRefreshLuckySpin();
+      const nextSpinState: LuckySpinState = {
+        ...spinBase,
+        bonusSpins: spinBase.bonusSpins + 1,
+      };
+      luckySpinRef.current = nextSpinState;
+      setLuckySpinState(nextSpinState);
+      saveLuckySpinState(nextSpinState);
+    }
+
+    soundEngine.playMissionClaim();
+    soundEngine.speakCallout(
+      !wasAllClaimed && nowAllClaimed
+        ? 'Yay! All daily missions claimed! Bonus Lucky Spin unlocked!'
+        : 'Yay! Daily mission reward claimed!',
+      !wasAllClaimed && nowAllClaimed
+        ? 'हुर्रे! सारे दैनिक इनाम मिल गए! बोनस लकी स्पिन खुला!'
+        : 'हुर्रे! दैनिक इनाम मिल गया!'
+    );
+    if (phaseRef.current === 'playing') {
+      setStatusBanner(
+        `Mission Claimed: +${targetMission.rewardCoins} Coins${
+          targetMission.rewardPowerUp
+            ? ` & +1 ${targetMission.rewardPowerUp.toUpperCase()}`
+            : ''
+        }${!wasAllClaimed && nowAllClaimed ? ' · +1 Bonus Spin!' : '!'}`
+      );
+    }
+  }, []);
+
+  const handleOpenChests = useCallback(() => {
+    soundEngine.unlock();
+    soundEngine.playClick();
+    setLastOpenedChest(null);
+    setChestsOpen(true);
+  }, []);
+
+  const handleCloseChests = useCallback(() => {
+    soundEngine.playClick();
+    setChestsOpen(false);
+    setLastOpenedChest(null);
+  }, []);
+
+  const handleOpenMysteryChest = useCallback((chestId: string) => {
+    soundEngine.unlock();
+    const target = mysteryChestsRef.current.find((c) => c.id === chestId && !c.opened);
+    if (!target) return;
+
+    const rewardCatalog: MysteryChestReward[] = [
+      { coins: 120, powerUp: 'shield', powerUpCount: 1, label: 'Golden Shield Stash' },
+      { coins: 100, powerUp: 'turbo', powerUpCount: 1, label: 'Turbo Speed Bundle' },
+      { coins: 110, powerUp: 'freeze', powerUpCount: 1, label: 'Frost Rival Pack' },
+      { coins: 135, powerUp: 'lucky', powerUpCount: 1, label: 'Lucky Star Vault' },
+      { coins: 160, label: 'Royal Coin Jackpot' },
+    ];
+    const pickedReward =
+      rewardCatalog[Math.floor(Math.random() * rewardCatalog.length)];
+
+    const openedEntry: MysteryChestEntry = {
+      ...target,
+      opened: true,
+      reward: pickedReward,
+    };
+
+    const nextChests = mysteryChestsRef.current.map((c) =>
+      c.id === chestId ? openedEntry : c
+    );
+    mysteryChestsRef.current = nextChests;
+    setMysteryChests(nextChests);
+    setLastOpenedChest(openedEntry);
+
+    const nextCoins = coinsRef.current + pickedReward.coins;
+    coinsRef.current = nextCoins;
+    setCoins(nextCoins);
+
+    if (pickedReward.powerUp) {
+      const pKind: MysteryChestPowerUp = pickedReward.powerUp;
+      const count = pickedReward.powerUpCount ?? 1;
+      if (phaseRef.current === 'playing') {
+        const nextPU: PowerUpsState = {
+          ...powerUpsRef.current,
+          shieldCount: powerUpsRef.current.shieldCount + (pKind === 'shield' ? count : 0),
+          turboCount: powerUpsRef.current.turboCount + (pKind === 'turbo' ? count : 0),
+          luckyCount: powerUpsRef.current.luckyCount + (pKind === 'lucky' ? count : 0),
+          freezeCount: powerUpsRef.current.freezeCount + (pKind === 'freeze' ? count : 0),
+        };
+        powerUpsRef.current = nextPU;
+        setPowerUps(nextPU);
+      } else {
+        const nextPool: BonusPowerUpsPool = {
+          shield: bonusPowerUpsRef.current.shield + (pKind === 'shield' ? count : 0),
+          turbo: bonusPowerUpsRef.current.turbo + (pKind === 'turbo' ? count : 0),
+          lucky: bonusPowerUpsRef.current.lucky + (pKind === 'lucky' ? count : 0),
+          freeze: bonusPowerUpsRef.current.freeze + (pKind === 'freeze' ? count : 0),
+        };
+        bonusPowerUpsRef.current = nextPool;
+        setBonusPowerUps(nextPool);
+      }
+    }
+
+    soundEngine.playChestReward();
+    soundEngine.speakCallout(
+      'Woohoo! Mystery chest opened! Awesome reward!',
+      'वाह! जादुई खज़ाना खुल गया! बढ़िया इनाम मिला!'
+    );
+  }, []);
+
+  const grantDailyRewardBundle = useCallback(
+    (
+      rewardCoins: number,
+      powerUp: MysteryChestPowerUp | undefined,
+      grantChest: boolean | undefined,
+      chestReason: string
+    ) => {
+      if (rewardCoins > 0) {
+        const nextCoins = coinsRef.current + rewardCoins;
+        coinsRef.current = nextCoins;
+        setCoins(nextCoins);
+      }
+
+      if (powerUp) {
+        if (phaseRef.current === 'playing') {
+          const nextPU: PowerUpsState = {
+            ...powerUpsRef.current,
+            shieldCount: powerUpsRef.current.shieldCount + (powerUp === 'shield' ? 1 : 0),
+            turboCount: powerUpsRef.current.turboCount + (powerUp === 'turbo' ? 1 : 0),
+            luckyCount: powerUpsRef.current.luckyCount + (powerUp === 'lucky' ? 1 : 0),
+            freezeCount: powerUpsRef.current.freezeCount + (powerUp === 'freeze' ? 1 : 0),
+          };
+          powerUpsRef.current = nextPU;
+          setPowerUps(nextPU);
+        } else {
+          const nextPool: BonusPowerUpsPool = {
+            shield: bonusPowerUpsRef.current.shield + (powerUp === 'shield' ? 1 : 0),
+            turbo: bonusPowerUpsRef.current.turbo + (powerUp === 'turbo' ? 1 : 0),
+            lucky: bonusPowerUpsRef.current.lucky + (powerUp === 'lucky' ? 1 : 0),
+            freeze: bonusPowerUpsRef.current.freeze + (powerUp === 'freeze' ? 1 : 0),
+          };
+          bonusPowerUpsRef.current = nextPool;
+          setBonusPowerUps(nextPool);
+        }
+      }
+
+      if (grantChest) {
+        const newChest: MysteryChestEntry = {
+          id: `chest_reward_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          reason: chestReason,
+          unlockedAt: new Date().toISOString(),
+          opened: false,
+        };
+        const nextChests = [newChest, ...mysteryChestsRef.current];
+        mysteryChestsRef.current = nextChests;
+        setMysteryChests(nextChests);
+      }
+    },
+    []
+  );
+
+  const handleOpenSpin = useCallback(() => {
+    soundEngine.unlock();
+    soundEngine.playClick();
+    const refreshed = loadOrRefreshLuckySpin();
+    luckySpinRef.current = refreshed;
+    setLuckySpinState(refreshed);
+    setSpinOpen(true);
+  }, []);
+
+  const handleCloseSpin = useCallback(() => {
+    soundEngine.playClick();
+    setSpinOpen(false);
+  }, []);
+
+  const handleCompleteSpin = useCallback(
+    (segment: LuckySpinSegment) => {
+      const current =
+        luckySpinRef.current.dayKey === getLocalDateKey()
+          ? luckySpinRef.current
+          : loadOrRefreshLuckySpin();
+
+      const nextState: LuckySpinState = !current.dailyFreeUsed
+        ? {
+            ...current,
+            dailyFreeUsed: true,
+            lastRewardLabel: segment.label,
+          }
+        : {
+            ...current,
+            bonusSpins: Math.max(0, current.bonusSpins - 1),
+            lastRewardLabel: segment.label,
+          };
+
+      luckySpinRef.current = nextState;
+      setLuckySpinState(nextState);
+      saveLuckySpinState(nextState);
+
+      grantDailyRewardBundle(
+        segment.coins,
+        segment.powerUp,
+        segment.grantChest,
+        'Daily Lucky Wheel!'
+      );
+
+      soundEngine.playChestReward();
+      soundEngine.speakCallout(
+        'Woohoo! Lucky wheel reward won!',
+        'वाह! लकी पहिया से बढ़िया इनाम मिला!'
+      );
+    },
+    [grantDailyRewardBundle]
+  );
+
+  const handleOpenLoginRewards = useCallback(() => {
+    soundEngine.unlock();
+    soundEngine.playClick();
+    const refreshed = loadOrRefreshLoginRewards();
+    loginRewardsRef.current = refreshed;
+    setLoginRewardsState(refreshed);
+    setLoginRewardsOpen(true);
+  }, []);
+
+  const handleCloseLoginRewards = useCallback(() => {
+    soundEngine.playClick();
+    setLoginRewardsOpen(false);
+  }, []);
+
+  const handleClaimLoginReward = useCallback(() => {
+    soundEngine.unlock();
+    const current = loadOrRefreshLoginRewards();
+    if (!isLoginRewardClaimableToday(current)) {
+      loginRewardsRef.current = current;
+      setLoginRewardsState(current);
+      return;
+    }
+
+    const dayIdx = current.currentDayIndex;
+    const reward = SEVEN_DAY_REWARDS[dayIdx] ?? SEVEN_DAY_REWARDS[0];
+    const nextClaimedDays = current.claimedDays.map((claimed, i) =>
+      i === dayIdx ? true : claimed
+    );
+    const nextState: LoginRewardsState = {
+      currentDayIndex: dayIdx,
+      claimedDays: nextClaimedDays,
+      lastClaimDateKey: getLocalDateKey(),
+    };
+    loginRewardsRef.current = nextState;
+    setLoginRewardsState(nextState);
+    saveLoginRewardsState(nextState);
+
+    grantDailyRewardBundle(
+      reward.coins,
+      reward.powerUp,
+      reward.grantChest,
+      `Day ${reward.day} Login Reward!`
+    );
+
+    if (reward.day === 7) {
+      soundEngine.playChestReward();
+      soundEngine.speakCallout(
+        'Woohoo! Day seven mega login bonus claimed!',
+        'वाह! सातवें दिन का महा लॉगिन इनाम मिल गया!'
+      );
+    } else {
+      soundEngine.playMissionClaim();
+      soundEngine.speakCallout(
+        'Yay! Daily login reward claimed!',
+        'हुर्रे! आज का लॉगिन इनाम मिल गया!'
+      );
+    }
+  }, [grantDailyRewardBundle]);
+
+  const handleOpenMiniGames = useCallback(() => {
+    soundEngine.unlock();
+    soundEngine.playClick();
+    setMiniGamesOpen(true);
+  }, []);
+
+  const handleCloseMiniGames = useCallback(() => {
+    soundEngine.playClick();
+    setMiniGamesOpen(false);
+  }, []);
+
+  const handlePlayPracticeMiniGame = useCallback((game: MysteryMiniGameDef) => {
+    soundEngine.unlock();
+    soundEngine.playClick();
+    setMiniGamesOpen(false);
+    setActiveMiniGame({
+      game,
+      milestoneLevel: null,
+      nextLevelAfter: null,
+      isPractice: true,
+    });
+    engineRef.current?.playMiniGameBackdropPulse(game.accentHex);
+  }, []);
+
+  const handleCompleteMiniGame = useCallback(
+    (won: boolean, achievedScore: number) => {
+      if (!activeMiniGame) return;
+      const { game, isPractice } = activeMiniGame;
+      const curr = miniGamesProgressRef.current;
+
+      const nextUnlocked =
+        !isPractice && !curr.unlockedIds.includes(game.id)
+          ? [...curr.unlockedIds, game.id]
+          : curr.unlockedIds;
+      const prevBest = curr.bestScores[game.id] ?? 0;
+      const prevWins = curr.completedCounts[game.id] ?? 0;
+
+      const updated: MysteryMiniGamesProgress = {
+        unlockedIds: nextUnlocked,
+        bestScores: {
+          ...curr.bestScores,
+          [game.id]: Math.max(prevBest, achievedScore),
+        },
+        completedCounts: won
+          ? {
+              ...curr.completedCounts,
+              [game.id]: prevWins + 1,
+            }
+          : curr.completedCounts,
+        totalWins: won ? curr.totalWins + 1 : curr.totalWins,
+      };
+
+      miniGamesProgressRef.current = updated;
+      setMiniGamesProgress(updated);
+      saveMiniGamesProgress(updated);
+
+      if (won) {
+        const rewardCoins = isPractice ? 25 : game.rewardCoins;
+        const rewardPowerUp = isPractice ? undefined : game.rewardPowerUp;
+        grantDailyRewardBundle(
+          rewardCoins,
+          rewardPowerUp,
+          false,
+          `${game.title} Bonus`
+        );
+        engineRef.current?.playMiniGameSuccessBurst(game.accentHex);
+        soundEngine.playChestReward();
+        soundEngine.playVictory();
+        soundEngine.speakCallout(
+          'Woohoo! Mini game victory! Bonus reward earned!',
+          'वाह! मिनी गेम जीत गए! शानदार इनाम मिला!'
+        );
+      } else {
+        soundEngine.playMiniGameFail();
+      }
+    },
+    [activeMiniGame, grantDailyRewardBundle]
+  );
+
   const startFreshMatch = useCallback(
     (targetLevel: number, targetMode: GameMode, rival: RivalProfile) => {
       matchIdRef.current += 1;
       pausedRef.current = false;
+      missionsAutoPausedRef.current = false;
+      setMissionsOpen(false);
+      setChestsOpen(false);
+      setSpinOpen(false);
+      setLoginRewardsOpen(false);
+      setMiniGamesOpen(false);
+      setActiveMiniGame(null);
+      setLastOpenedChest(null);
       setIsPaused(false);
       setShowCoinRain(false);
       engineRef.current?.setPaused(false);
+      engineRef.current?.resetBoardViewForMatch();
       flushPauseWaiters();
       const newTiles = generateBoardTiles(targetLevel);
       const newTheme = getThemeForLevel(targetLevel);
       const targetGroup = getLevelGroupTwist(targetLevel);
       const targetSpecial = getSpecialTwistForLevel(targetLevel);
-      const freshPowerUps = getInitialPowerUpsForLevel(targetLevel);
+      const basePowerUps = getInitialPowerUpsForLevel(targetLevel);
+      const carried = bonusPowerUpsRef.current;
+      const freshPowerUps: PowerUpsState = {
+        ...basePowerUps,
+        shieldCount: basePowerUps.shieldCount + carried.shield,
+        turboCount: basePowerUps.turboCount + carried.turbo,
+        luckyCount: basePowerUps.luckyCount + carried.lucky,
+        freezeCount: basePowerUps.freezeCount + carried.freeze,
+      };
+      if (
+        carried.shield > 0 ||
+        carried.turbo > 0 ||
+        carried.lucky > 0 ||
+        carried.freeze > 0
+      ) {
+        const emptyPool = { shield: 0, turbo: 0, lucky: 0, freeze: 0 };
+        bonusPowerUpsRef.current = emptyPool;
+        setBonusPowerUps(emptyPool);
+      }
       const turnLimit = getTurnLimitForLevel(targetLevel);
 
       soundEngine.setLevelAudio(targetLevel, newTheme.sceneryStyle);
@@ -455,6 +1104,14 @@ export default function App() {
     [startFreshMatch]
   );
 
+  const handleInstantRematch = useCallback(() => {
+    soundEngine.unlock();
+    soundEngine.playClick();
+    setFoundRival(null);
+    setPhase('playing');
+    startFreshMatch(levelRef.current, modeRef.current, rivalProfileRef.current);
+  }, [startFreshMatch]);
+
   const finishMatch = useCallback(
     (winner: TurnOwner, lossReason?: 'rival_finished' | 'out_of_turns') => {
       const isWin = winner === 'player';
@@ -463,6 +1120,16 @@ export default function App() {
       const isBossLevel = Boolean(special?.isBoss);
       const bossCoinBonus = isWin && isBossLevel ? (special?.bossCoinBonus ?? 180) : 0;
 
+      const nextStreak = isWin ? winStreakRef.current + 1 : 0;
+      const nextBestStreak = Math.max(bestStreakRef.current, nextStreak);
+      winStreakRef.current = nextStreak;
+      bestStreakRef.current = nextBestStreak;
+      setWinStreak(nextStreak);
+      setBestStreak(nextBestStreak);
+
+      const streakBonusCoins =
+        isWin && nextStreak >= 2 ? Math.min(120, 20 * (nextStreak - 1)) : 0;
+
       const clearBonus = isWin ? 200 + levelRef.current * 45 + (isBossLevel ? 250 : 0) : 35;
       const earnedScore = matchPointsRef.current + clearBonus;
       const newTotalScore = scoreRef.current + earnedScore;
@@ -470,7 +1137,9 @@ export default function App() {
       const earnedCoins =
         (isWin
           ? 70 + Math.min(80, levelRef.current * 5) + starsRef.current * 15
-          : 20 + starsRef.current * 5) + bossCoinBonus;
+          : 20 + starsRef.current * 5) +
+        bossCoinBonus +
+        streakBonusCoins;
       const newCoins = coinsRef.current + earnedCoins;
 
       scoreRef.current = newTotalScore;
@@ -484,9 +1153,47 @@ export default function App() {
         setMaxUnlockedLevel(nextUnlock);
       }
 
-      const nextStreak = isWin ? winStreakRef.current + 1 : 0;
-      winStreakRef.current = nextStreak;
-      setWinStreak(nextStreak);
+      // Unlock a Mystery Chest & Milestone Mini-Game every 5th level
+      if (isWin) {
+        if (isMiniGameMilestoneLevel(levelRef.current)) {
+          const milestoneGame = getMiniGameForMilestoneLevel(levelRef.current);
+          const currProg = miniGamesProgressRef.current;
+          if (!currProg.unlockedIds.includes(milestoneGame.id)) {
+            const nextProg: MysteryMiniGamesProgress = {
+              ...currProg,
+              unlockedIds: [...currProg.unlockedIds, milestoneGame.id],
+            };
+            miniGamesProgressRef.current = nextProg;
+            setMiniGamesProgress(nextProg);
+            saveMiniGamesProgress(nextProg);
+          }
+        }
+
+        let chestReason: string | null = null;
+        if (isBossLevel) {
+          chestReason = `Boss Level ${levelRef.current} Victory!`;
+        } else if (nextStreak >= 2 && nextStreak % 2 === 0) {
+          chestReason = `${nextStreak}-Win Streak Milestone!`;
+        } else if (levelRef.current >= 5 && levelRef.current % 5 === 0) {
+          chestReason = `Level ${levelRef.current} Milestone!`;
+        }
+
+        if (chestReason) {
+          const newChest: MysteryChestEntry = {
+            id: `chest_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+            reason: chestReason,
+            unlockedAt: getLocalDateKey(),
+            opened: false,
+          };
+          const unopened = mysteryChestsRef.current.filter((c) => !c.opened);
+          const openedHistory = mysteryChestsRef.current
+            .filter((c) => c.opened)
+            .slice(0, 6);
+          const nextChests = [newChest, ...unopened, ...openedHistory];
+          mysteryChestsRef.current = nextChests;
+          setMysteryChests(nextChests);
+        }
+      }
 
       soundEngine.setBgmMood('adventure');
       setShowCoinRain(false);
@@ -495,8 +1202,15 @@ export default function App() {
 
       if (isWin) {
         soundEngine.playVictory();
+        recordMissionProgress('complete_level', 1);
+        if (nextStreak >= 2) {
+          soundEngine.playBonusSix();
+        }
       } else {
         soundEngine.playDefeat();
+      }
+      if (isWin || isBossLevel) {
+        recordMissionProgress('boss_or_challenge', 1);
       }
 
       isBusyRef.current = false;
@@ -519,9 +1233,11 @@ export default function App() {
         trapsBlocked: trapsBlockedRef.current,
         isBossLevel,
         bossCoinBonus,
+        streakBonusCoins,
+        bestStreak: nextBestStreak,
       });
     },
-    []
+    [recordMissionProgress]
   );
 
   const resolveMovementAndTile = useCallback(
@@ -709,6 +1425,7 @@ export default function App() {
             detail: `${actorName}: Tile ${curr} → Tile ${dest}${owner === 'player' ? ' (+35 pts)' : ''}`,
           });
           if (owner === 'player') {
+            recordMissionProgress('climb_or_boost', 1);
             matchPointsRef.current += 35;
             scoreRef.current += 35;
             setScore(scoreRef.current);
@@ -799,6 +1516,9 @@ export default function App() {
               detail: `${actorName}: Tile ${warpFrom} → Tile ${dest}${owner === 'player' ? ' (+35 pts)' : ''}`,
             });
             if (owner === 'player') {
+              if (warpHops === 1) {
+                recordMissionProgress('climb_or_boost', 1);
+              }
               matchPointsRef.current += 35;
               scoreRef.current += 35;
               setScore(scoreRef.current);
@@ -1122,6 +1842,7 @@ export default function App() {
           const boostTarget = Math.min(TOTAL_TILES, curr + boostDelta);
           const startFrom = curr;
           if (owner === 'player') {
+            recordMissionProgress('climb_or_boost', 1);
             soundEngine.speakCallout(
               'Kangaroo flip jump! Super boost!',
               'कंगारू जैसी ऊँची छलांग! बहुत बढ़िया!'
@@ -1236,6 +1957,7 @@ export default function App() {
         } else if (landed.type === 'star') {
           soundEngine.playStar();
           if (owner === 'player') {
+            recordMissionProgress('treasure_or_star', 1);
             soundEngine.playCuteGiggleChime();
             starsRef.current += 1;
             let earnedPts = 50;
@@ -1264,6 +1986,7 @@ export default function App() {
           if (!(await waitWhilePaused(currentMatchId))) return;
         } else if (landed.type === 'chest') {
           if (owner === 'player') {
+            recordMissionProgress('treasure_or_star', 1);
             const rewardRoll = (curr + turnsRef.current) % 5;
             let chestDetail = '';
             let isMimic = false;
@@ -1475,6 +2198,7 @@ export default function App() {
               curr = jumpTo;
               playerTileRef.current = jumpTo;
               setPlayerTile(jumpTo);
+              recordMissionProgress('climb_or_boost', 1);
               soundEngine.playKangarooBoing();
               soundEngine.speakCallout(
                 'Kangaroo spring jump! Forward two steps!',
@@ -1500,6 +2224,7 @@ export default function App() {
               soundEngine.playCuteGiggleChime();
               soundEngine.playConfettiPop();
               if (owner === 'player') {
+                recordMissionProgress('treasure_or_star', 1);
                 awardBonusCoins(25);
                 matchPointsRef.current += 25;
                 scoreRef.current += 25;
@@ -1848,7 +2573,10 @@ export default function App() {
     await engine.animateDiceRoll(rolled, 'player');
     if (!(await waitWhilePaused(currentMatchId))) return;
 
+    recordMissionProgress('roll_dice', 1);
+
     if (rolled === 6) {
+      recordMissionProgress('roll_sixes', 1);
       if (pendingSixesRef.current.length === 2) {
         pendingSixesRef.current = [];
         setPendingSixes([]);
@@ -1927,11 +2655,39 @@ export default function App() {
         : `You rolled a ${rolled}!`;
 
     await resolveMovementAndTile('player', totalSteps, summary);
-  }, [finishMatch, resolveMovementAndTile, runRivalTurn, waitWhilePaused]);
+  }, [finishMatch, recordMissionProgress, resolveMovementAndTile, runRivalTurn, waitWhilePaused]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code === 'Escape') {
+        if (activeMiniGame) {
+          return;
+        }
+        if (miniGamesOpen) {
+          e.preventDefault();
+          handleCloseMiniGames();
+          return;
+        }
+        if (spinOpen) {
+          e.preventDefault();
+          handleCloseSpin();
+          return;
+        }
+        if (loginRewardsOpen) {
+          e.preventDefault();
+          handleCloseLoginRewards();
+          return;
+        }
+        if (chestsOpen) {
+          e.preventDefault();
+          handleCloseChests();
+          return;
+        }
+        if (missionsOpen) {
+          e.preventDefault();
+          handleCloseMissions();
+          return;
+        }
         if (phaseRef.current === 'playing') {
           e.preventDefault();
           if (pausedRef.current) handleResume();
@@ -1941,6 +2697,12 @@ export default function App() {
       }
       if (e.code === 'Space' || e.code === 'Enter') {
         if (
+          !missionsOpen &&
+          !chestsOpen &&
+          !spinOpen &&
+          !loginRewardsOpen &&
+          !miniGamesOpen &&
+          !activeMiniGame &&
           phaseRef.current === 'playing' &&
           !pausedRef.current &&
           turnRef.current === 'player' &&
@@ -1953,7 +2715,22 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handlePause, handleResume, handleRollDice]);
+  }, [
+    activeMiniGame,
+    chestsOpen,
+    handleCloseChests,
+    handleCloseLoginRewards,
+    handleCloseMiniGames,
+    handleCloseMissions,
+    handleCloseSpin,
+    handlePause,
+    handleResume,
+    handleRollDice,
+    loginRewardsOpen,
+    miniGamesOpen,
+    missionsOpen,
+    spinOpen,
+  ]);
 
   const handleToggleTurbo = () => {
     if (turn !== 'player' || isBusy || isPaused) return;
@@ -2089,6 +2866,53 @@ export default function App() {
     ((playerTile >= 85 && playerTile < TOTAL_TILES) ||
       (rivalTile >= 85 && rivalTile < TOTAL_TILES));
 
+  const claimableMissionsCount = dailyMissions.missions.filter(
+    (m) => m.progress >= m.target && !m.claimed
+  ).length;
+
+  const unclaimedChestsCount = mysteryChests.filter((c) => !c.opened).length;
+
+  const availableSpinsCount =
+    (luckySpinState.dailyFreeUsed ? 0 : 1) + Math.max(0, luckySpinState.bonusSpins);
+
+  const loginRewardReady = isLoginRewardClaimableToday(loginRewardsState);
+
+  const milestoneMiniGame =
+    matchResult?.winner === 'player' && isMiniGameMilestoneLevel(matchResult.level)
+      ? getMiniGameForMilestoneLevel(matchResult.level)
+      : null;
+
+  const handleAdvanceFromResult = () => {
+    if (milestoneMiniGame && matchResult) {
+      soundEngine.unlock();
+      soundEngine.playClick();
+      setActiveMiniGame({
+        game: milestoneMiniGame,
+        milestoneLevel: matchResult.level,
+        nextLevelAfter:
+          matchResult.level >= 100 ? null : Math.min(100, matchResult.level + 1),
+        isPractice: false,
+      });
+      engineRef.current?.playMiniGameBackdropPulse(milestoneMiniGame.accentHex);
+      return;
+    }
+    launchLevelWithMode(Math.min(100, level + 1), mode);
+  };
+
+  const handleExitActiveMiniGame = () => {
+    const pendingNext = activeMiniGame?.nextLevelAfter ?? null;
+    const wasPractice = activeMiniGame?.isPractice ?? false;
+    setActiveMiniGame(null);
+    engineRef.current?.resetBoardViewForMatch();
+    engineRef.current?.resetTokenPositions();
+
+    if (pendingNext) {
+      launchLevelWithMode(pendingNext, mode);
+    } else if (wasPractice) {
+      setMiniGamesOpen(true);
+    }
+  };
+
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#070b1a]">
       <div ref={canvasMountRef} className="fixed inset-0 h-full w-full" />
@@ -2136,6 +2960,7 @@ export default function App() {
           muted={muted}
           voiceLang={voiceLang}
           isFinalStretch={isFinalStretch}
+          claimableMissionsCount={claimableMissionsCount}
           onRollDice={handleRollDice}
           onToggleTurbo={handleToggleTurbo}
           onToggleShield={handleToggleShield}
@@ -2145,6 +2970,7 @@ export default function App() {
           onResetCamera={handleResetCamera}
           onToggleMute={handleToggleMute}
           onToggleVoiceLang={handleToggleVoiceLang}
+          onOpenMissions={handleOpenMissions}
           onPause={handlePause}
         />
       )}
@@ -2152,10 +2978,12 @@ export default function App() {
       <CoinRainOverlay visible={phase === 'playing' && showCoinRain && !isPaused} />
 
       <PauseModal
-        visible={phase === 'playing' && isPaused}
+        visible={phase === 'playing' && isPaused && !missionsOpen && !chestsOpen}
         level={level}
+        claimableMissionsCount={claimableMissionsCount}
         onResume={handleResume}
         onSelectLevel={(lvl) => launchLevelWithMode(lvl, mode)}
+        onOpenMissions={handleOpenMissions}
         onMainMenu={handleOpenMenu}
       />
 
@@ -2163,7 +2991,14 @@ export default function App() {
         theme={theme}
         groupTwist={groupTwist}
         specialTwist={specialTwist}
-        visible={phase === 'playing' && showLevelTwist && !crashActor && !isPaused}
+        visible={
+          phase === 'playing' &&
+          showLevelTwist &&
+          !crashActor &&
+          !isPaused &&
+          !missionsOpen &&
+          !chestsOpen
+        }
         onDismiss={() => setShowLevelTwist(false)}
       />
 
@@ -2174,7 +3009,14 @@ export default function App() {
 
       <DramaticEventBanner
         event={dramaticEvent}
-        visible={phase === 'playing' && !isPaused && !crashActor && !showLevelTwist}
+        visible={
+          phase === 'playing' &&
+          !isPaused &&
+          !missionsOpen &&
+          !chestsOpen &&
+          !crashActor &&
+          !showLevelTwist
+        }
       />
 
       <SplashScreen
@@ -2191,11 +3033,17 @@ export default function App() {
         coins={coins}
         totalScore={score}
         winStreak={winStreak}
+        bestStreak={bestStreak}
         mode={mode}
         unlockedTokens={unlockedTokens}
         selectedToken={selectedToken}
         muted={muted}
         voiceLang={voiceLang}
+        claimableMissionsCount={claimableMissionsCount}
+        unclaimedChestsCount={unclaimedChestsCount}
+        availableSpinsCount={availableSpinsCount}
+        loginRewardReady={loginRewardReady}
+        unlockedMiniGamesCount={miniGamesProgress.unlockedIds.length}
         onSelectMode={(nextMode) => {
           soundEngine.unlock();
           setMode(nextMode);
@@ -2206,6 +3054,11 @@ export default function App() {
         onSelectToken={handleSelectToken}
         onToggleMute={handleToggleMute}
         onToggleVoiceLang={handleToggleVoiceLang}
+        onOpenMissions={handleOpenMissions}
+        onOpenChests={handleOpenChests}
+        onOpenSpin={handleOpenSpin}
+        onOpenLoginRewards={handleOpenLoginRewards}
+        onOpenMiniGames={handleOpenMiniGames}
       />
 
       <MatchmakingModal
@@ -2217,13 +3070,67 @@ export default function App() {
       <GameResultModal
         result={phase === 'finished' ? matchResult : null}
         winStreak={winStreak}
+        bestStreak={bestStreak}
         nextThemeName={nextTheme.name}
-        onNextLevel={() => launchLevelWithMode(Math.min(100, level + 1), mode)}
-        onReplayLevel={() => launchLevelWithMode(level, mode)}
+        claimableMissionsCount={claimableMissionsCount}
+        unclaimedChestsCount={unclaimedChestsCount}
+        availableSpinsCount={availableSpinsCount}
+        milestoneMiniGameTitle={milestoneMiniGame?.title ?? null}
+        onNextLevel={handleAdvanceFromResult}
+        onInstantRematch={handleInstantRematch}
         onSwitchMode={() =>
           launchLevelWithMode(level, mode === 'ai' ? 'online' : 'ai')
         }
+        onOpenMissions={handleOpenMissions}
+        onOpenChests={handleOpenChests}
+        onOpenSpin={handleOpenSpin}
         onMainMenu={handleOpenMenu}
+      />
+
+      <DailyMissionsModal
+        visible={missionsOpen}
+        missionsState={dailyMissions}
+        onClaimMission={handleClaimMission}
+        onClose={handleCloseMissions}
+      />
+
+      <MysteryChestModal
+        visible={chestsOpen}
+        chests={mysteryChests}
+        lastOpenedChest={lastOpenedChest}
+        onOpenChest={handleOpenMysteryChest}
+        onClose={handleCloseChests}
+      />
+
+      <LuckySpinModal
+        visible={spinOpen}
+        spinState={luckySpinState}
+        onCompleteSpin={handleCompleteSpin}
+        onClose={handleCloseSpin}
+      />
+
+      <LoginRewardsModal
+        visible={loginRewardsOpen}
+        loginState={loginRewardsState}
+        onClaimToday={handleClaimLoginReward}
+        onClose={handleCloseLoginRewards}
+      />
+
+      <MiniGamesCollectionModal
+        visible={miniGamesOpen}
+        progress={miniGamesProgress}
+        onPlayMiniGame={handlePlayPracticeMiniGame}
+        onClose={handleCloseMiniGames}
+      />
+
+      <MysteryMiniGameModal
+        visible={Boolean(activeMiniGame)}
+        game={activeMiniGame?.game ?? null}
+        milestoneLevel={activeMiniGame?.milestoneLevel ?? null}
+        nextLevelAfter={activeMiniGame?.nextLevelAfter ?? null}
+        isPracticeMode={activeMiniGame?.isPractice ?? false}
+        onComplete={handleCompleteMiniGame}
+        onSkipOrExit={handleExitActiveMiniGame}
       />
     </div>
   );

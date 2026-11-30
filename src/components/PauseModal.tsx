@@ -5,6 +5,7 @@ import {
   Home,
   Pause,
   Play,
+  Target,
 } from 'lucide-react';
 import { getRankTierForLevel, getThemeForLevel } from '../constants/themes';
 import { LevelTierGrid } from './LevelTierGrid';
@@ -12,16 +13,20 @@ import { LevelTierGrid } from './LevelTierGrid';
 interface PauseModalProps {
   visible: boolean;
   level: number;
+  claimableMissionsCount: number;
   onResume: () => void;
   onSelectLevel: (level: number) => void;
+  onOpenMissions: () => void;
   onMainMenu: () => void;
 }
 
 export const PauseModal: React.FC<PauseModalProps> = ({
   visible,
   level,
+  claimableMissionsCount,
   onResume,
   onSelectLevel,
+  onOpenMissions,
   onMainMenu,
 }) => {
   const [view, setView] = useState<'main' | 'levels'>('main');
@@ -90,6 +95,22 @@ export const PauseModal: React.FC<PauseModalProps> = ({
             >
               <Grid className="h-4 w-4 text-cyan-300" />
               <span>Select Level</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenMissions}
+              className="flex w-full items-center justify-between rounded-xl border border-slate-700 bg-slate-900 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800 transition-colors cursor-pointer"
+            >
+              <span className="flex items-center gap-2">
+                <Target className="h-4 w-4 text-amber-300" />
+                <span>Daily Missions</span>
+              </span>
+              {claimableMissionsCount > 0 && (
+                <span className="rounded-md bg-amber-400 px-2 py-0.5 font-mono-num text-[11px] font-bold text-slate-950">
+                  {claimableMissionsCount} Ready
+                </span>
+              )}
             </button>
 
             <button

@@ -156,6 +156,8 @@ export interface MatchResult {
   trapsBlocked: number;
   isBossLevel?: boolean;
   bossCoinBonus?: number;
+  streakBonusCoins?: number;
+  bestStreak?: number;
 }
 
 export type DramaticEventKind =
@@ -185,4 +187,110 @@ export type VoiceLanguage = 'en' | 'hi';
 
 export type BgmMood = 'adventure' | 'boss' | 'suspense';
 
+export type DailyMissionCategory =
+  | 'roll_dice'
+  | 'roll_sixes'
+  | 'climb_or_boost'
+  | 'treasure_or_star'
+  | 'complete_level'
+  | 'boss_or_challenge';
+
+export type DailyMissionRewardPowerUp = 'shield' | 'turbo' | 'lucky';
+
+export interface DailyMission {
+  id: string;
+  category: DailyMissionCategory;
+  title: string;
+  description: string;
+  target: number;
+  progress: number;
+  claimed: boolean;
+  rewardCoins: number;
+  rewardPowerUp?: DailyMissionRewardPowerUp;
+}
+
+export interface DailyMissionsState {
+  dayKey: string;
+  missions: DailyMission[];
+}
+
+export type MysteryChestPowerUp = 'turbo' | 'shield' | 'freeze' | 'lucky';
+
+export interface MysteryChestReward {
+  coins: number;
+  powerUp?: MysteryChestPowerUp;
+  powerUpCount?: number;
+  label: string;
+}
+
+export interface MysteryChestEntry {
+  id: string;
+  reason: string;
+  unlockedAt: string;
+  opened: boolean;
+  reward?: MysteryChestReward;
+}
+
+export interface LuckySpinSegment {
+  id: string;
+  label: string;
+  shortLabel: string;
+  coins: number;
+  powerUp?: MysteryChestPowerUp;
+  grantChest?: boolean;
+  colorHex: string;
+  accentHex: string;
+}
+
+export interface LuckySpinState {
+  dayKey: string;
+  dailyFreeUsed: boolean;
+  bonusSpins: number;
+  lastRewardLabel: string | null;
+}
+
+export interface LoginDayReward {
+  day: number; // 1..7
+  title: string;
+  coins: number;
+  powerUp?: MysteryChestPowerUp;
+  grantChest?: boolean;
+}
+
+export interface LoginRewardsState {
+  currentDayIndex: number; // 0..6
+  claimedDays: boolean[];
+  lastClaimDateKey: string | null;
+}
+
+export type MysteryMiniGameId =
+  | 'trap_dash'
+  | 'lucky_sixes'
+  | 'banana_dodge'
+  | 'boss_chase'
+  | 'ladder_sprint'
+  | 'warp_portal'
+  | 'coin_rush'
+  | 'danger_run';
+
+export interface MysteryMiniGameDef {
+  id: MysteryMiniGameId;
+  title: string;
+  tagline: string;
+  howToPlay: string;
+  durationSec: number;
+  targetScore: number;
+  accentColor: string;
+  accentHex: number;
+  rewardCoins: number;
+  rewardPowerUp: MysteryChestPowerUp;
+  unlockMilestoneLabel: string;
+}
+
+export interface MysteryMiniGamesProgress {
+  unlockedIds: MysteryMiniGameId[];
+  completedCounts: Partial<Record<MysteryMiniGameId, number>>;
+  bestScores: Partial<Record<MysteryMiniGameId, number>>;
+  totalWins: number;
+}
 

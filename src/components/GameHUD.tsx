@@ -15,6 +15,7 @@ import {
   Shield,
   Snowflake,
   Sparkles,
+  Target,
   Timer,
   Volume2,
   VolumeX,
@@ -52,6 +53,7 @@ interface GameHUDProps {
   muted: boolean;
   voiceLang: VoiceLanguage;
   isFinalStretch: boolean;
+  claimableMissionsCount: number;
   onRollDice: () => void;
   onToggleTurbo: () => void;
   onToggleShield: () => void;
@@ -61,6 +63,7 @@ interface GameHUDProps {
   onResetCamera: () => void;
   onToggleMute: () => void;
   onToggleVoiceLang: () => void;
+  onOpenMissions: () => void;
   onPause: () => void;
 }
 
@@ -88,6 +91,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
   muted,
   voiceLang,
   isFinalStretch,
+  claimableMissionsCount,
   onRollDice,
   onToggleTurbo,
   onToggleShield,
@@ -97,6 +101,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
   onResetCamera,
   onToggleMute,
   onToggleVoiceLang,
+  onOpenMissions,
   onPause,
 }) => {
   const [statusOpen, setStatusOpen] = useState(true);
@@ -308,8 +313,28 @@ export const GameHUD: React.FC<GameHUDProps> = ({
         )}
       </aside>
 
-      {/* Top-Right Pause Button */}
-      <div className="pointer-events-auto fixed right-2.5 top-2.5 sm:right-4 sm:top-3.5 z-30 flex items-center gap-2">
+      {/* Top-Right Missions & Pause Buttons */}
+      <div className="pointer-events-auto fixed right-2.5 top-2.5 sm:right-4 sm:top-3.5 z-30 flex items-center gap-1.5 sm:gap-2">
+        <button
+          type="button"
+          onClick={onOpenMissions}
+          className={`flex items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 py-2 text-xs font-bold shadow-xl transition-colors cursor-pointer ${
+            claimableMissionsCount > 0
+              ? 'border-amber-400/75 bg-[#191b2e]/95 text-amber-200 hover:bg-amber-500/20'
+              : 'border-slate-700/90 bg-[#0a1024]/94 text-slate-100 hover:border-amber-400/50 hover:bg-slate-900'
+          }`}
+          title="Open Daily Missions"
+          aria-label="Open Daily Missions"
+        >
+          <Target className="h-3.5 w-3.5 text-amber-300" />
+          <span className="hidden sm:inline">Missions</span>
+          {claimableMissionsCount > 0 && (
+            <span className="rounded bg-amber-400 px-1.5 py-0.5 font-mono-num text-[10px] font-bold leading-none text-slate-950">
+              {claimableMissionsCount}
+            </span>
+          )}
+        </button>
+
         <button
           type="button"
           onClick={onPause}
