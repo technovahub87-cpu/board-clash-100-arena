@@ -71,26 +71,32 @@ class SoundEngine {
     }
   }
 
-  public setMusicMood(mood: MusicMood) {
-    if (this.currentMood === mood && this.bgmTimer !== null) return;
-    this.currentMood = mood;
-    if (!this.muted && this.bgmTimer !== null) {
-      this.startBgm(mood);
+  private normalizeMood(input?: string): MusicMood {
+    const key = String(input || '').toLowerCase();
+    if (key.includes('sea') || key.includes('ocean') || key.includes('crystal') || key.includes('water')) {
+      return 'sea';
+    }
+    if (key.includes('boss') || key.includes('volcano') || key.includes('dark') || key.includes('shadow')) {
+      return 'boss';
+    }
+    return 'jungle';
+  }
+
+  public setMusicMood(mood: MusicMood | string) {
+    const normalized = this.normalizeMood(mood);
+    if (this.currentMood === normalized && this.bgmTimer !== null) return;
+    this.currentMood = normalized;
+    if (!this.muted) {
+      this.startBgm(normalized);
     }
   }
 
+  public setBgmMood(mood: MusicMood | string) {
+    this.setMusicMood(mood);
+  }
+
   public setBgmTheme(themeName?: string) {
-    const key = String(themeName || '').toLowerCase();
-    let mood: MusicMood = 'jungle';
-    if (key.includes('sea') || key.includes('ocean') || key.includes('crystal') || key.includes('water')) {
-      mood = 'sea';
-    } else if (key.includes('boss') || key.includes('volcano') || key.includes('dark') || key.includes('shadow')) {
-      mood = 'boss';
-    }
-    this.currentMood = mood;
-    if (!this.muted) {
-      this.startBgm(mood);
-    }
+    this.setMusicMood(themeName || 'jungle');
   }
 
   public playTone(
@@ -315,11 +321,9 @@ class SoundEngine {
 
   public startBgm(mood: MusicMood = this.currentMood) {
     this.currentMood = mood;
-    if (this.muted || this.bgmTimer !== null) {
-      if (this.bgmTimer !== null) {
-        window.clearInterval(this.bgmTimer);
-        this.bgmTimer = null;
-      }
+    if (this.bgmTimer !== null) {
+      window.clearInterval(this.bgmTimer);
+      this.bgmTimer = null;
     }
     if (this.muted) return;
 
