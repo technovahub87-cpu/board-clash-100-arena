@@ -27,10 +27,15 @@ class SoundEngine {
 
   public unlock() {
     this.ensureContext();
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.getVoices();
+      } catch {}
+    }
   }
 
   public setVoiceLanguage(lang: VoiceLanguage | string) {
-    this.voiceLanguage = lang === 'en' ? 'en' : 'hi';
+    this.voiceLanguage = String(lang).toLowerCase().startsWith('en') ? 'en' : 'hi';
   }
 
   public getVoiceLanguage(): VoiceLanguage {
@@ -38,19 +43,31 @@ class SoundEngine {
   }
 
   public speak(text: string, lang?: VoiceLanguage | string) {
-    if (this.muted || typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    if (!text || this.muted || typeof window === 'undefined' || !('speechSynthesis' in window)) {
       return;
     }
     try {
-      const targetLang =
-        (lang === 'en' || lang === 'hi' ? lang : this.voiceLanguage) === 'en'
-          ? 'en-IN'
-          : 'hi-IN';
-      window.speechSynthesis.cancel();
+      const resolved = lang
+        ? String(lang).toLowerCase().startsWith('en')
+          ? 'en'
+          : 'hi'
+        : this.voiceLanguage;
       const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = targetLang;
-      utter.rate = 1.02;
-      utter.pitch = 1.0;
+      utter.lang = resolved === 'en' ? 'en-IN' : 'hi-IN';
+      utter.rate = 1.0;
+      utter.pitch = 1.05;
+
+      const voices = window.speechSynthesis.getVoices();
+      if (voices && voices.length > 0) {
+        const matched = voices.find((v) =>
+          resolved === 'en'
+            ? v.lang.toLowerCase().startsWith('en')
+            : v.lang.toLowerCase().startsWith('hi')
+        );
+        if (matched) utter.voice = matched;
+      }
+
+      window.speechSynthesis.cancel();
       window.speechSynthesis.speak(utter);
     } catch {
       // Ignore speechSynthesis errors on unsupported browsers/devices
@@ -73,10 +90,20 @@ class SoundEngine {
 
   private normalizeMood(input?: string): MusicMood {
     const key = String(input || '').toLowerCase();
-    if (key.includes('sea') || key.includes('ocean') || key.includes('crystal') || key.includes('water')) {
+    if (
+      key.includes('sea') ||
+      key.includes('ocean') ||
+      key.includes('crystal') ||
+      key.includes('water')
+    ) {
       return 'sea';
     }
-    if (key.includes('boss') || key.includes('volcano') || key.includes('dark') || key.includes('shadow')) {
+    if (
+      key.includes('boss') ||
+      key.includes('volcano') ||
+      key.includes('dark') ||
+      key.includes('shadow')
+    ) {
       return 'boss';
     }
     return 'jungle';
@@ -216,6 +243,20 @@ class SoundEngine {
     this.playNoiseBurst(0.75, 420, 1.4, 0.2, delaySec + 0.03);
   }
 
+  public playBossIntro() {
+    this.setMusicMood('boss');
+    this.playTone(110, 0.35, 'sawtooth', 0.16, 73.42, 0);
+    this.playTone(146.83, 0.35, 'sawtooth', 0.14, 98, 0.16);
+    this.playNoiseBurst(0.5, 360, 1.2, 0.16, 0.08);
+  }
+
+  public playBonusSix() {
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((n, idx) => {
+      this.playTone(n, 0.15, 'triangle', 0.14, n * 1.06, idx * 0.07);
+    });
+  }
+
   public playClick() {
     this.playTone(540, 0.06, 'triangle', 0.11, 760);
   }
@@ -329,21 +370,33 @@ class SoundEngine {
 
     this.bgmStep = 0;
 
-    const scales: Record<MusicMood, { notes: number[]; tempoMs: number; wave: OscillatorType; vol: number }> = {
+    const scales: Record<
+      MusicMood,
+      { notes: number[]; tempoMs: number; wave: OscillatorType; vol: number }
+    > = {
       jungle: {
-        notes: [220, 261.63, 293.66, 329.63, 392.0, 329.63, 293.66, 220, 196.0, 220, 261.63, 329.63],
+        notes: [
+          220, 261.63, 293.66, 329.63, 392.0, 329.63, 293.66, 220, 196.0, 220, 261.63,
+          329.63,
+        ],
         tempoMs: 440,
         wave: 'triangle',
         vol: 0.042,
       },
       sea: {
-        notes: [261.63, 329.63, 392.0, 493.88, 523.25, 493.88, 392.0, 329.63, 293.66, 349.23, 440.0, 392.0],
+        notes: [
+          261.63, 329.63, 392.0, 493.88, 523.25, 493.88, 392.0, 329.63, 293.66, 349.23,
+          440.0, 392.0,
+        ],
         tempoMs: 490,
         wave: 'sine',
         vol: 0.044,
       },
       boss: {
-        notes: [146.83, 174.61, 196.0, 207.65, 196.0, 174.61, 146.83, 130.81, 146.83, 220.0, 207.65, 174.61],
+        notes: [
+          146.83, 174.61, 196.0, 207.65, 196.0, 174.61, 146.83, 130.81, 146.83, 220.0,
+          207.65, 174.61,
+        ],
         tempoMs: 360,
         wave: 'sawtooth',
         vol: 0.032,
