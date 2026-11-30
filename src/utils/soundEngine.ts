@@ -12,6 +12,9 @@ class SoundEngine {
   private currentSceneryStyle = 'savanna';
   private voiceLanguage: VoiceLanguage = 'hi';
   private voiceEnabled = true;
+  private voiceQueue: Array<{ text: string; lang: 'hi' | 'en' }> = [];
+  private isSpeaking = false;
+  private voiceSafetyTimer: number | null = null;
   public muted = false;
 
   private ensureContext(): AudioContext | null {
@@ -29,7 +32,7 @@ class SoundEngine {
     }
     if (this.ctx && !this.bgmGain) {
       this.bgmGain = this.ctx.createGain();
-      this.bgmGain.gain.value = 0.85;
+      this.bgmGain.gain.value = 0.64;
       this.bgmGain.connect(this.ctx.destination);
     }
     return this.ctx;
@@ -50,6 +53,9 @@ class SoundEngine {
 
   public setVoiceEnabled(enabled: boolean) {
     this.voiceEnabled = Boolean(enabled);
+    if (!this.voiceEnabled) {
+      this.clearVoiceQueue();
+    }
   }
 
   public setVoiceLanguage(lang: VoiceLanguage | string) {
@@ -64,9 +70,69 @@ class SoundEngine {
     return this.voiceLanguage;
   }
 
-  public speak(text: string, lang?: VoiceLanguage | string) {
+  private clearVoiceQueue() {
+    this.voiceQueue = [];
+    this.isSpeaking = false;
+    if (this.voiceSafetyTimer !== null) {
+      window.clearTimeout(this.voiceSafetyTimer);
+      this.voiceSafetyTimer = null;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {}
+    }
+  }
+
+  private pickNaturalVoice(
+    voices: SpeechSynthesisVoice[],
+    resolved: 'hi' | 'en'
+  ): SpeechSynthesisVoice | undefined {
+    const langMatches = voices.filter((v) =>
+      resolved === 'en'
+        ? v.lang.toLowerCase().startsWith('en')
+        : v.lang.toLowerCase().startsWith('hi')
+    );
+    const pool = langMatches.length > 0 ? langMatches : voices;
+    let best: SpeechSynthesisVoice | undefined;
+    let bestScore = -999;
+
+    for (const v of pool) {
+      const name = v.name.toLowerCase();
+      const lang = v.lang.toLowerCase();
+      let score = 0;
+
+      if (resolved === 'hi') {
+        if (lang === 'hi-in') score += 90;
+        else if (lang.startsWith('hi')) score += 60;
+        if (/swara|lekha|kalpana|heera|neerja|aditi|kavya|google.*हिन्दी|hindi|natural|female/i.test(name)) {
+          score += 55;
+        }
+      } else {
+        if (lang === 'en-in') score += 60;
+        else if (lang === 'en-us' || lang === 'en-gb') score += 50;
+        if (
+          /raveena|neerja|aria|jenny|sonia|samantha|karen|tessa|hazel|zira|ava|allison|google us english|google uk english female|natural|female/i.test(
+            name
+          )
+        ) {
+          score += 55;
+        }
+      }
+
+      if (v.localService) score += 10;
+
+      if (score > bestScore) {
+        bestScore = score;
+        best = v;
+      }
+    }
+    return best;
+  }
+
+  private drainVoiceQueue() {
     if (
-      !text ||
+      this.isSpeaking ||
       !this.voiceEnabled ||
       this.muted ||
       typeof window === 'undefined' ||
@@ -74,32 +140,75 @@ class SoundEngine {
     ) {
       return;
     }
+
+    const next = this.voiceQueue.shift();
+    if (!next) return;
+
+    this.isSpeaking = true;
     try {
-      const resolved = lang
-        ? String(lang).toLowerCase().startsWith('en')
-          ? 'en'
-          : 'hi'
-        : this.voiceLanguage;
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = resolved === 'en' ? 'en-IN' : 'hi-IN';
-      utter.rate = 0.98;
-      utter.pitch = 1.08;
+      const utter = new SpeechSynthesisUtterance(next.text);
+      utter.lang = next.lang === 'en' ? 'en-IN' : 'hi-IN';
+      // Gentle, natural, friendly voice timbre without distortion
+      utter.rate = next.lang === 'en' ? 0.98 : 0.97;
+      utter.pitch = next.lang === 'en' ? 1.1 : 1.08;
+      utter.volume = 0.96;
 
       const voices = window.speechSynthesis.getVoices();
       if (voices && voices.length > 0) {
-        const matched = voices.find((v) =>
-          resolved === 'en'
-            ? v.lang.toLowerCase().startsWith('en')
-            : v.lang.toLowerCase().startsWith('hi')
-        );
+        const matched = this.pickNaturalVoice(voices, next.lang);
         if (matched) utter.voice = matched;
       }
 
-      window.speechSynthesis.cancel();
+      const advance = () => {
+        if (this.voiceSafetyTimer !== null) {
+          window.clearTimeout(this.voiceSafetyTimer);
+          this.voiceSafetyTimer = null;
+        }
+        this.isSpeaking = false;
+        this.drainVoiceQueue();
+      };
+
+      utter.onend = advance;
+      utter.onerror = advance;
+      this.voiceSafetyTimer = window.setTimeout(advance, 5200);
+
       window.speechSynthesis.speak(utter);
     } catch {
-      // Ignore speechSynthesis errors on unsupported browsers/devices
+      this.isSpeaking = false;
+      this.drainVoiceQueue();
     }
+  }
+
+  public speak(text: string, lang?: VoiceLanguage | string) {
+    const clean = String(text || '').trim();
+    if (
+      !clean ||
+      !this.voiceEnabled ||
+      this.muted ||
+      typeof window === 'undefined' ||
+      !('speechSynthesis' in window)
+    ) {
+      return;
+    }
+
+    const resolved: 'hi' | 'en' = lang
+      ? String(lang).toLowerCase().startsWith('en')
+        ? 'en'
+        : 'hi'
+      : this.voiceLanguage;
+
+    // Avoid duplicating exact same back-to-back callout
+    const tail = this.voiceQueue[this.voiceQueue.length - 1];
+    if (tail && tail.text === clean && tail.lang === resolved) {
+      return;
+    }
+
+    // Keep queue compact so audio stays timely and never drops mid-word
+    if (this.voiceQueue.length >= 2) {
+      this.voiceQueue.shift();
+    }
+    this.voiceQueue.push({ text: clean, lang: resolved });
+    this.drainVoiceQueue();
   }
 
   public speakCallout(enText: string, hiTextOrLang?: string) {
@@ -108,20 +217,20 @@ class SoundEngine {
       this.speak(enText, hiTextOrLang);
       return;
     }
-    const textToSpeak =
-      this.voiceLanguage === 'hi' && hiTextOrLang ? hiTextOrLang : enText;
-    this.speak(textToSpeak, this.voiceLanguage);
+    if (this.voiceLanguage === 'hi') {
+      if (hiTextOrLang && hiTextOrLang.trim()) {
+        this.speak(hiTextOrLang, 'hi');
+      }
+      return;
+    }
+    this.speak(enText, 'en');
   }
 
   public setMuted(mute: boolean) {
     this.muted = mute;
     if (mute) {
       this.stopBgm();
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        try {
-          window.speechSynthesis.cancel();
-        } catch {}
-      }
+      this.clearVoiceQueue();
     } else {
       this.startBgm(this.currentMood);
     }
@@ -554,6 +663,36 @@ class SoundEngine {
     });
   }
 
+  public playCartoonSlip() {
+    // Classic comedy slide-whistle down + rubbery spring boing!
+    this.playTone(980, 0.28, 'sine', 0.13, 220, 0);
+    this.playTone(170, 0.22, 'triangle', 0.14, 410, 0.26);
+    this.playTone(410, 0.18, 'sine', 0.11, 250, 0.42);
+  }
+
+  public playKangarooBoing() {
+    // Double joyful cartoon spring jump!
+    this.playTone(185, 0.24, 'triangle', 0.14, 620, 0);
+    this.playTone(260, 0.26, 'sine', 0.13, 840, 0.18);
+    this.playTone(784, 0.16, 'sine', 0.1, 1046.5, 0.36);
+  }
+
+  public playCuteGiggleChime() {
+    // Cheerful bouncy kid-like toy xylophone sparkle
+    const notes = [587.33, 739.99, 880, 1174.66, 987.77, 1318.51];
+    notes.forEach((f, i) => {
+      this.playTone(f, 0.13, 'sine', 0.11, f * 1.04, i * 0.065);
+    });
+  }
+
+  public playConfettiPop() {
+    this.playNoiseBurst(0.14, 2200, 1.4, 0.14, 0);
+    const sparkle = [659.25, 783.99, 1046.5, 1318.51];
+    sparkle.forEach((f, idx) => {
+      this.playTone(f, 0.18, 'sine', 0.11, undefined, 0.05 + idx * 0.06);
+    });
+  }
+
   private playBgmDrum(kind: 'taiko' | 'bongo' | 'wood' | 'shaker', pitchMul = 1, vol = 0.06) {
     const ctx = this.ensureContext();
     if (!ctx || !this.bgmGain) return;
@@ -607,17 +746,17 @@ class SoundEngine {
       osc.start(now);
       osc.stop(now + 0.13);
     } else {
-      // Bamboo woodblock / clave
+      // Warm hollow bamboo marimba tap (never harsh high beep)
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(640 * pitchMul, now);
-      osc.frequency.exponentialRampToValueAtTime(520 * pitchMul, now + 0.045);
+      osc.frequency.setValueAtTime(380 * pitchMul, now);
+      osc.frequency.exponentialRampToValueAtTime(300 * pitchMul, now + 0.055);
       g.gain.setValueAtTime(0.001, now);
-      g.gain.linearRampToValueAtTime(vol * 0.52, now + 0.005);
-      g.gain.exponentialRampToValueAtTime(0.0005, now + 0.06);
+      g.gain.linearRampToValueAtTime(vol * 0.34, now + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0005, now + 0.075);
       osc.connect(g);
       g.connect(this.bgmGain);
       osc.start(now);
-      osc.stop(now + 0.075);
+      osc.stop(now + 0.09);
     }
   }
 
@@ -637,37 +776,38 @@ class SoundEngine {
     filt.type = 'lowpass';
 
     if (timbre === 'flute') {
-      osc.type = 'triangle';
-      filt.frequency.setValueAtTime(1900, now);
+      osc.type = 'sine';
+      filt.frequency.setValueAtTime(1400, now);
       g.gain.setValueAtTime(0.0005, now);
-      g.gain.linearRampToValueAtTime(vol, now + 0.04);
-      g.gain.exponentialRampToValueAtTime(0.0005, now + duration);
+      g.gain.linearRampToValueAtTime(vol * 0.92, now + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0005, now + duration * 1.08);
     } else if (timbre === 'marimba') {
       osc.type = 'sine';
-      filt.frequency.setValueAtTime(2400, now);
+      filt.frequency.setValueAtTime(1600, now);
       g.gain.setValueAtTime(0.0005, now);
-      g.gain.linearRampToValueAtTime(vol * 1.05, now + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0005, now + Math.min(duration, 0.24));
+      g.gain.linearRampToValueAtTime(vol * 0.9, now + 0.018);
+      g.gain.exponentialRampToValueAtTime(0.0005, now + Math.min(duration, 0.28));
     } else if (timbre === 'brass') {
-      osc.type = 'sawtooth';
-      filt.frequency.setValueAtTime(920, now);
-      filt.frequency.exponentialRampToValueAtTime(1450, now + 0.09);
+      // Warm mellow horn using filtered triangle instead of harsh sawtooth
+      osc.type = 'triangle';
+      filt.frequency.setValueAtTime(640, now);
+      filt.frequency.exponentialRampToValueAtTime(980, now + 0.12);
       g.gain.setValueAtTime(0.0005, now);
-      g.gain.linearRampToValueAtTime(vol * 0.65, now + 0.035);
-      g.gain.exponentialRampToValueAtTime(0.0005, now + duration);
+      g.gain.linearRampToValueAtTime(vol * 0.72, now + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0005, now + duration * 1.05);
     } else if (timbre === 'celeste') {
       osc.type = 'sine';
-      filt.frequency.setValueAtTime(3200, now);
+      filt.frequency.setValueAtTime(1850, now);
       g.gain.setValueAtTime(0.0005, now);
-      g.gain.linearRampToValueAtTime(vol * 0.9, now + 0.008);
-      g.gain.exponentialRampToValueAtTime(0.0005, now + duration * 1.15);
+      g.gain.linearRampToValueAtTime(vol * 0.78, now + 0.016);
+      g.gain.exponentialRampToValueAtTime(0.0005, now + duration * 1.2);
     } else {
-      // Warm bass
-      osc.type = 'triangle';
-      filt.frequency.setValueAtTime(360, now);
+      // Warm ambient bass pad
+      osc.type = 'sine';
+      filt.frequency.setValueAtTime(310, now);
       g.gain.setValueAtTime(0.0005, now);
-      g.gain.linearRampToValueAtTime(vol * 1.15, now + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0005, now + duration * 1.1);
+      g.gain.linearRampToValueAtTime(vol * 1.1, now + 0.035);
+      g.gain.exponentialRampToValueAtTime(0.0005, now + duration * 1.25);
     }
 
     osc.frequency.setValueAtTime(freq, now);
@@ -675,7 +815,7 @@ class SoundEngine {
     filt.connect(g);
     g.connect(this.bgmGain);
     osc.start(now);
-    osc.stop(now + duration + 0.06);
+    osc.stop(now + duration + 0.08);
   }
 
   public startBgm(mood: MusicMood = this.currentMood) {
@@ -870,20 +1010,20 @@ class SoundEngine {
       }
 
       if (cfg.taikoSteps.includes(step)) {
-        this.playBgmDrum('taiko', keyMul, cfg.vol * 1.05);
+        this.playBgmDrum('taiko', keyMul, cfg.vol * 0.92);
       }
       if (cfg.bongoSteps.includes((step + drumShift) % 16)) {
-        this.playBgmDrum('bongo', keyMul * (step % 2 === 0 ? 1 : 1.15), cfg.vol * 0.85);
+        this.playBgmDrum('bongo', keyMul * (step % 2 === 0 ? 1 : 1.12), cfg.vol * 0.68);
       }
-      if (cfg.woodSteps.includes(step)) {
-        this.playBgmDrum('wood', keyMul, cfg.vol * 0.7);
+      if (cfg.woodSteps.includes(step) && step % 2 === 1) {
+        this.playBgmDrum('wood', keyMul, cfg.vol * 0.55);
       }
-      if (step % 2 === 1) {
-        this.playBgmDrum('shaker', 1, cfg.vol * 0.5);
+      if (step % 4 === 2) {
+        this.playBgmDrum('shaker', 1, cfg.vol * 0.34);
       }
 
       this.bgmStep++;
-    }, cfg.tempoMs + tempoAdjust);
+    }, cfg.tempoMs + 24 + tempoAdjust);
   }
 
   public stopBgm() {

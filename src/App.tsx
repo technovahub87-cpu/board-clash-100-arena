@@ -371,13 +371,16 @@ export default function App() {
       if (targetSpecial?.isBoss) {
         soundEngine.playBossIntro();
         soundEngine.speakCallout(
-          'Boss Showdown! Ready for battle!',
-          'बॉस मुकाबला! तैयार हो जाओ!'
+          'Boss Showdown! Let us win this together!',
+          'महाबली मुकाबला! चलो मिलकर जीतते हैं!'
         );
         void engineRef.current?.playBossIntroZoom();
       } else if (targetSpecial) {
         soundEngine.playJumanjiDrum();
-        soundEngine.speakCallout(targetSpecial.title);
+        soundEngine.speakCallout(
+          `Yay! ${targetSpecial.title}!`,
+          'अरे वाह! विशेष रोमांचक राउंड शुरू!'
+        );
       }
 
       const shouldShowGroupBanner =
@@ -488,6 +491,7 @@ export default function App() {
       soundEngine.setBgmMood('adventure');
       setShowCoinRain(false);
       setDramaticEvent(null);
+      setStatusBanner(isWin ? 'Victory! Tile 100 Champion!' : 'Match Complete!');
 
       if (isWin) {
         soundEngine.playVictory();
@@ -586,7 +590,7 @@ export default function App() {
           setTurnsRemaining(turnsRemainingRef.current);
         }
 
-        await delay(650);
+        await delay(750);
         if (!(await waitWhilePaused(currentMatchId))) return;
 
         if (owner === 'player' && turnsRemainingRef.current <= 0) {
@@ -633,7 +637,7 @@ export default function App() {
           setRivalTile(curr);
         }
         soundEngine.playHop(step);
-        await engine.animateTokenStep(owner, curr, ringColor, 175);
+        await engine.animateTokenStep(owner, curr, ringColor, 195);
         if (!(await waitWhilePaused(currentMatchId))) return;
       }
 
@@ -652,13 +656,14 @@ export default function App() {
           const isBossVictory = levelRef.current % 20 === 0;
           soundEngine.setBgmMood('adventure');
           soundEngine.playVictoryCheer();
+          soundEngine.playConfettiPop();
           soundEngine.speakCallout(
             isBossVictory
-              ? 'Boss Victory! Coin rain celebration!'
-              : 'Victory! Coin rain celebration!',
+              ? 'Yay! We beat the Boss! Coin rain party!'
+              : 'Yay! We are the number one champion! Coin rain!',
             isBossVictory
-              ? 'बॉस जीत गए! सिक्कों की बारिश!'
-              : 'जीत गए! सिक्कों की बारिश!'
+              ? 'हुर्रे! हमने महाबली को हरा दिया! सिक्कों की बारिश!'
+              : 'हुर्रे! हम जीत गए! सिक्कों की बारिश!'
           );
           setShowCoinRain(true);
           setStatusBanner(
@@ -693,8 +698,8 @@ export default function App() {
           const dest = landed.linkTo;
           soundEngine.playLadderClimb();
           soundEngine.speakCallout(
-            'Climbing the ladder!',
-            'सीढ़ी चढ़ रहे हैं!'
+            'Yay! Climbing up the tall ladder!',
+            'हुर्रे! सीढ़ी से ऊपर जा रहे हैं!'
           );
           setStatusBanner(`${actorName} climbs a 3D Ladder! ${curr} → ${dest}!`);
           setDramaticEvent({
@@ -733,13 +738,13 @@ export default function App() {
               }
             }, 420);
             soundEngine.speakCallout(
-              'Rival hit a snake!',
-              'राइवल को साँप ने काटा! नीचे फिसल गया!'
+              'Yay! Snake got the rival! Bye bye rival!',
+              'अरे वाह! विरोधी को साँप ने पकड़ लिया! नीचे फिसल गया!'
             );
           } else {
             soundEngine.speakCallout(
-              'Snake bite! Watch out!',
-              'साँप ने काटा! नीचे फिसल गए!'
+              'Oh no! Silly snake bite! Sliding down!',
+              'अरे रे! साँप ने पकड़ लिया! नीचे फिसल गए!'
             );
           }
           if (owner === 'player') tileStreakRef.current = 0;
@@ -778,8 +783,8 @@ export default function App() {
             soundEngine.playPortalJump();
             if (warpHops === 1) {
               soundEngine.speakCallout(
-                'Warp portal jump!',
-                'पोर्टल से ज़बरदस्त छलांग!'
+                'Zoom! Magic portal jump!',
+                'जादुई द्वार से छलांग! अरे वाह!'
               );
             }
             setStatusBanner(
@@ -828,8 +833,8 @@ export default function App() {
           if (shielded) {
             soundEngine.playShieldBlock();
             soundEngine.speakCallout(
-              'Shield blocked the trap!',
-              'शील्ड ने बचा लिया!'
+              'Yay! Super shield saved us!',
+              'हुर्रे! हमारे सुरक्षा कवच ने बचा लिया!'
             );
             const nextPU = {
               ...powerUpsRef.current,
@@ -868,13 +873,13 @@ export default function App() {
                 }
               }, 450);
               soundEngine.speakCallout(
-                'Rival sent back to start! What a trap!',
-                'राइवल सीधा शुरुआत पर वापस! बहुत बढ़िया!'
+                'Rival flew all the way back to start! Yay!',
+                'अरे वाह! विरोधी सीधा एक नंबर पर चला गया!'
               );
             } else {
               soundEngine.speakCallout(
-                'Go to start! Back to tile one!',
-                'गो टू स्टार्ट जाल! शुरुआत पर वापस!'
+                'Uh oh! Back to tile one! No worries, we can climb again!',
+                'अरे बाप रे! एक नंबर पर वापस आ गए! कोई बात नहीं, फिर से चलेंगे!'
               );
             }
             if (owner === 'player') {
@@ -916,8 +921,8 @@ export default function App() {
           if (shielded) {
             soundEngine.playShieldBlock();
             soundEngine.speakCallout(
-              'Shield blocked the Lion!',
-              'शील्ड ने शेर से बचा लिया!'
+              'Yay! Shield stopped the big lion!',
+              'हुर्रे! सुरक्षा कवच ने बड़े शेर को रोक दिया!'
             );
             const nextPU = {
               ...powerUpsRef.current,
@@ -961,13 +966,13 @@ export default function App() {
                 }
               }, 500);
               soundEngine.speakCallout(
-                'Rival caught by the Lion!',
-                'राइवल पर शेर ने हमला किया!'
+                'Lion uncle scared the rival!',
+                'अरे वाह! शेर दादा ने विरोधी को डरा दिया!'
               );
             } else {
               soundEngine.speakCallout(
-                'Lion bite! Back four tiles!',
-                'शेर ने काटा! चार कदम पीछे!'
+                'Watch out! Lion uncle is coming! Hop back four steps!',
+                'बचाओ! शेर दादा आ गए! चार कदम पीछे!'
               );
             }
             if (owner === 'player') {
@@ -1013,8 +1018,8 @@ export default function App() {
           if (shielded) {
             soundEngine.playShieldBlock();
             soundEngine.speakCallout(
-              'Shield blocked the Mud!',
-              'शील्ड ने कीचड़ से बचा लिया!'
+              'Clean shoes! Shield blocked the mud!',
+              'जूते साफ़ रहे! सुरक्षा कवच ने कीचड़ से बचा लिया!'
             );
             const nextPU = {
               ...powerUpsRef.current,
@@ -1053,13 +1058,13 @@ export default function App() {
                 }
               }, 420);
               soundEngine.speakCallout(
-                'Rival stuck in mud!',
-                'राइवल कीचड़ में फँस गया!'
+                'Silly rival fell in sticky mud!',
+                'अरे वाह! विरोधी कीचड़ में फँस गया!'
               );
             } else {
               soundEngine.speakCallout(
-                'Mud trap! Sinking down!',
-                'कीचड़ का जाल! नीचे धँस गए!'
+                'Splash! Into the squishy mud!',
+                'अरे रे! हम तो कीचड़ में फँस गए!'
               );
             }
             const mudEmergeTile = Math.max(1, curr - 1);
@@ -1112,14 +1117,19 @@ export default function App() {
             setDramaticEvent(null);
           }
         } else if (landed.type === 'boost') {
-          soundEngine.playBoost();
+          soundEngine.playKangarooBoing();
           const boostDelta = isStampedeEvent ? 3 : 2;
           const boostTarget = Math.min(TOTAL_TILES, curr + boostDelta);
+          const startFrom = curr;
           if (owner === 'player') {
+            soundEngine.speakCallout(
+              'Kangaroo flip jump! Super boost!',
+              'कंगारू जैसी ऊँची छलांग! बहुत बढ़िया!'
+            );
             let bonusPts = 25;
             let bannerMsg = isStampedeEvent
-              ? `Stampede Boost! +3 → Tile ${boostTarget}!`
-              : `${actorName} hit Green Boost! +2 → Tile ${boostTarget}!`;
+              ? `Stampede Flip Boost! +3 → Tile ${boostTarget}!`
+              : `${actorName} did a Kangaroo Flip Boost! +2 → Tile ${boostTarget}!`;
             if (isRivalStreaks) {
               tileStreakRef.current += 1;
               const streak = tileStreakRef.current;
@@ -1127,7 +1137,7 @@ export default function App() {
               const streakCoins = 10 * streak;
               bonusPts += streakPts;
               awardBonusCoins(streakCoins);
-              bannerMsg = `Streak ×${streak}! Green Boost +${boostDelta} → Tile ${boostTarget} (+${bonusPts} pts, +${streakCoins} Coins)!`;
+              bannerMsg = `Streak ×${streak}! Flip Boost +${boostDelta} → Tile ${boostTarget} (+${bonusPts} pts, +${streakCoins} Coins)!`;
             }
             matchPointsRef.current += bonusPts;
             scoreRef.current += bonusPts;
@@ -1135,31 +1145,25 @@ export default function App() {
             setStatusBanner(bannerMsg);
           } else {
             setStatusBanner(
-              `${actorName} hit ${isStampedeEvent ? 'Stampede' : 'Green'} Boost! +${boostDelta} → Tile ${boostTarget}!`
+              `${actorName} bounced on ${isStampedeEvent ? 'Stampede' : 'Green'} Boost! +${boostDelta} → Tile ${boostTarget}!`
             );
           }
-          await delay(200);
-          if (!(await waitWhilePaused(currentMatchId))) return;
-          while (curr < boostTarget) {
-            if (!(await waitWhilePaused(currentMatchId))) return;
-            curr++;
-            if (owner === 'player') {
-              playerTileRef.current = curr;
-              setPlayerTile(curr);
-            } else {
-              rivalTileRef.current = curr;
-              setRivalTile(curr);
-            }
-            soundEngine.playHop(6);
-            await engine.animateTokenStep(owner, curr, 0x34d399, 175);
-            if (!(await waitWhilePaused(currentMatchId))) return;
+          curr = boostTarget;
+          if (owner === 'player') {
+            playerTileRef.current = curr;
+            setPlayerTile(curr);
+          } else {
+            rivalTileRef.current = curr;
+            setRivalTile(curr);
           }
+          await engine.playFunnyBounceEffect(owner, startFrom, boostTarget);
+          if (!(await waitWhilePaused(currentMatchId))) return;
         } else if (landed.type === 'trap') {
           if (owner === 'player' && powerUpsRef.current.shieldArmed) {
             soundEngine.playShieldBlock();
             soundEngine.speakCallout(
-              'Shield blocked the trap!',
-              'शील्ड ने बचा लिया!'
+              'Yay! Shield saved us again!',
+              'हुर्रे! सुरक्षा कवच ने फिर बचा लिया!'
             );
             const nextPU = {
               ...powerUpsRef.current,
@@ -1185,10 +1189,10 @@ export default function App() {
           } else {
             const trapTarget = Math.max(1, curr - 2);
             if (owner === 'rival') {
-              soundEngine.playRivalTrapped();
+              soundEngine.playCartoonSlip();
               soundEngine.speakCallout(
-                'Rival trapped!',
-                'राइवल जाल में फँस गया!'
+                'Silly rival fell in a trap!',
+                'अरे वाह! विरोधी जाल में फँस गया!'
               );
               setDramaticEvent({
                 kind: 'curiosity',
@@ -1232,6 +1236,7 @@ export default function App() {
         } else if (landed.type === 'star') {
           soundEngine.playStar();
           if (owner === 'player') {
+            soundEngine.playCuteGiggleChime();
             starsRef.current += 1;
             let earnedPts = 50;
             let starMsg = `Gold Star on Tile ${curr}! +50 Bonus Points!`;
@@ -1251,10 +1256,11 @@ export default function App() {
             scoreRef.current += earnedPts;
             setScore(scoreRef.current);
             setStatusBanner(starMsg);
+            await engine.playHappyDanceEffect('player', curr);
           } else {
             setStatusBanner(`${actorName} grabbed a Gold Star on Tile ${curr}!`);
+            await delay(340);
           }
-          await delay(340);
           if (!(await waitWhilePaused(currentMatchId))) return;
         } else if (landed.type === 'chest') {
           if (owner === 'player') {
@@ -1323,11 +1329,11 @@ export default function App() {
 
             soundEngine.speakCallout(
               isMimic && !mimicShielded
-                ? 'Chest Mimic Trap! Surprise!'
-                : 'Mystery Chest! Big surprise!',
+                ? 'Oh no! Cheeky treasure box!'
+                : 'Yay! Treasure box surprise! Happy dance!',
               isMimic && !mimicShielded
-                ? 'खज़ाने में जाल निकला! दो कदम पीछे!'
-                : 'खज़ाना मिला! बड़ा सरप्राइज़!'
+                ? 'अरे रे! खज़ाना पेटी ने चौंका दिया! दो कदम पीछे!'
+                : 'हुर्रे! जादुई खज़ाना मिल गया! मज़ा आ गया!'
             );
             setStatusBanner(chestDetail);
             setDramaticEvent({
@@ -1353,8 +1359,8 @@ export default function App() {
           } else {
             soundEngine.playCoinFanfare();
             soundEngine.speakCallout(
-              'Rival opened a Mystery Chest!',
-              'राइवल को खज़ाना मिला!'
+              'Uh oh! Rival found a treasure box!',
+              'अरे! विरोधी को भी खज़ाना मिल गया!'
             );
             const sprintTo = Math.min(98, curr + 2);
             const rivalChestMsg = `${actorName} popped a Mystery Chest! Sprinting to Tile ${sprintTo}!`;
@@ -1381,8 +1387,8 @@ export default function App() {
           const isForward = dest >= curr;
           soundEngine.playWindStampede();
           soundEngine.speakCallout(
-            isForward ? 'Wind boost!' : 'Stampede gust!',
-            isForward ? 'तेज़ हवा से छलांग!' : 'तूफ़ानी झोंका!'
+            isForward ? 'Whee! Flying with the wind!' : 'Whoa! Strong jungle wind!',
+            isForward ? 'हुर्रे! तेज़ हवा के साथ उड़ गए!' : 'अरे रे! तूफ़ानी हवा आ गई!'
           );
           if (owner === 'player') {
             awardBonusCoins(20);
@@ -1426,77 +1432,95 @@ export default function App() {
           if (!(await waitWhilePaused(currentMatchId))) return;
           setDramaticEvent(null);
         } else if (landed.type === 'normal' && curr < 96) {
-          // Occasional lightweight curiosity surprise on ordinary tiles
+          // Fun Jumanji-style comedy surprises on ordinary tiles
           curiosityCooldownRef.current = Math.max(0, curiosityCooldownRef.current - 1);
-          if (curiosityCooldownRef.current === 0 && Math.random() < 0.22) {
+          if (curiosityCooldownRef.current === 0 && Math.random() < 0.28) {
             curiosityCooldownRef.current = 3;
             const sparkRoll = Math.random();
             if (
               owner === 'player' &&
               rivalTileRef.current > 8 &&
               !rivalFrozenRef.current &&
-              sparkRoll < 0.34
+              sparkRoll < 0.36
             ) {
-              const slippedTo = rivalTileRef.current - 1;
+              const fromRivalTile = rivalTileRef.current;
+              const slippedTo = Math.max(1, fromRivalTile - 2);
               rivalTileRef.current = slippedTo;
               setRivalTile(slippedTo);
-              soundEngine.playRivalTrapped();
-              soundEngine.speakCallout('Rival slipped!', 'राइवल फिसल गया!');
-              engine.playSparkleMoment('rival', slippedTo, 0xf97316);
+              soundEngine.playCartoonSlip();
+              soundEngine.speakCallout(
+                'Oopsie! Banana peel slip! Bye bye rival!',
+                'अरे वाह! विरोधी केले के छिलके पर फिसल गया!'
+              );
               setStatusBanner(
-                `RIVAL SLIP! ${rivalNameRef.current} stumbled back 1 tile to ${slippedTo}!`
+                `BANANA PEEL SLIP! ${rivalNameRef.current} spun dizzy back to Tile ${slippedTo}!`
               );
               setDramaticEvent({
                 kind: 'curiosity',
-                title: 'RIVAL SLIP!',
-                reason: 'Arena Surprise',
-                detail: `WHOOPS! ${rivalNameRef.current} slipped back 1 tile to ${slippedTo}!`,
+                title: 'BANANA PEEL SLIP!',
+                reason: 'Cheeky Monkey Prank',
+                detail: `WHOOPSIE! ${rivalNameRef.current} stepped on a banana peel & spun back to Tile ${slippedTo}!`,
               });
-              await engine.animateTokenStep('rival', slippedTo, 0xf97316, 260);
-              await delay(1600);
+              await engine.playFunnySlipEffect('rival', fromRivalTile, slippedTo);
               if (!(await waitWhilePaused(currentMatchId))) return;
               setDramaticEvent(null);
-            } else if (sparkRoll < 0.68) {
-              soundEngine.playCuriositySpark();
-              engine.playSparkleMoment(owner, curr, 0x34d399);
-              if (owner === 'player') {
-                awardBonusCoins(15);
-                matchPointsRef.current += 25;
-                scoreRef.current += 25;
-                setScore(scoreRef.current);
-              }
-              const sparkDetail =
-                owner === 'player'
-                  ? `Mystery Spark on Tile ${curr}! +15 Coins & +25 pts!`
-                  : `${actorName} uncovered a Mystery Spark on Tile ${curr}!`;
-              setStatusBanner(sparkDetail);
+            } else if (
+              owner === 'player' &&
+              curr <= 88 &&
+              tilesRef.current[curr + 1]?.type === 'normal' &&
+              sparkRoll < 0.68
+            ) {
+              const jumpTo = curr + 2;
+              const jumpFrom = curr;
+              curr = jumpTo;
+              playerTileRef.current = jumpTo;
+              setPlayerTile(jumpTo);
+              soundEngine.playKangarooBoing();
+              soundEngine.speakCallout(
+                'Kangaroo spring jump! Forward two steps!',
+                'उछल के आगे! मज़ेदार कंगारू छलांग!'
+              );
+              awardBonusCoins(15);
+              matchPointsRef.current += 30;
+              scoreRef.current += 30;
+              setScore(scoreRef.current);
+              const springMsg = `Kangaroo Spring Jump! Flipped ${jumpFrom} → Tile ${jumpTo} (+15 Coins)!`;
+              setStatusBanner(springMsg);
               setDramaticEvent({
                 kind: 'curiosity',
-                title: 'MYSTERY SPARK!',
-                reason: 'Lucky Tile Discovery',
-                detail: sparkDetail,
+                title: 'KANGAROO SPRING JUMP!',
+                reason: 'Funny Front-Flip Surprise',
+                detail: springMsg,
               });
-              await delay(1650);
+              await engine.playFunnyBounceEffect('player', jumpFrom, jumpTo);
+              await delay(750);
               if (!(await waitWhilePaused(currentMatchId))) return;
               setDramaticEvent(null);
             } else {
-              soundEngine.playCoinFanfare();
-              engine.playSparkleMoment(owner, curr, 0xfacc15);
+              soundEngine.playCuteGiggleChime();
+              soundEngine.playConfettiPop();
               if (owner === 'player') {
-                awardBonusCoins(20);
+                awardBonusCoins(25);
+                matchPointsRef.current += 25;
+                scoreRef.current += 25;
+                setScore(scoreRef.current);
+                soundEngine.speakCallout(
+                  'Yay! Happy dance and free bonus coins!',
+                  'वाह! खुशी का नाच और मुफ़्त सोने के सिक्के!'
+                );
               }
-              const breezeDetail =
+              const giftDetail =
                 owner === 'player'
-                  ? `Lucky Coin Breeze on Tile ${curr}! +20 Virtual Coins!`
-                  : `${actorName} caught a Lucky Coin Breeze on Tile ${curr}!`;
-              setStatusBanner(breezeDetail);
+                  ? `Parrot Coin Party on Tile ${curr}! +25 Virtual Coins & Happy Dance!`
+                  : `${actorName} did a silly victory wiggle on Tile ${curr}!`;
+              setStatusBanner(giftDetail);
               setDramaticEvent({
                 kind: 'curiosity',
-                title: 'LUCKY COIN BREEZE!',
-                reason: 'Golden Windfall',
-                detail: breezeDetail,
+                title: 'HAPPY COIN PARTY!',
+                reason: 'Jungle Surprise Gift',
+                detail: giftDetail,
               });
-              await delay(1650);
+              await engine.playHappyDanceEffect(owner, curr);
               if (!(await waitWhilePaused(currentMatchId))) return;
               setDramaticEvent(null);
             }
@@ -1520,8 +1544,8 @@ export default function App() {
           finalStretchAnnouncedRef.current = true;
           soundEngine.playFinalStretch();
           soundEngine.speakCallout(
-            'Danger Zone 85 plus! Exact roll to 100!',
-            'खतरे का ज़ोन पचासी पार! हर चाल संभलकर!'
+            'Almost at one hundred! Be super careful now!',
+            'हम सौ के बहुत पास हैं! अब संभलकर खेलना!'
           );
           const stretchDetail = `${actorName} entered Tile ${curr}! Exact roll needed for Tile 100!`;
           setStatusBanner(`85+ DANGER ZONE! ${stretchDetail}`);
@@ -1542,13 +1566,14 @@ export default function App() {
           const isBossVictory = levelRef.current % 20 === 0;
           soundEngine.setBgmMood('adventure');
           soundEngine.playVictoryCheer();
+          soundEngine.playConfettiPop();
           soundEngine.speakCallout(
             isBossVictory
-              ? 'Boss Victory! Coin rain celebration!'
-              : 'Victory! Coin rain celebration!',
+              ? 'Yay! We beat the Boss! Coin rain party!'
+              : 'Yay! We are the number one champion! Coin rain!',
             isBossVictory
-              ? 'बॉस जीत गए! सिक्कों की बारिश!'
-              : 'जीत गए! सिक्कों की बारिश!'
+              ? 'हुर्रे! हमने महाबली को हरा दिया! सिक्कों की बारिश!'
+              : 'हुर्रे! हम जीत गए! सिक्कों की बारिश!'
           );
           setShowCoinRain(true);
           setStatusBanner(
@@ -1606,8 +1631,8 @@ export default function App() {
           const bossSurgeTo = Math.min(94, rivalTileRef.current + 2);
           soundEngine.playBossTwist();
           soundEngine.speakCallout(
-            `${rivalNameRef.current} unleashed a Boss Twist! Watch out!`,
-            `${rivalNameRef.current} का बॉस दांव! आगे नया खतरा!`
+            `Uh oh! ${rivalNameRef.current} played a naughty trick!`,
+            'अरे देखो! महाबली ने शरारती जाल बिछा दिया!'
           );
           const twistDetail = `${rivalNameRef.current} turned Tile ${twistTileNum} into a ${twistLabel} and surged +2 to Tile ${bossSurgeTo}!`;
           setStatusBanner(`BOSS TWIST! ${twistDetail}`);
@@ -1667,7 +1692,7 @@ export default function App() {
     isBusyRef.current = true;
     setIsBusy(true);
     setStatusBanner(`${rivalNameRef.current} is rolling...`);
-    await delay(460);
+    await delay(580);
     if (!(await waitWhilePaused(currentMatchId))) return;
 
     const sixes: number[] = [];
@@ -1731,8 +1756,8 @@ export default function App() {
         if (sixes.length === 2) {
           soundEngine.playTripleSixCrash();
           soundEngine.speakCallout(
-            'Triple Six Crash! Turn cancelled!',
-            'ट्रिपल सिक्स क्रैश! बारी गई!'
+            'Three sixes! Silly crash! Rival lost a turn!',
+            'तीन छक्के! विरोधी की बारी गोल हो गई!'
           );
           setCrashActor(rivalNameRef.current);
           setStatusBanner(
@@ -1761,7 +1786,7 @@ export default function App() {
         setStatusBanner(
           `${rivalNameRef.current} rolled a 6! Bonus roll (${sixes.length}/2)...`
         );
-        await delay(520);
+        await delay(640);
         if (!(await waitWhilePaused(currentMatchId))) return;
       } else {
         finalRoll = sixes.reduce((a, b) => a + b, 0) + rolled;
@@ -1833,8 +1858,8 @@ export default function App() {
 
         soundEngine.playTripleSixCrash();
         soundEngine.speakCallout(
-          'Triple Six Crash! Turn cancelled!',
-          'ट्रिपल सिक्स क्रैश! बारी गई!'
+          'Oopsie! Three sixes crash! Next time lucky!',
+          'अरे रे! तीन छक्के आ गए! बारी चली गई!'
         );
         setCrashActor('You');
         setStatusBanner('TRIPLE SIX CRASH! All 3 rolls cancelled!');
@@ -2029,9 +2054,9 @@ export default function App() {
     const next: VoiceLanguage = voiceLang === 'en' ? 'hi' : 'en';
     setVoiceLang(next);
     soundEngine.setVoiceLanguage(next);
-    soundEngine.speakCallout(
-      next === 'hi' ? 'Hindi voice active!' : 'English voice active!',
-      'हिंदी आवाज़ चालू!'
+    soundEngine.speak(
+      next === 'hi' ? 'हिंदी आवाज़ चालू है!' : 'English voice active!',
+      next
     );
   };
 
@@ -2058,7 +2083,11 @@ export default function App() {
     setPhase('menu');
   };
 
-  const isFinalStretch = playerTile >= 85 || rivalTile >= 85;
+  const isFinalStretch =
+    phase === 'playing' &&
+    !matchResult &&
+    ((playerTile >= 85 && playerTile < TOTAL_TILES) ||
+      (rivalTile >= 85 && rivalTile < TOTAL_TILES));
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#070b1a]">

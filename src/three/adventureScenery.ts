@@ -64,7 +64,7 @@ export function buildAdventureScenery(ctx: SceneryBuildContext): AdventureBiomeI
   const isBoss = levelNum % 20 === 0;
   const layoutAngleOffset = ((levelNum * 0.618) % 1) * Math.PI * 2;
 
-  // Shared multi-part builders
+  // Shared organic multi-part builders
   const addBanyanTree = (
     x: number,
     z: number,
@@ -73,58 +73,95 @@ export function buildAdventureScenery(ctx: SceneryBuildContext): AdventureBiomeI
     leafHighlightMat: THREE.Material,
     barkMat: THREE.Material,
     vineMat: THREE.Material,
+    rockMat?: THREE.Material,
     withOrchids = true
   ) => {
     const tree = new THREE.Group();
-    const trunkGeo = trackGeo(new THREE.CylinderGeometry(0.32, 0.58, 4.6, 8));
-    const rootGeo = trackGeo(new THREE.CylinderGeometry(0.14, 0.34, 1.8, 6));
-    const canopyGeo = trackGeo(new THREE.DodecahedronGeometry(1.9, 1));
-    const vineGeo = trackGeo(new THREE.CylinderGeometry(0.04, 0.03, 2.5, 5));
+    const trunkGeo = trackGeo(new THREE.CylinderGeometry(0.26, 0.62, 4.4, 8));
+    const branchGeo = trackGeo(new THREE.CylinderGeometry(0.11, 0.24, 2.35, 6));
+    const rootGeo = trackGeo(new THREE.CylinderGeometry(0.12, 0.34, 1.9, 6));
+    const canopyGeo = trackGeo(new THREE.IcosahedronGeometry(1.55, 1));
+    const vineGeo = trackGeo(new THREE.CylinderGeometry(0.035, 0.02, 2.6, 5));
 
     const trunk = new THREE.Mesh(trunkGeo, barkMat);
-    trunk.position.y = 2.3;
+    trunk.position.y = 2.2;
     trunk.castShadow = true;
     tree.add(trunk);
 
-    // Fluted banyan buttress roots
-    for (let r = 0; r < 3; r++) {
-      const a = (r / 3) * Math.PI * 2 + 0.3;
+    // Flared banyan buttress roots
+    for (let r = 0; r < 4; r++) {
+      const a = (r / 4) * Math.PI * 2 + 0.35;
       const root = new THREE.Mesh(rootGeo, barkMat);
-      root.position.set(Math.cos(a) * 0.42, 0.72, Math.sin(a) * 0.42);
-      root.rotation.z = -Math.cos(a) * 0.42;
-      root.rotation.x = Math.sin(a) * 0.42;
+      root.position.set(Math.cos(a) * 0.44, 0.72, Math.sin(a) * 0.44);
+      root.rotation.z = -Math.cos(a) * 0.48;
+      root.rotation.x = Math.sin(a) * 0.48;
       tree.add(root);
     }
 
-    // 3-tier lush Jungle Book canopy
-    const cMain = new THREE.Mesh(canopyGeo, leafPrimaryMat);
-    cMain.scale.set(1.45, 0.78, 1.45);
-    cMain.position.set(0, 4.9, 0);
-    cMain.castShadow = true;
+    // 3 angled upper branches supporting the foliage clusters
+    const branchSpecs = [
+      { ang: 0.4, tilt: 0.62, y: 3.7, lenScale: 1.0 },
+      { ang: 2.5, tilt: 0.56, y: 3.85, lenScale: 0.92 },
+      { ang: 4.6, tilt: 0.65, y: 3.55, lenScale: 0.95 },
+    ];
+    branchSpecs.forEach((b, idx) => {
+      const br = new THREE.Mesh(branchGeo, barkMat);
+      br.scale.set(1, b.lenScale, 1);
+      br.position.set(Math.cos(b.ang) * 0.75, b.y, Math.sin(b.ang) * 0.75);
+      br.rotation.z = -Math.cos(b.ang) * b.tilt;
+      br.rotation.x = Math.sin(b.ang) * b.tilt;
+      br.castShadow = true;
+      tree.add(br);
 
-    const cSideA = new THREE.Mesh(canopyGeo, leafHighlightMat);
-    cSideA.scale.set(1.0, 0.7, 1.0);
-    cSideA.position.set(1.35, 4.35, 0.55);
+      const puff = new THREE.Mesh(
+        canopyGeo,
+        idx % 2 === 0 ? leafHighlightMat : leafPrimaryMat
+      );
+      puff.scale.set(1.05, 0.74, 1.0);
+      puff.position.set(Math.cos(b.ang) * 1.45, b.y + 0.9, Math.sin(b.ang) * 1.45);
+      puff.castShadow = true;
+      tree.add(puff);
+    });
 
-    const cSideB = new THREE.Mesh(canopyGeo, leafPrimaryMat);
-    cSideB.scale.set(0.95, 0.68, 0.95);
-    cSideB.position.set(-1.15, 4.5, -0.7);
+    // Multi-layered lush top canopy clusters
+    const cCrown = new THREE.Mesh(canopyGeo, leafPrimaryMat);
+    cCrown.scale.set(1.38, 0.82, 1.32);
+    cCrown.position.set(0, 5.15, 0);
+    cCrown.castShadow = true;
 
-    tree.add(cMain, cSideA, cSideB);
+    const cTopAccent = new THREE.Mesh(canopyGeo, leafHighlightMat);
+    cTopAccent.scale.set(0.92, 0.66, 0.92);
+    cTopAccent.position.set(0.45, 5.65, -0.35);
 
-    // Hanging Jungle Book vines
-    for (let v = 0; v < 2; v++) {
+    tree.add(cCrown, cTopAccent);
+
+    // Hanging jungle vines
+    for (let v = 0; v < 3; v++) {
+      const va = v * 2.1 + 0.5;
       const vine = new THREE.Mesh(vineGeo, vineMat);
-      vine.position.set(v === 0 ? 1.4 : -1.2, 3.1, v === 0 ? 0.6 : -0.5);
+      vine.position.set(Math.cos(va) * 1.45, 3.15, Math.sin(va) * 1.45);
       tree.add(vine);
     }
 
+    // Ground fern tufts & mossy boulder cluster at base
     if (withOrchids) {
-      const bushGeo = trackGeo(new THREE.DodecahedronGeometry(0.95, 0));
-      const bush = new THREE.Mesh(bushGeo, leafHighlightMat);
-      bush.scale.set(1.3, 0.62, 1.2);
-      bush.position.set(0.4, 0.45, 0.5);
-      tree.add(bush);
+      const fernGeo = trackGeo(new THREE.ConeGeometry(0.42, 0.95, 5));
+      for (let f = 0; f < 4; f++) {
+        const fa = (f / 4) * Math.PI * 2 + 0.2;
+        const fern = new THREE.Mesh(fernGeo, leafHighlightMat);
+        fern.position.set(Math.cos(fa) * 0.95, 0.32, Math.sin(fa) * 0.95);
+        fern.rotation.z = -Math.cos(fa) * 0.62;
+        fern.rotation.x = Math.sin(fa) * 0.62;
+        tree.add(fern);
+      }
+    }
+    if (rockMat) {
+      const rockGeo = trackGeo(new THREE.DodecahedronGeometry(0.55, 0));
+      const rock = new THREE.Mesh(rockGeo, rockMat);
+      rock.scale.set(1.3, 0.68, 1.0);
+      rock.position.set(-0.95, 0.24, 0.72);
+      rock.rotation.set(0.2, 0.8, 0.1);
+      tree.add(rock);
     }
 
     tree.scale.setScalar(scale);
@@ -142,47 +179,102 @@ export function buildAdventureScenery(ctx: SceneryBuildContext): AdventureBiomeI
     coconutMat: THREE.Material
   ) => {
     const palm = new THREE.Group();
-    const segGeo = trackGeo(new THREE.CylinderGeometry(0.22, 0.3, 1.4, 7));
-    let curY = 0.65;
+    let curY = 0.58;
     let curX = 0;
-    for (let s = 0; s < 4; s++) {
+    for (let s = 0; s < 5; s++) {
+      const segGeo = trackGeo(
+        new THREE.CylinderGeometry(0.28 - s * 0.025, 0.34 - s * 0.025, 1.25, 7)
+      );
       const seg = new THREE.Mesh(segGeo, barkMat);
       seg.position.set(curX, curY, 0);
-      seg.rotation.z = -0.09 * (s + 1);
+      seg.rotation.z = -0.075 * (s + 1);
       seg.castShadow = true;
       palm.add(seg);
-      curX += 0.14 * (s + 1);
-      curY += 1.25;
+      curX += 0.11 * (s + 1);
+      curY += 1.05;
     }
 
-    const coconutGeo = trackGeo(new THREE.SphereGeometry(0.2, 8, 6));
+    const coconutGeo = trackGeo(new THREE.SphereGeometry(0.21, 8, 6));
     for (let c = 0; c < 3; c++) {
       const a = (c / 3) * Math.PI * 2;
       const nut = new THREE.Mesh(coconutGeo, coconutMat);
-      nut.position.set(curX + Math.cos(a) * 0.28, curY - 0.15, Math.sin(a) * 0.28);
+      nut.position.set(curX + Math.cos(a) * 0.28, curY - 0.14, Math.sin(a) * 0.28);
       palm.add(nut);
     }
 
-    const frondGeo = trackGeo(new THREE.ConeGeometry(0.45, 2.7, 5));
-    frondGeo.scale(1, 1, 0.22);
-    for (let f = 0; f < 6; f++) {
-      const ang = (f / 6) * Math.PI * 2;
+    const frondGeo = trackGeo(new THREE.ConeGeometry(0.42, 2.85, 5));
+    frondGeo.scale(1, 1, 0.18);
+    for (let f = 0; f < 7; f++) {
+      const ang = (f / 7) * Math.PI * 2;
       const frond = new THREE.Mesh(frondGeo, frondMat);
       frond.position.set(
-        curX + Math.cos(ang) * 1.15,
-        curY + 0.15,
-        Math.sin(ang) * 1.15
+        curX + Math.cos(ang) * 1.18,
+        curY + 0.12 + (f % 2) * 0.12,
+        Math.sin(ang) * 1.18
       );
       frond.rotation.order = 'YXZ';
       frond.rotation.y = -ang + Math.PI / 2;
-      frond.rotation.x = 1.15;
+      frond.rotation.x = 1.12 + (f % 2) * 0.14;
       palm.add(frond);
+    }
+
+    // Small ground frond tuft at palm base
+    const tuftGeo = trackGeo(new THREE.ConeGeometry(0.32, 0.85, 5));
+    for (let t = 0; t < 3; t++) {
+      const ta = (t / 3) * Math.PI * 2;
+      const tuft = new THREE.Mesh(tuftGeo, frondMat);
+      tuft.position.set(Math.cos(ta) * 0.55, 0.3, Math.sin(ta) * 0.55);
+      tuft.rotation.z = -Math.cos(ta) * 0.55;
+      tuft.rotation.x = Math.sin(ta) * 0.55;
+      palm.add(tuft);
     }
 
     palm.scale.setScalar(scale);
     palm.rotation.y = rand() * Math.PI * 2;
     palm.position.set(x, GROUND_Y, z);
     sceneryGroup.add(palm);
+  };
+
+  const addGroundFoliageAndRocks = (
+    rockMat: THREE.Material,
+    foliageMatA: THREE.Material,
+    foliageMatB: THREE.Material,
+    count = 16
+  ) => {
+    const rockGeo = trackGeo(new THREE.DodecahedronGeometry(0.75, 0));
+    const shrubGeo = trackGeo(new THREE.IcosahedronGeometry(0.68, 1));
+    const grassGeo = trackGeo(new THREE.ConeGeometry(0.26, 0.85, 5));
+
+    for (let i = 0; i < count; i++) {
+      const ang = (i / count) * Math.PI * 2 + layoutAngleOffset * 0.45;
+      const dist = 16.4 + (i % 3) * 1.25;
+      const gx = Math.cos(ang) * dist;
+      const gz = Math.sin(ang) * dist;
+      if (dist > 17.3 && dist < 22.3) continue; // Keep moat lane clear
+
+      const cluster = new THREE.Group();
+      const rock = new THREE.Mesh(rockGeo, rockMat);
+      rock.scale.set(1.25, 0.65, 1.0);
+      rock.position.y = 0.25;
+      rock.rotation.set(0.15, ang, 0.2);
+      cluster.add(rock);
+
+      const shrub = new THREE.Mesh(shrubGeo, i % 2 === 0 ? foliageMatA : foliageMatB);
+      shrub.scale.set(1.15, 0.72, 1.1);
+      shrub.position.set(0.65, 0.36, 0.25);
+      cluster.add(shrub);
+
+      for (let g = 0; g < 3; g++) {
+        const blade = new THREE.Mesh(grassGeo, foliageMatB);
+        blade.position.set(-0.45 + g * 0.35, 0.35, 0.52);
+        blade.rotation.z = (g - 1) * 0.26;
+        cluster.add(blade);
+      }
+
+      cluster.scale.setScalar(0.8 + (i % 3) * 0.22);
+      cluster.position.set(gx, GROUND_Y, gz);
+      sceneryGroup.add(cluster);
+    }
   };
 
   const addTempleRuin = (
@@ -476,7 +568,8 @@ export function buildAdventureScenery(ctx: SceneryBuildContext): AdventureBiomeI
       0.85
     );
 
-    // Lush Jungle Banyan Canopy Ring
+    // Lush Jungle Banyan Canopy Ring + Ground Foliage/Rocks
+    addGroundFoliageAndRocks(rockMat, leafDark, leafBright, 18);
     for (let i = 0; i < 16; i++) {
       const ang = (i / 16) * Math.PI * 2 + layoutAngleOffset * 0.3;
       if (Math.abs(Math.atan2(Math.sin(ang - wfAng), Math.cos(ang - wfAng))) < 0.3) continue;
@@ -484,11 +577,13 @@ export function buildAdventureScenery(ctx: SceneryBuildContext): AdventureBiomeI
       addBanyanTree(
         Math.cos(ang) * dist,
         Math.sin(ang) * dist,
-        0.88 + (i % 4) * 0.16,
+        0.86 + (i % 4) * 0.17,
         i % 2 === 0 ? leafDark : leafBright,
         leafBright,
         barkMat,
-        vineMat
+        vineMat,
+        rockMat,
+        true
       );
     }
 
@@ -507,6 +602,7 @@ export function buildAdventureScenery(ctx: SceneryBuildContext): AdventureBiomeI
 
     buildPerimeterHills(0x92400e, 0xb45309, 1.1);
     addFlowingMoat('water', 18.2, 22.0, 0x0284c7, 0.25);
+    addGroundFoliageAndRocks(rockMat, acaciaMat, dryLeafMat, 16);
 
     // Pride-Rock style stepped stone outcrop
     const prideAng = -Math.PI / 2 + (((levelNum % 4) - 1.5) * 0.3);
@@ -521,24 +617,63 @@ export function buildAdventureScenery(ctx: SceneryBuildContext): AdventureBiomeI
       1.05
     );
 
-    // Flat-topped Acacia trees
-    const trunkGeo = trackGeo(new THREE.CylinderGeometry(0.28, 0.5, 4.8, 8));
-    const flatCrownGeo = trackGeo(new THREE.CylinderGeometry(3.2, 1.6, 0.95, 10));
+    // Organic Multi-Branched Savanna Acacia Trees (tapered trunks, forked limbs, layered canopies)
+    const lowerTrunkGeo = trackGeo(new THREE.CylinderGeometry(0.24, 0.52, 2.9, 8));
+    const branchGeo = trackGeo(new THREE.CylinderGeometry(0.1, 0.22, 2.4, 6));
+    const canopyPuffGeo = trackGeo(new THREE.IcosahedronGeometry(1.75, 1));
+    const grassGeo = trackGeo(new THREE.ConeGeometry(0.28, 0.85, 5));
     for (let i = 0; i < 14; i++) {
       const ang = (i / 14) * Math.PI * 2 + layoutAngleOffset * 0.2;
       const dist = 23.5 + (i % 3) * 3.6;
       const acacia = new THREE.Group();
-      const s = 0.85 + (i % 3) * 0.2;
-      const t = new THREE.Mesh(trunkGeo, barkMat);
-      t.position.y = 2.4;
+      const s = 0.84 + (i % 3) * 0.2;
+
+      const t = new THREE.Mesh(lowerTrunkGeo, barkMat);
+      t.position.y = 1.45;
+      t.rotation.z = (i % 2 === 0 ? 1 : -1) * 0.08;
       t.castShadow = true;
-      const c1 = new THREE.Mesh(flatCrownGeo, i % 2 === 0 ? acaciaMat : dryLeafMat);
-      c1.position.y = 5.0;
-      const c2 = new THREE.Mesh(flatCrownGeo, acaciaMat);
-      c2.scale.set(0.68, 0.8, 0.68);
-      c2.position.set(1.4, 4.4, 0.5);
-      acacia.add(t, c1, c2);
+      acacia.add(t);
+
+      // Forked Acacia limbs + multi-cluster flat umbrella canopy
+      const forks = [
+        { ang: 0.3, tilt: 0.68, scale: 1.15 },
+        { ang: 2.35, tilt: 0.6, scale: 0.95 },
+        { ang: 4.45, tilt: 0.64, scale: 0.9 },
+      ];
+      forks.forEach((f, idx) => {
+        const limb = new THREE.Mesh(branchGeo, barkMat);
+        limb.position.set(Math.cos(f.ang) * 0.72, 3.35, Math.sin(f.ang) * 0.72);
+        limb.rotation.z = -Math.cos(f.ang) * f.tilt;
+        limb.rotation.x = Math.sin(f.ang) * f.tilt;
+        limb.castShadow = true;
+        acacia.add(limb);
+
+        const puff = new THREE.Mesh(
+          canopyPuffGeo,
+          idx === 0 || i % 2 === 0 ? acaciaMat : dryLeafMat
+        );
+        puff.scale.set(1.55 * f.scale, 0.42, 1.35 * f.scale);
+        puff.position.set(Math.cos(f.ang) * 1.45, 4.45 + idx * 0.16, Math.sin(f.ang) * 1.45);
+        puff.castShadow = true;
+        acacia.add(puff);
+      });
+
+      const crownCenter = new THREE.Mesh(canopyPuffGeo, acaciaMat);
+      crownCenter.scale.set(1.65, 0.48, 1.55);
+      crownCenter.position.set(0, 4.95, 0);
+      crownCenter.castShadow = true;
+      acacia.add(crownCenter);
+
+      for (let g = 0; g < 3; g++) {
+        const ga = g * 2.1;
+        const tuft = new THREE.Mesh(grassGeo, dryLeafMat);
+        tuft.position.set(Math.cos(ga) * 0.7, 0.32, Math.sin(ga) * 0.7);
+        tuft.rotation.z = -Math.cos(ga) * 0.45;
+        acacia.add(tuft);
+      }
+
       acacia.scale.setScalar(s);
+      acacia.rotation.y = rand() * Math.PI * 2;
       acacia.position.set(Math.cos(ang) * dist, GROUND_Y, Math.sin(ang) * dist);
       sceneryGroup.add(acacia);
     }
@@ -606,6 +741,7 @@ export function buildAdventureScenery(ctx: SceneryBuildContext): AdventureBiomeI
           glowLeaf,
           barkMat,
           vineMat,
+          stoneMat,
           false
         );
       } else {
@@ -784,11 +920,12 @@ export function buildAdventureScenery(ctx: SceneryBuildContext): AdventureBiomeI
 
     buildPerimeterHills(0xe0f2fe, 0x7dd3fc, 1.3);
     addFlowingMoat('water', 17.6, 22.8, 0x38bdf8, 0.38);
+    addGroundFoliageAndRocks(snowMat, pineLeaf, iceMat, 14);
 
-    // Faceted Crystal Spires & Snowy Alpine Pines
+    // Faceted Crystal Spires & Multi-Tiered Snowy Alpine Pines
     const spireGeo = trackGeo(new THREE.OctahedronGeometry(1.75, 0));
-    const pineTrunkGeo = trackGeo(new THREE.CylinderGeometry(0.24, 0.38, 2.2, 7));
-    const pineConeGeo = trackGeo(new THREE.ConeGeometry(1.45, 2.6, 7));
+    const pineTrunkGeo = trackGeo(new THREE.CylinderGeometry(0.18, 0.42, 2.5, 7));
+    const pineTierGeo = trackGeo(new THREE.ConeGeometry(1.55, 2.2, 7));
     for (let i = 0; i < 16; i++) {
       const ang = (i / 16) * Math.PI * 2 + layoutAngleOffset * 0.25;
       const dist = 24 + (i % 3) * 3.5;
@@ -807,14 +944,22 @@ export function buildAdventureScenery(ctx: SceneryBuildContext): AdventureBiomeI
       } else {
         const pine = new THREE.Group();
         const t = new THREE.Mesh(pineTrunkGeo, pineBark);
-        t.position.y = 1.1;
-        const b1 = new THREE.Mesh(pineConeGeo, pineLeaf);
-        b1.position.y = 2.7;
-        const b2 = new THREE.Mesh(pineConeGeo, snowMat);
-        b2.scale.set(0.75, 0.75, 0.75);
-        b2.position.y = 4.1;
-        pine.add(t, b1, b2);
-        pine.scale.setScalar(0.9 + (i % 3) * 0.16);
+        t.position.y = 1.25;
+        t.castShadow = true;
+        pine.add(t);
+        for (let tier = 0; tier < 4; tier++) {
+          const bough = new THREE.Mesh(
+            pineTierGeo,
+            tier === 3 || tier % 2 === 1 ? snowMat : pineLeaf
+          );
+          const ts = 1.1 - tier * 0.22;
+          bough.scale.set(ts, 0.95 - tier * 0.08, ts);
+          bough.position.y = 2.1 + tier * 1.1;
+          bough.rotation.y = tier * 0.65;
+          bough.castShadow = true;
+          pine.add(bough);
+        }
+        pine.scale.setScalar(0.88 + (i % 3) * 0.18);
         pine.position.set(Math.cos(ang) * dist, GROUND_Y, Math.sin(ang) * dist);
         sceneryGroup.add(pine);
       }
@@ -846,11 +991,15 @@ export function buildAdventureScenery(ctx: SceneryBuildContext): AdventureBiomeI
 
     addFlowingMoat('water', 17.6, 23.0, 0x38bdf8, 0.35);
     addWaterfallCliff(0, -26, stoneMat, emeraldMat, 1.1);
+    addGroundFoliageAndRocks(stoneMat, emeraldMat, sakuraMat, 14);
 
-    // Floating sky terraces & glowing lanterns
-    const islandTopGeo = trackGeo(new THREE.CylinderGeometry(3.4, 2.2, 1.2, 8));
+    // Floating sky terraces with multi-branched blossom trees
+    const islandTopGeo = trackGeo(new THREE.CylinderGeometry(3.5, 2.2, 1.2, 8));
     const islandBotGeo = trackGeo(new THREE.ConeGeometry(2.2, 3.2, 8));
     islandBotGeo.rotateX(Math.PI);
+    const tTrunkGeo = trackGeo(new THREE.CylinderGeometry(0.18, 0.36, 2.2, 7));
+    const tBranchGeo = trackGeo(new THREE.CylinderGeometry(0.09, 0.16, 1.35, 6));
+    const tCrownGeo = trackGeo(new THREE.IcosahedronGeometry(1.15, 1));
 
     for (let i = 0; i < 8; i++) {
       const ang = (i / 8) * Math.PI * 2 + layoutAngleOffset * 0.3;
@@ -860,11 +1009,27 @@ export function buildAdventureScenery(ctx: SceneryBuildContext): AdventureBiomeI
       const top = new THREE.Mesh(islandTopGeo, stoneMat);
       const bot = new THREE.Mesh(islandBotGeo, emeraldMat);
       bot.position.y = -2.2;
-      const tTrunk = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.25, 0.4, 2.4, 7)), barkMat);
-      tTrunk.position.y = 1.6;
-      const tCrown = new THREE.Mesh(trackGeo(new THREE.DodecahedronGeometry(1.5, 1)), sakuraMat);
-      tCrown.position.y = 3.1;
-      terrace.add(top, bot, tTrunk, tCrown);
+      const tTrunk = new THREE.Mesh(tTrunkGeo, barkMat);
+      tTrunk.position.y = 1.5;
+
+      const br1 = new THREE.Mesh(tBranchGeo, barkMat);
+      br1.position.set(0.45, 2.35, 0.25);
+      br1.rotation.z = -0.58;
+      const br2 = new THREE.Mesh(tBranchGeo, barkMat);
+      br2.position.set(-0.45, 2.45, -0.2);
+      br2.rotation.z = 0.54;
+
+      const c1 = new THREE.Mesh(tCrownGeo, sakuraMat);
+      c1.scale.set(1.25, 0.8, 1.2);
+      c1.position.set(0, 3.25, 0);
+      const c2 = new THREE.Mesh(tCrownGeo, emeraldMat);
+      c2.scale.set(0.85, 0.7, 0.85);
+      c2.position.set(0.95, 2.9, 0.45);
+      const c3 = new THREE.Mesh(tCrownGeo, sakuraMat);
+      c3.scale.set(0.8, 0.65, 0.8);
+      c3.position.set(-0.9, 2.95, -0.35);
+
+      terrace.add(top, bot, tTrunk, br1, br2, c1, c2, c3);
       const baseY = 1.4 + (i % 3) * 1.3;
       terrace.position.set(Math.cos(ang) * dist, baseY, Math.sin(ang) * dist);
       sceneryGroup.add(terrace);
@@ -898,8 +1063,9 @@ export function buildAdventureScenery(ctx: SceneryBuildContext): AdventureBiomeI
 
     buildPerimeterHills(0x292524, 0x450a0a, 1.3);
     addFlowingMoat('lava', 17.5, 22.8, 0xea580c, 0.85);
+    addGroundFoliageAndRocks(basaltMat, obsidianMat, magmaMat, 14);
 
-    // Erupting volcano cones with glowing craters
+    // Erupting volcano cones with glowing craters & jagged basalt spires
     const volcGeo = trackGeo(new THREE.ConeGeometry(4.5, 7.6, 8, 1, true));
     const craterGeo = trackGeo(new THREE.CylinderGeometry(1.5, 1.2, 0.4, 8));
     for (let i = 0; i < 7; i++) {

@@ -45,6 +45,9 @@ interface TokenAnimState {
   submergeMode: 'none' | 'mud_sink' | 'mud_emerge' | 'portal_out' | 'portal_in';
   submergeTimer: number;
   submergeDuration: number;
+  funnyMode: 'none' | 'slip' | 'boing_flip' | 'happy_dance';
+  funnyTimer: number;
+  funnyDuration: number;
 }
 
 interface RingBurst {
@@ -204,6 +207,9 @@ export class ArenaEngine {
     submergeMode: 'none',
     submergeTimer: 0,
     submergeDuration: 1,
+    funnyMode: 'none',
+    funnyTimer: 0,
+    funnyDuration: 1,
   };
   private rivalState: TokenAnimState = {
     currentTile: 1,
@@ -222,6 +228,9 @@ export class ArenaEngine {
     submergeMode: 'none',
     submergeTimer: 0,
     submergeDuration: 1,
+    funnyMode: 'none',
+    funnyTimer: 0,
+    funnyDuration: 1,
   };
 
   private userInteracting = false;
@@ -1530,6 +1539,8 @@ export class ArenaEngine {
     this.playerState.flinchTimer = 0;
     this.playerState.submergeMode = 'none';
     this.playerState.submergeTimer = 0;
+    this.playerState.funnyMode = 'none';
+    this.playerState.funnyTimer = 0;
     this.rivalState.currentTile = 1;
     this.rivalState.isMoving = false;
     this.rivalState.curve = null;
@@ -1537,6 +1548,8 @@ export class ArenaEngine {
     this.rivalState.flinchTimer = 0;
     this.rivalState.submergeMode = 'none';
     this.rivalState.submergeTimer = 0;
+    this.rivalState.funnyMode = 'none';
+    this.rivalState.funnyTimer = 0;
 
     this.playerToken.visible = true;
     this.rivalToken.visible = true;
@@ -1970,6 +1983,7 @@ export class ArenaEngine {
 
     state.flinchTimer = 2.4;
     state.flinchDuration = 2.4;
+    this.spawnDizzyStarsFx(pos, 2.6);
     this.spawnLandingBurst(pos, 0xe879f9);
     this.spawnLandingBurst(pos, 0xef4444);
 
@@ -2214,6 +2228,7 @@ export class ArenaEngine {
             } else {
               this.spawnLandingBurst(pos, 0xef4444);
               this.spawnLandingBurst(pos, 0xfb923c);
+              this.spawnDizzyStarsFx(pos, 2.5);
               state.flinchTimer = 2.2;
               state.flinchDuration = 2.2;
             }
@@ -2686,6 +2701,10 @@ export class ArenaEngine {
     }
 
     state.bouncePhase = 1;
+    state.funnyMode = 'happy_dance';
+    state.funnyDuration = 1.6;
+    state.funnyTimer = 1.6;
+    this.spawnConfettiBurst(pos, 18);
     this.spawnLandingBurst(pos, 0xfacc15);
     this.spawnLandingBurst(pos, 0xc084fc);
 
@@ -2786,6 +2805,7 @@ export class ArenaEngine {
     const state = owner === 'player' ? this.playerState : this.rivalState;
     this.focusOnTile(tileNum, 8.2, 8.6);
     this.triggerDiceCrashEffect(owner);
+    this.spawnDizzyStarsFx(pos, 3.8);
     state.flinchTimer = 4.4;
     state.flinchDuration = 4.4;
 
@@ -2875,6 +2895,242 @@ export class ArenaEngine {
         gemMat.dispose();
       },
     });
+  }
+
+  public spawnDizzyStarsFx(pos: THREE.Vector3, duration = 2.4) {
+    const grp = new THREE.Group();
+    grp.position.set(pos.x, pos.y + 2.35, pos.z);
+    this.effectsGroup.add(grp);
+
+    const starGeo = new THREE.OctahedronGeometry(0.2, 0);
+    const starMat = new THREE.MeshBasicMaterial({
+      color: 0xfde047,
+      transparent: true,
+      opacity: 0.96,
+    });
+    const haloGeo = new THREE.TorusGeometry(0.78, 0.036, 6, 18);
+    haloGeo.rotateX(Math.PI / 2);
+    const haloMat = new THREE.MeshBasicMaterial({
+      color: 0xfbbf24,
+      transparent: true,
+      opacity: 0.55,
+      depthWrite: false,
+    });
+    const halo = new THREE.Mesh(haloGeo, haloMat);
+    grp.add(halo);
+
+    const stars: THREE.Mesh[] = [];
+    for (let i = 0; i < 3; i++) {
+      const star = new THREE.Mesh(starGeo, starMat);
+      grp.add(star);
+      stars.push(star);
+    }
+
+    this.tempEffects.push({
+      age: 0,
+      duration,
+      onUpdate: (t) => {
+        const fade = t < 0.78 ? 1 : Math.max(0, (1 - t) / 0.22);
+        starMat.opacity = 0.96 * fade;
+        haloMat.opacity = 0.55 * fade;
+        grp.rotation.z = Math.sin(t * Math.PI * 4) * 0.16;
+        grp.position.y = pos.y + 2.4 + Math.sin(t * Math.PI * 5) * 0.08;
+        stars.forEach((s, idx) => {
+          const ang = (idx / 3) * Math.PI * 2 + t * Math.PI * 7;
+          s.position.set(Math.cos(ang) * 0.78, 0.06, Math.sin(ang) * 0.78);
+          s.rotation.y = ang * 2;
+          s.rotation.x = t * Math.PI * 6;
+          s.scale.setScalar(0.95 + Math.sin(t * Math.PI * 8 + idx) * 0.2);
+        });
+      },
+      onDispose: () => {
+        this.effectsGroup.remove(grp);
+        starGeo.dispose();
+        starMat.dispose();
+        haloGeo.dispose();
+        haloMat.dispose();
+      },
+    });
+  }
+
+  public spawnConfettiBurst(pos: THREE.Vector3, count = 18) {
+    const grp = new THREE.Group();
+    grp.position.set(pos.x, pos.y + 0.85, pos.z);
+    this.effectsGroup.add(grp);
+
+    const pieceGeo = new THREE.PlaneGeometry(0.18, 0.11);
+    const palette = [0xfacc15, 0x22d3ee, 0xf43f5e, 0x34d399, 0xc084fc];
+    const mats = palette.map(
+      (c) =>
+        new THREE.MeshBasicMaterial({
+          color: c,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.95,
+          depthWrite: false,
+        })
+    );
+
+    const pieces: Array<{
+      mesh: THREE.Mesh;
+      ang: number;
+      radSpeed: number;
+      vy: number;
+      spin: number;
+    }> = [];
+
+    for (let i = 0; i < count; i++) {
+      const m = new THREE.Mesh(pieceGeo, mats[i % mats.length]);
+      grp.add(m);
+      pieces.push({
+        mesh: m,
+        ang: (i / count) * Math.PI * 2 + (i % 3) * 0.28,
+        radSpeed: 0.95 + (i % 4) * 0.35,
+        vy: 2.3 + (i % 5) * 0.35,
+        spin: (i % 2 === 0 ? 1 : -1) * (5 + (i % 4) * 2),
+      });
+    }
+
+    this.tempEffects.push({
+      age: 0,
+      duration: 1.55,
+      onUpdate: (t) => {
+        const fade = t < 0.7 ? 0.95 : Math.max(0, 0.95 * ((1 - t) / 0.3));
+        mats.forEach((mat) => {
+          mat.opacity = fade;
+        });
+        pieces.forEach((p, idx) => {
+          const r = t * p.radSpeed * 1.45;
+          const y = Math.max(-0.55, p.vy * t - 2.6 * t * t);
+          p.mesh.position.set(
+            Math.cos(p.ang + t * 1.6) * r,
+            y,
+            Math.sin(p.ang + t * 1.6) * r
+          );
+          p.mesh.rotation.set(t * p.spin, t * p.spin * 0.8 + idx, t * p.spin * 0.5);
+        });
+      },
+      onDispose: () => {
+        this.effectsGroup.remove(grp);
+        pieceGeo.dispose();
+        mats.forEach((mat) => mat.dispose());
+      },
+    });
+  }
+
+  public async playFunnySlipEffect(
+    owner: TurnOwner,
+    fromTile: number,
+    toTile: number
+  ): Promise<void> {
+    const pos = this.getTileSurfacePos(fromTile, owner);
+    const state = owner === 'player' ? this.playerState : this.rivalState;
+    this.focusOnTile(fromTile, 8.2, 8.8);
+
+    // Spawn comical 3D banana peel under token
+    const peelGrp = new THREE.Group();
+    peelGrp.position.set(pos.x, pos.y + 0.08, pos.z);
+    this.effectsGroup.add(peelGrp);
+
+    const peelGeo = new THREE.ConeGeometry(0.16, 0.52, 6);
+    const peelMat = new THREE.MeshStandardMaterial({
+      color: 0xfacc15,
+      emissive: 0xca8a04,
+      emissiveIntensity: 0.35,
+      roughness: 0.35,
+      transparent: true,
+      opacity: 0.96,
+    });
+    const tipGeo = new THREE.SphereGeometry(0.11, 8, 6);
+    const tipMat = new THREE.MeshStandardMaterial({
+      color: 0x713f12,
+      roughness: 0.7,
+      transparent: true,
+      opacity: 0.96,
+    });
+    const stem = new THREE.Mesh(tipGeo, tipMat);
+    stem.position.y = 0.24;
+    peelGrp.add(stem);
+
+    for (let i = 0; i < 4; i++) {
+      const ang = (i / 4) * Math.PI * 2 + 0.35;
+      const petal = new THREE.Mesh(peelGeo, peelMat);
+      petal.position.set(Math.cos(ang) * 0.24, 0.08, Math.sin(ang) * 0.24);
+      petal.rotation.z = -Math.cos(ang) * 1.15;
+      petal.rotation.x = Math.sin(ang) * 1.15;
+      peelGrp.add(petal);
+    }
+
+    state.funnyMode = 'slip';
+    state.funnyDuration = 1.45;
+    state.funnyTimer = 1.45;
+    this.spawnDizzyStarsFx(pos, 2.4);
+    this.spawnLandingBurst(pos, 0xfacc15);
+
+    this.tempEffects.push({
+      age: 0,
+      duration: 2.1,
+      onUpdate: (t) => {
+        const s = t < 0.15 ? 0.5 + (t / 0.15) * 0.6 : 1.1;
+        peelGrp.scale.setScalar(s);
+        peelGrp.rotation.y = t * Math.PI * 3;
+        const fade = t < 0.75 ? 1 : Math.max(0, (1 - t) / 0.25);
+        peelMat.opacity = 0.96 * fade;
+        tipMat.opacity = 0.96 * fade;
+      },
+      onDispose: () => {
+        this.effectsGroup.remove(peelGrp);
+        peelGeo.dispose();
+        peelMat.dispose();
+        tipGeo.dispose();
+        tipMat.dispose();
+      },
+    });
+
+    await this.waitMs(1350);
+    if (this.disposed) return;
+
+    if (toTile !== fromTile) {
+      await this.animateTokenAlongArch(owner, toTile, 0xf97316, 1.55, 620);
+      if (this.disposed) return;
+      this.spawnDizzyStarsFx(this.getTileSurfacePos(toTile, owner), 1.4);
+    }
+    await this.waitMs(650);
+    if (!this.disposed) this.clearCameraFocus();
+  }
+
+  public async playFunnyBounceEffect(
+    owner: TurnOwner,
+    fromTile: number,
+    toTile: number
+  ): Promise<void> {
+    const startPos = this.getTileSurfacePos(fromTile, owner);
+    const state = owner === 'player' ? this.playerState : this.rivalState;
+    this.spawnLandingBurst(startPos, 0x34d399);
+    state.sinkTimer = 0.14;
+    state.sinkDuration = 0.14;
+
+    await this.waitMs(140);
+    if (this.disposed) return;
+
+    state.funnyMode = 'boing_flip';
+    state.funnyDuration = 0.7;
+    state.funnyTimer = 0.7;
+    await this.animateTokenAlongArch(owner, toTile, 0x34d399, 2.75, 700);
+    if (this.disposed) return;
+    const endPos = this.getTileSurfacePos(toTile, owner);
+    this.spawnConfettiBurst(endPos, 18);
+  }
+
+  public async playHappyDanceEffect(owner: TurnOwner, tileNum: number): Promise<void> {
+    const pos = this.getTileSurfacePos(tileNum, owner);
+    const state = owner === 'player' ? this.playerState : this.rivalState;
+    state.funnyMode = 'happy_dance';
+    state.funnyDuration = 1.65;
+    state.funnyTimer = 1.65;
+    this.spawnConfettiBurst(pos, 22);
+    this.spawnLandingBurst(pos, 0xfacc15);
+    await this.waitMs(1500);
   }
 
   public async playBossTwistEffect(
@@ -2978,7 +3234,12 @@ export class ArenaEngine {
 
   public async playVictoryZoom(owner: TurnOwner): Promise<void> {
     const pos = this.getTileSurfacePos(100, owner);
+    const state = owner === 'player' ? this.playerState : this.rivalState;
     this.focusOnTile(100, 8.6, 9.4);
+    state.funnyMode = 'happy_dance';
+    state.funnyDuration = 4.6;
+    state.funnyTimer = 4.6;
+    this.spawnConfettiBurst(pos, 26);
     await this.waitMs(500);
     if (this.disposed) return;
 
@@ -3089,6 +3350,7 @@ export class ArenaEngine {
     await this.waitMs(1600);
     if (this.disposed) return;
     this.spawnLandingBurst(pos, 0xfacc15);
+    this.spawnConfettiBurst(pos, 22);
     await this.waitMs(1600);
     if (this.disposed) return;
     this.spawnLandingBurst(pos, 0x38bdf8);
@@ -3112,7 +3374,12 @@ export class ArenaEngine {
     this.ringBursts.push({ mesh, material: mat, age: 0, duration: 0.45 });
   }
 
-  private updateTokenAnimation(state: TokenAnimState, token: THREE.Group, delta: number) {
+  private updateTokenAnimation(
+    state: TokenAnimState,
+    token: THREE.Group,
+    delta: number,
+    elapsed = 0
+  ) {
     if (state.isMoving) {
       state.progress = Math.min(1, state.progress + delta / state.duration);
       const t = state.progress;
@@ -3131,11 +3398,23 @@ export class ArenaEngine {
         token.scale.set(1 / Math.sqrt(stretch), stretch, 1 / Math.sqrt(stretch));
       }
 
+      if (state.funnyTimer > 0 && state.funnyMode === 'boing_flip') {
+        state.funnyTimer = Math.max(0, state.funnyTimer - delta);
+        const fp = 1 - state.funnyTimer / Math.max(0.01, state.funnyDuration);
+        token.rotation.x = fp * Math.PI * 2;
+        token.rotation.z = Math.sin(fp * Math.PI * 2) * 0.15;
+      }
+
       if (t >= 1) {
         state.isMoving = false;
         state.curve = null;
         state.bouncePhase = 1;
         token.position.copy(state.endPos);
+        token.rotation.x = 0;
+        if (state.funnyMode === 'boing_flip') {
+          state.funnyMode = 'none';
+          state.funnyTimer = 0;
+        }
       }
     } else if (state.submergeTimer > 0 && state.submergeMode !== 'none') {
       state.submergeTimer = Math.max(0, state.submergeTimer - delta);
@@ -3181,6 +3460,38 @@ export class ArenaEngine {
           token.rotation.y = 0;
         }
       }
+    } else if (state.funnyTimer > 0 && state.funnyMode !== 'none') {
+      state.funnyTimer = Math.max(0, state.funnyTimer - delta);
+      const p = 1 - state.funnyTimer / Math.max(0.01, state.funnyDuration);
+
+      if (state.funnyMode === 'slip') {
+        token.position.y = state.endPos.y + Math.abs(Math.sin(p * Math.PI * 3)) * 0.62;
+        token.rotation.y += delta * 15;
+        token.rotation.z = Math.sin(p * Math.PI * 10) * 0.38 * (1 - p * 0.35);
+        token.rotation.x = Math.cos(p * Math.PI * 8) * 0.22 * (1 - p * 0.35);
+        const sq = 1 - Math.abs(Math.sin(p * Math.PI * 4)) * 0.14;
+        token.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
+      } else if (state.funnyMode === 'boing_flip') {
+        const jump = Math.sin(p * Math.PI);
+        token.position.y = state.endPos.y + jump * 1.15;
+        token.rotation.x = p * Math.PI * 2;
+        const sq = 1 + jump * 0.18;
+        token.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
+      } else if (state.funnyMode === 'happy_dance') {
+        const hop = Math.abs(Math.sin(p * Math.PI * 6));
+        token.position.y = state.endPos.y + hop * 0.68;
+        token.rotation.z = Math.sin(p * Math.PI * 6) * 0.24;
+        token.rotation.y = Math.sin(p * Math.PI * 4) * 0.65 + p * Math.PI * 2;
+        const sq = 1 + hop * 0.14;
+        token.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
+      }
+
+      if (state.funnyTimer <= 0) {
+        state.funnyMode = 'none';
+        token.position.y = state.endPos.y;
+        token.rotation.set(0, 0, 0);
+        token.scale.set(1, 1, 1);
+      }
     } else if (state.sinkTimer > 0) {
       state.sinkTimer = Math.max(0, state.sinkTimer - delta);
       const p = 1 - state.sinkTimer / state.sinkDuration;
@@ -3210,8 +3521,13 @@ export class ArenaEngine {
       const squash = 1 - Math.sin(state.bouncePhase * Math.PI) * 0.16;
       token.scale.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash));
     } else {
-      token.scale.set(1, 1, 1);
-      token.rotation.z = 0;
+      // Gentle alive breathing & subtle idle sway with grounded base
+      const phase = token === this.playerToken ? 0 : 1.7;
+      const breathe = 1 + Math.sin(elapsed * 2.4 + phase) * 0.028;
+      token.position.y = state.endPos.y;
+      token.scale.set(1 / Math.sqrt(breathe), breathe, 1 / Math.sqrt(breathe));
+      token.rotation.z = Math.sin(elapsed * 1.5 + phase) * 0.032;
+      token.rotation.x = 0;
     }
 
     const crest = token.getObjectByName('crest');
@@ -3416,8 +3732,8 @@ export class ArenaEngine {
       const animDelta = this.paused ? 0 : delta;
       const elapsed = this.clock.elapsedTime;
 
-      this.updateTokenAnimation(this.playerState, this.playerToken, animDelta);
-      this.updateTokenAnimation(this.rivalState, this.rivalToken, animDelta);
+      this.updateTokenAnimation(this.playerState, this.playerToken, animDelta, elapsed);
+      this.updateTokenAnimation(this.rivalState, this.rivalToken, animDelta, elapsed);
       this.updateDiceAnimation(animDelta);
       this.updateCameraFollow(delta);
       this.updateEffects(animDelta, elapsed);
