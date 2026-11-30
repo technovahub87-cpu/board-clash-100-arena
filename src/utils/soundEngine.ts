@@ -1,10 +1,12 @@
 export type MusicMood = 'jungle' | 'sea' | 'boss';
+export type VoiceLanguage = 'hi' | 'en';
 
 class SoundEngine {
   private ctx: AudioContext | null = null;
   private bgmTimer: number | null = null;
   private bgmStep = 0;
   private currentMood: MusicMood = 'jungle';
+  private voiceLanguage: VoiceLanguage = 'hi';
   public muted = false;
 
   private ensureContext(): AudioContext | null {
@@ -23,10 +25,42 @@ class SoundEngine {
     return this.ctx;
   }
 
+  public setVoiceLanguage(lang: VoiceLanguage | string) {
+    this.voiceLanguage = lang === 'en' ? 'en' : 'hi';
+  }
+
+  public getVoiceLanguage(): VoiceLanguage {
+    return this.voiceLanguage;
+  }
+
+  public speak(text: string, lang?: VoiceLanguage | string) {
+    if (this.muted || typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      return;
+    }
+    try {
+      const targetLang = (lang === 'en' || lang === 'hi' ? lang : this.voiceLanguage) === 'en'
+        ? 'en-IN'
+        : 'hi-IN';
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = targetLang;
+      utter.rate = 1.02;
+      utter.pitch = 1.0;
+      window.speechSynthesis.speak(utter);
+    } catch {
+      // Ignore speechSynthesis errors on unsupported browsers/devices
+    }
+  }
+
   public setMuted(mute: boolean) {
     this.muted = mute;
     if (mute) {
       this.stopBgm();
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch {}
+      }
     } else {
       this.startBgm(this.currentMood);
     }
@@ -111,7 +145,6 @@ class SoundEngine {
     noise.stop(now + duration + 0.02);
   }
 
-  // Deep, raspy jungle lion roar + jaw snap
   public playLionRoar(delaySec = 0) {
     const ctx = this.ensureContext();
     if (!ctx) return;
@@ -119,14 +152,12 @@ class SoundEngine {
     const now = ctx.currentTime + delaySec;
     const dur = 1.15;
 
-    // 1. Chest growl oscillator (sawtooth sliding down from 155Hz -> 52Hz)
     const growlOsc = ctx.createOscillator();
     growlOsc.type = 'sawtooth';
     growlOsc.frequency.setValueAtTime(155, now);
     growlOsc.frequency.exponentialRampToValueAtTime(88, now + 0.28);
     growlOsc.frequency.exponentialRampToValueAtTime(52, now + dur);
 
-    // 2. Throat modulation LFO for authentic vocal rasp
     const lfo = ctx.createOscillator();
     lfo.type = 'sine';
     lfo.frequency.setValueAtTime(26, now);
@@ -135,7 +166,6 @@ class SoundEngine {
     lfo.connect(lfoGain);
     lfoGain.connect(growlOsc.frequency);
 
-    // 3. Formant bandpass filter opening then closing ("ROOO-aah")
     const formant = ctx.createBiquadFilter();
     formant.type = 'bandpass';
     formant.Q.setValueAtTime(2.6, now);
@@ -158,7 +188,6 @@ class SoundEngine {
     lfo.stop(now + dur + 0.03);
     growlOsc.stop(now + dur + 0.03);
 
-    // 4. Breath/air burst layer
     this.playNoiseBurst(0.75, 420, 1.4, 0.2, delaySec + 0.03);
   }
 
@@ -268,23 +297,19 @@ class SoundEngine {
 
     this.bgmStep = 0;
 
-    // Distinct musical scales & intervals per mood so the game never feels stuck on one repetitive loop
     const scales: Record<MusicMood, { notes: number[]; tempoMs: number; wave: OscillatorType; vol: number }> = {
-      // Mowgli / Jungle Adventure: earthy pentatonic + marimba/triangle pulse
       jungle: {
         notes: [220, 261.63, 293.66, 329.63, 392.0, 329.63, 293.66, 220, 196.0, 220, 261.63, 329.63],
         tempoMs: 440,
         wave: 'triangle',
         vol: 0.042,
       },
-      // Sea / Coastal Explorer: breezy major/lydian wave shimmer
       sea: {
         notes: [261.63, 329.63, 392.0, 493.88, 523.25, 493.88, 392.0, 329.63, 293.66, 349.23, 440.0, 392.0],
         tempoMs: 490,
         wave: 'sine',
         vol: 0.044,
       },
-      // Boss / High-Stakes Showdown: tense low minor drive
       boss: {
         notes: [146.83, 174.61, 196.0, 207.65, 196.0, 174.61, 146.83, 130.81, 146.83, 220.0, 207.65, 174.61],
         tempoMs: 360,
@@ -300,7 +325,6 @@ class SoundEngine {
       const freq = cfg.notes[idx];
       this.playTone(freq, (cfg.tempoMs / 1000) * 0.72, cfg.wave, cfg.vol);
 
-      // Subtle rhythmic percussion pulse every 2 steps
       if (this.bgmStep % 2 === 0) {
         this.playTone(mood === 'boss' ? 73.42 : 110, 0.09, 'sine', cfg.vol * 1.15);
       }
