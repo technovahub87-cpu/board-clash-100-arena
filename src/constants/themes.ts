@@ -1,0 +1,599 @@
+import {
+  DifficultyTier,
+  LevelGroupTwist,
+  LevelTheme,
+  PowerUpsState,
+  RivalProfile,
+  SpecialLevelTwist,
+  TokenSkin,
+} from '../types/game';
+
+export const TOKEN_SKINS: TokenSkin[] = [
+  {
+    id: 'knight',
+    name: 'Royal Knight',
+    subtitle: 'Sculpted Chess Steed',
+    cost: 0,
+    primaryHex: 0x06b6d4,
+    accentHex: 0xfbbf24,
+    badgeColor: '#22d3ee',
+  },
+  {
+    id: 'lion',
+    name: 'Savanna Lion',
+    subtitle: 'Golden Mane King',
+    cost: 150,
+    primaryHex: 0xf59e0b,
+    accentHex: 0xfef08a,
+    badgeColor: '#fbbf24',
+  },
+  {
+    id: 'fox',
+    name: 'Swift Fox',
+    subtitle: 'Agile Kitsune Runner',
+    cost: 250,
+    primaryHex: 0xf97316,
+    accentHex: 0xf8fafc,
+    badgeColor: '#fb923c',
+  },
+  {
+    id: 'crown',
+    name: 'Crown Rook',
+    subtitle: 'Fortress Battlement',
+    cost: 400,
+    primaryHex: 0x6366f1,
+    accentHex: 0xfde047,
+    badgeColor: '#818cf8',
+  },
+  {
+    id: 'dragon',
+    name: 'Sky Dragon',
+    subtitle: 'Winged Apex Crest',
+    cost: 600,
+    primaryHex: 0x10b981,
+    accentHex: 0xfacc15,
+    badgeColor: '#34d399',
+  },
+  {
+    id: 'crystal_boy',
+    name: 'Crystal Boy',
+    subtitle: 'Sky Prism Runner',
+    cost: 150,
+    primaryHex: 0x38bdf8,
+    accentHex: 0xfef08a,
+    badgeColor: '#38bdf8',
+  },
+  {
+    id: 'crystal_girl',
+    name: 'Crystal Girl',
+    subtitle: 'Starlit Rose Gem',
+    cost: 150,
+    primaryHex: 0xf472b6,
+    accentHex: 0xfde047,
+    badgeColor: '#f472b6',
+  },
+  {
+    id: 'crystal_friend',
+    name: 'Crystal Friend',
+    subtitle: 'Loyal Emerald Buddy',
+    cost: 200,
+    primaryHex: 0x34d399,
+    accentHex: 0xfef08a,
+    badgeColor: '#34d399',
+  },
+  {
+    id: 'crystal_mom',
+    name: 'Crystal Mom',
+    subtitle: 'Amethyst Heart Crown',
+    cost: 200,
+    primaryHex: 0xc084fc,
+    accentHex: 0xfde047,
+    badgeColor: '#c084fc',
+  },
+  {
+    id: 'crystal_dad',
+    name: 'Crystal Dad',
+    subtitle: 'Sapphire Shield Hero',
+    cost: 200,
+    primaryHex: 0x60a5fa,
+    accentHex: 0xfbbf24,
+    badgeColor: '#60a5fa',
+  },
+  {
+    id: 'crystal_grandparent',
+    name: 'Crystal Grandparent',
+    subtitle: 'Golden Prism Elder',
+    cost: 500,
+    primaryHex: 0xfbbf24,
+    accentHex: 0x67e8f9,
+    badgeColor: '#fbbf24',
+  },
+];
+
+export const LEVEL_THEMES: LevelTheme[] = [
+  {
+    id: 1,
+    name: 'Cartoon Savanna',
+    subtitle: 'Golden Horizon · Sunny Dunes',
+    difficulty: 'Easy',
+    twistTitle: 'Cartoon Savanna Kingdom',
+    twistDescription:
+      'Extra 3D Ladders & Boosts lead the way. Roll a 6 for a bonus roll — watch out for Triple Six Crash!',
+    skyTop: '#0284c7',
+    skyBottom: '#fde68a',
+    bgHex: 0x7dd3fc,
+    fogHex: 0xfef08a,
+    fogDensity: 0.0075,
+    deckHex: 0x3b2618,
+    deckRimHex: 0xfbbf24,
+    gridLineHex: 0xf59e0b,
+    groundHex: 0xc28e42,
+    tileBaseHex: 0x4a311f,
+    tileAltHex: 0x5c3e27,
+    tileBorderHex: 0xfde047,
+    tileTextHex: '#fffbeb',
+    keyLightHex: 0xfff7d6,
+    keyLightIntensity: 2.35,
+    hemiSkyHex: 0xfef08a,
+    hemiGroundHex: 0x78350f,
+    rimLightHex: 0xf59e0b,
+    particleHex: 0xfef08a,
+    accentCss: '#f59e0b',
+    sceneryStyle: 'savanna',
+  },
+  {
+    id: 2,
+    name: 'Comic Starland',
+    subtitle: 'Geometric Shapes · Neon Pop',
+    difficulty: 'Advance',
+    twistTitle: 'Comic Shapes & Stars Arena',
+    twistDescription:
+      'Lion Bite Traps (-4 unless Shielded) & 3D Snakes enter the board alongside tougher rival rolls!',
+    skyTop: '#1e1b4b',
+    skyBottom: '#6d28d9',
+    bgHex: 0x311b6b,
+    fogHex: 0x4c1d95,
+    fogDensity: 0.0088,
+    deckHex: 0x1a153a,
+    deckRimHex: 0xec4899,
+    gridLineHex: 0x8b5cf6,
+    groundHex: 0x221747,
+    tileBaseHex: 0x281e54,
+    tileAltHex: 0x34276b,
+    tileBorderHex: 0xf472b6,
+    tileTextHex: '#fdf4ff',
+    keyLightHex: 0xfdf4ff,
+    keyLightIntensity: 2.2,
+    hemiSkyHex: 0xc084fc,
+    hemiGroundHex: 0x1e1b4b,
+    rimLightHex: 0x38bdf8,
+    particleHex: 0xfef08a,
+    accentCss: '#ec4899',
+    sceneryStyle: 'comic',
+  },
+  {
+    id: 3,
+    name: 'Desert Canyon',
+    subtitle: 'Sunbaked Mesas · Wind Portals',
+    difficulty: 'Medium',
+    twistTitle: 'Cartoon Desert Canyon',
+    twistDescription:
+      'Wind Portal Jumps warp you forward while Mud Traps slow your next roll. Beat the turn limit!',
+    skyTop: '#0369a1',
+    skyBottom: '#fb923c',
+    bgHex: 0xea580c,
+    fogHex: 0xfb923c,
+    fogDensity: 0.0085,
+    deckHex: 0x3a1d17,
+    deckRimHex: 0x38bdf8,
+    gridLineHex: 0xf97316,
+    groundHex: 0xb4532a,
+    tileBaseHex: 0x4a261d,
+    tileAltHex: 0x5c3024,
+    tileBorderHex: 0xfdba74,
+    tileTextHex: '#fff7ed',
+    keyLightHex: 0xffedd5,
+    keyLightIntensity: 2.35,
+    hemiSkyHex: 0x7dd3fc,
+    hemiGroundHex: 0x7c2d12,
+    rimLightHex: 0xfde047,
+    particleHex: 0xffedd5,
+    accentCss: '#f97316',
+    sceneryStyle: 'canyon',
+  },
+  {
+    id: 4,
+    name: 'Frost Crystal Arcade',
+    subtitle: 'Polar Prisms · Diamond Ice',
+    difficulty: 'Hard',
+    twistTitle: 'Frost Crystal Arcade',
+    twistDescription:
+      'Denser Snakes, Lion Bites & Mud Traps guard Tile 100. Use Shields & Lucky Surge wisely!',
+    skyTop: '#082f49',
+    skyBottom: '#38bdf8',
+    bgHex: 0x0c4a6e,
+    fogHex: 0x0e7490,
+    fogDensity: 0.0088,
+    deckHex: 0x0f253d,
+    deckRimHex: 0x67e8f9,
+    gridLineHex: 0x22d3ee,
+    groundHex: 0x164e63,
+    tileBaseHex: 0x183959,
+    tileAltHex: 0x1f4970,
+    tileBorderHex: 0xa5f3fc,
+    tileTextHex: '#f0f9ff',
+    keyLightHex: 0xe0f2fe,
+    keyLightIntensity: 2.25,
+    hemiSkyHex: 0xbae6fd,
+    hemiGroundHex: 0x083344,
+    rimLightHex: 0x38bdf8,
+    particleHex: 0xe0f2fe,
+    accentCss: '#22d3ee',
+    sceneryStyle: 'crystal',
+  },
+  {
+    id: 5,
+    name: 'Neon Toybox Grid',
+    subtitle: 'Cyber Blocks · Star Rings',
+    difficulty: 'Master',
+    twistTitle: 'Neon Toybox Grid',
+    twistDescription:
+      'High-speed arcade chaos with Portals, Snakes, and tight turn margins to Tile 100!',
+    skyTop: '#090d1f',
+    skyBottom: '#1d4ed8',
+    bgHex: 0x0f172a,
+    fogHex: 0x1e293b,
+    fogDensity: 0.009,
+    deckHex: 0x0f172a,
+    deckRimHex: 0x34d399,
+    gridLineHex: 0x10b981,
+    groundHex: 0x0b132b,
+    tileBaseHex: 0x172554,
+    tileAltHex: 0x1e3a8a,
+    tileBorderHex: 0x6ee7b7,
+    tileTextHex: '#ecfdf5',
+    keyLightHex: 0xf8fafc,
+    keyLightIntensity: 2.15,
+    hemiSkyHex: 0x60a5fa,
+    hemiGroundHex: 0x020617,
+    rimLightHex: 0x34d399,
+    particleHex: 0x6ee7b7,
+    accentCss: '#10b981',
+    sceneryStyle: 'arcade',
+  },
+  {
+    id: 6,
+    name: 'Volcanic Ember Ridge',
+    subtitle: 'Basalt Peaks · Molten Glow',
+    difficulty: 'Master',
+    twistTitle: 'Volcanic Ember Ridge',
+    twistDescription:
+      'Maximum hazard density! Outrace your rival before the turn limit expires.',
+    skyTop: '#1c0507',
+    skyBottom: '#7f1d1d',
+    bgHex: 0x2a080c,
+    fogHex: 0x450a0a,
+    fogDensity: 0.0095,
+    deckHex: 0x221012,
+    deckRimHex: 0xf97316,
+    gridLineHex: 0xef4444,
+    groundHex: 0x240b0c,
+    tileBaseHex: 0x38191b,
+    tileAltHex: 0x4a2023,
+    tileBorderHex: 0xfca5a5,
+    tileTextHex: '#fff1f2',
+    keyLightHex: 0xfed7aa,
+    keyLightIntensity: 2.2,
+    hemiSkyHex: 0xfb923c,
+    hemiGroundHex: 0x1a0505,
+    rimLightHex: 0xfacc15,
+    particleHex: 0xfdba74,
+    accentCss: '#ef4444',
+    sceneryStyle: 'volcanic',
+  },
+];
+
+export function getDifficultyForLevel(level: number): DifficultyTier {
+  if (level === 1) return 'Easy';
+  if (level === 2) return 'Advance';
+  if (level === 3) return 'Medium';
+  if (level === 4) return 'Hard';
+  if (level <= 20) return 'Easy';
+  if (level <= 45) return 'Advance';
+  if (level <= 70) return 'Medium';
+  if (level <= 90) return 'Hard';
+  return 'Master';
+}
+
+export function getTurnLimitForLevel(level: number): number {
+  if (level % 20 === 0) {
+    // Fair, exciting Boss Level turn limits (20, 40, 60, 80, 100)
+    if (level === 20) return 24;
+    if (level === 40) return 23;
+    if (level === 60) return 22;
+    if (level === 80) return 21;
+    return 20;
+  }
+  if (level >= 81) return 20; // Grand Finale: intense yet fair sprint!
+  const diff = getDifficultyForLevel(level);
+  if (diff === 'Easy') return 26;
+  if (diff === 'Advance') return 24;
+  if (diff === 'Medium') return 22;
+  if (diff === 'Hard') return 21;
+  return 20;
+}
+
+export function getThemeForLevel(level: number): LevelTheme {
+  const index = (Math.max(1, level) - 1) % LEVEL_THEMES.length;
+  const base = LEVEL_THEMES[index];
+  const difficulty = getDifficultyForLevel(level);
+  return {
+    ...base,
+    id: level,
+    difficulty,
+    twistTitle: `Level ${level} · ${difficulty} — ${base.name}`,
+  };
+}
+
+export function getInitialPowerUpsForLevel(level: number): PowerUpsState {
+  if (level % 20 === 0) {
+    return {
+      turboCount: 2,
+      turboArmed: false,
+      shieldCount: 2,
+      shieldArmed: false,
+      freezeCount: 1,
+      luckyCount: 1,
+      luckyArmed: false,
+    };
+  }
+  const diff = getDifficultyForLevel(level);
+  if (diff === 'Easy') {
+    return {
+      turboCount: 2,
+      turboArmed: false,
+      shieldCount: 2,
+      shieldArmed: false,
+      freezeCount: 1,
+      luckyCount: 1,
+      luckyArmed: false,
+    };
+  }
+  if (diff === 'Advance') {
+    return {
+      turboCount: 1,
+      turboArmed: false,
+      shieldCount: 2,
+      shieldArmed: false,
+      freezeCount: 1,
+      luckyCount: 1,
+      luckyArmed: false,
+    };
+  }
+  return {
+    turboCount: 1,
+    turboArmed: false,
+    shieldCount: 1,
+    shieldArmed: false,
+    freezeCount: 1,
+    luckyCount: 1,
+    luckyArmed: false,
+  };
+}
+
+export const ONLINE_RIVALS: RivalProfile[] = [
+  { name: 'NovaStriker', title: 'Grand Tactician', region: 'Tokyo Arena', rating: 1840 },
+  { name: 'ApexRoller', title: 'Speed Sprinter', region: 'Berlin Hub', rating: 1795 },
+  { name: 'Kairo_99', title: 'Turbo Ace', region: 'Seoul Circuit', rating: 1910 },
+  { name: 'VortexQueen', title: 'Shield Master', region: 'Toronto League', rating: 1865 },
+  { name: 'ZenithPro', title: 'Star Hunter', region: 'London Arena', rating: 1820 },
+  { name: 'SolarFlare', title: 'Arena Challenger', region: 'Sydney Dome', rating: 1760 },
+];
+
+export type LevelTierId = 'bronze' | 'silver' | 'gold';
+
+export interface LevelTierMeta {
+  id: LevelTierId;
+  label: 'Bronze' | 'Silver' | 'Gold';
+  shortTag: 'BRZ' | 'SLV' | 'GLD';
+  subtitle: string;
+  minLevel: number;
+  maxLevel: number;
+}
+
+export const LEVEL_TIERS: LevelTierMeta[] = [
+  {
+    id: 'bronze',
+    label: 'Bronze',
+    shortTag: 'BRZ',
+    subtitle: 'Starter & Jungle Stages',
+    minLevel: 1,
+    maxLevel: 33,
+  },
+  {
+    id: 'silver',
+    label: 'Silver',
+    shortTag: 'SLV',
+    subtitle: 'Mountain & Frost Trials',
+    minLevel: 34,
+    maxLevel: 66,
+  },
+  {
+    id: 'gold',
+    label: 'Gold',
+    shortTag: 'GLD',
+    subtitle: 'Elite & Volcanic Mastery',
+    minLevel: 67,
+    maxLevel: 100,
+  },
+];
+
+export function getRankTierForLevel(level: number): LevelTierMeta {
+  if (level <= 33) return LEVEL_TIERS[0];
+  if (level <= 66) return LEVEL_TIERS[1];
+  return LEVEL_TIERS[2];
+}
+
+export const LEVEL_GROUP_TWISTS: LevelGroupTwist[] = [
+  {
+    groupIndex: 0,
+    id: 'classic',
+    rangeLabel: 'Levels 1–20',
+    minLevel: 1,
+    maxLevel: 20,
+    title: 'Classic Climb',
+    tagline: 'Balanced Arena Foundations',
+    description:
+      'Balanced 3D ladders, snakes, green boosts, and starter traps on your climb to Tile 100.',
+    accentColor: 'text-emerald-300 border-emerald-400/50',
+  },
+  {
+    groupIndex: 1,
+    id: 'hazard_rush',
+    rangeLabel: 'Levels 21–40',
+    minLevel: 21,
+    maxLevel: 40,
+    title: 'Hazard & Coin Rush',
+    tagline: 'High Risk · Bonus Virtual Coins',
+    description:
+      'More Lion Bite, Mud, and Go-to-Start traps! Risk tiles & Shield blocks pay bonus virtual coins.',
+    accentColor: 'text-amber-300 border-amber-400/55',
+  },
+  {
+    groupIndex: 2,
+    id: 'warp_chains',
+    rangeLabel: 'Levels 41–60',
+    minLevel: 41,
+    maxLevel: 60,
+    title: 'Warp Chains',
+    tagline: 'Linked Portal Jumps',
+    description:
+      'Linked Warp Portals chain across the board to catapult tokens between distant zones!',
+    accentColor: 'text-sky-300 border-sky-400/55',
+  },
+  {
+    groupIndex: 3,
+    id: 'rival_streaks',
+    rangeLabel: 'Levels 61–80',
+    minLevel: 61,
+    maxLevel: 80,
+    title: 'Rival Clash & Streaks',
+    tagline: 'Fierce AI · Star & Boost Combos',
+    description:
+      'Stronger Rival AI! Landing on Star & Boost tiles builds a Streak Bonus for extra points & coins.',
+    accentColor: 'text-fuchsia-300 border-fuchsia-400/55',
+  },
+  {
+    groupIndex: 4,
+    id: 'grand_finale',
+    rangeLabel: 'Levels 81–100',
+    minLevel: 81,
+    maxLevel: 100,
+    title: 'Grand Finale',
+    tagline: '20 Turns · High-Tension Sprint',
+    description:
+      'Tighter turns and dense late-board hazards — nail the Exact Roll to Tile 100 before time runs out!',
+    accentColor: 'text-rose-300 border-rose-400/55',
+  },
+];
+
+export function getLevelGroupTwist(level: number): LevelGroupTwist {
+  const idx = Math.min(4, Math.max(0, Math.floor((level - 1) / 20)));
+  return LEVEL_GROUP_TWISTS[idx];
+}
+
+const BOSS_STAGE_CONFIGS: Record<
+  number,
+  { title: string; rival: string; coinBonus: number; summary: string }
+> = {
+  20: {
+    title: 'Savanna King Boss',
+    rival: 'Boss Lion Rex',
+    coinBonus: 160,
+    summary:
+      '24-turn Boss race! Boss Lion Rex ambushes mid-match by shifting a Lion Trap ahead — win for +160 Boss Coins!',
+  },
+  40: {
+    title: 'Canyon Colossus Boss',
+    rival: 'Boss Apex Fang',
+    coinBonus: 200,
+    summary:
+      '23-turn Boss showdown! Boss Apex Fang strikes mid-match with a shifting hazard & dash — win for +200 Boss Coins!',
+  },
+  60: {
+    title: 'Warp Guardian Boss',
+    rival: 'Boss Vortex Titan',
+    coinBonus: 240,
+    summary:
+      '22-turn Boss trial! Boss Vortex Titan shifts a Mud Sink trap & surges mid-match — win for +240 Boss Coins!',
+  },
+  80: {
+    title: 'Storm Titan Boss',
+    rival: 'Boss Storm Claw',
+    coinBonus: 280,
+    summary:
+      '21-turn Boss clash! Boss Storm Claw summons a mid-match Lion ambush & boost — win for +280 Boss Coins!',
+  },
+  100: {
+    title: 'Jumanji Grand Emperor Boss',
+    rival: 'Emperor Apex',
+    coinBonus: 350,
+    summary:
+      '20-turn Final Boss! Emperor Apex shifts a hazard & surges forward mid-match — conquer Tile 100 for +350 Boss Coins!',
+  },
+};
+
+export function getSpecialTwistForLevel(level: number): SpecialLevelTwist | null {
+  if (level % 20 === 0) {
+    const boss = BOSS_STAGE_CONFIGS[level] ?? BOSS_STAGE_CONFIGS[100];
+    return {
+      kind: 'boss',
+      isBoss: true,
+      title: `${boss.title} Showdown`,
+      badgeLabel: `BOSS SHOWDOWN · LV ${level}`,
+      description: boss.summary,
+      accentColor: 'text-rose-200 border-amber-400/80',
+      bossRivalName: boss.rival,
+      bossCoinBonus: boss.coinBonus,
+    };
+  }
+
+  if (level % 5 === 0) {
+    const slot = Math.floor((level % 20) / 5); // 1 -> 5s, 2 -> 10s, 3 -> 15s
+    if (slot === 1) {
+      return {
+        kind: 'stampede',
+        isBoss: false,
+        title: 'Wild Stampede & Wind Gusts',
+        badgeLabel: `MILESTONE TWIST · LV ${level}`,
+        description:
+          'Stampede Wind tiles push/pull tokens with +20 Coin bursts! Extra Lion Bites & +3 Stampede Boosts active.',
+        accentColor: 'text-orange-200 border-orange-400/70',
+      };
+    }
+    if (slot === 2) {
+      return {
+        kind: 'coin_rush',
+        isBoss: false,
+        title: 'Cursed Six & Coin Rush',
+        badgeLabel: `MILESTONE TWIST · LV ${level}`,
+        description:
+          'Every 6 rolled pays +15 Coins (3rd 6 still crashes)! Extra Stars, Mystery Chests & +25 Coins on Shields.',
+        accentColor: 'text-amber-200 border-amber-400/70',
+      };
+    }
+    return {
+      kind: 'quicksand',
+      isBoss: false,
+      title: 'Quicksand & Warp Surge',
+      badgeLabel: `MILESTONE TWIST · LV ${level}`,
+      description:
+        'Swampy Mud Traps plunge tokens deep while Linked Warp Chains pop you out across the board!',
+      accentColor: 'text-yellow-200 border-yellow-500/70',
+    };
+  }
+
+  return null;
+}
+
+

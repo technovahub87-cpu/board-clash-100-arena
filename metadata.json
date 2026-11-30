@@ -1,0 +1,6 @@
+{
+  "name": "Board Clash: 100 Arena",
+  "description": "Free-to-play 3D arcade board race to tile 100 with tactical power-ups, smart AI and online-style matches, and dynamic themed arenas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
