@@ -79,6 +79,20 @@ class SoundEngine {
     }
   }
 
+  public setBgmTheme(themeName?: string) {
+    const key = String(themeName || '').toLowerCase();
+    let mood: MusicMood = 'jungle';
+    if (key.includes('sea') || key.includes('ocean') || key.includes('crystal') || key.includes('water')) {
+      mood = 'sea';
+    } else if (key.includes('boss') || key.includes('volcano') || key.includes('dark') || key.includes('shadow')) {
+      mood = 'boss';
+    }
+    this.currentMood = mood;
+    if (!this.muted) {
+      this.startBgm(mood);
+    }
+  }
+
   public playTone(
     freq: number,
     duration: number,
@@ -200,6 +214,11 @@ class SoundEngine {
     this.playTone(540, 0.06, 'triangle', 0.11, 760);
   }
 
+  public playDiceTick(tickIndex = 0) {
+    const pitch = 240 + (tickIndex % 5) * 42;
+    this.playTone(pitch, 0.045, 'square', 0.07, pitch * 1.15);
+  }
+
   public playDiceRoll() {
     for (let i = 0; i < 6; i++) {
       this.playTone(210 + i * 55 + (i % 2) * 35, 0.055, 'square', 0.08, undefined, i * 0.065);
@@ -207,9 +226,13 @@ class SoundEngine {
     this.playNoiseBurst(0.18, 1200, 1.5, 0.09, 0.36);
   }
 
+  public playHop(stepIndex = 0) {
+    const base = 270 + Math.min(10, stepIndex) * 26;
+    this.playTone(base, 0.085, 'sine', 0.12, base * 1.38);
+  }
+
   public playStep(stepIndex = 0) {
-    const base = 260 + Math.min(8, stepIndex) * 24;
-    this.playTone(base, 0.09, 'sine', 0.12, base * 1.32);
+    this.playHop(stepIndex);
   }
 
   public playLadderClimb() {
