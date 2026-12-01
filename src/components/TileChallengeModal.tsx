@@ -1,19 +1,28 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Camera,
   CheckCircle2,
   Coins,
   Dices,
+  Film,
+  Globe,
   HelpCircle,
   Puzzle,
   Shield,
   Sparkles,
+  Swords,
   Timer,
   XCircle,
   Zap,
 } from 'lucide-react';
 import { TileChallengeResolution, VoiceLanguage } from '../types/game';
 import { soundEngine } from '../utils/soundEngine';
-import { ActiveTileChallenge, getChallengePromptText } from '../utils/tileChallenges';
+import {
+  ActiveTileChallenge,
+  ClashTacticMove,
+  getChallengePromptText,
+} from '../utils/tileChallenges';
+import { VisualCardArt } from './VisualCardArt';
 
 interface TileChallengeModalProps {
   visible: boolean;
@@ -65,7 +74,11 @@ export const TileChallengeModal: React.FC<TileChallengeModalProps> = ({
     const startSec =
       challenge.data.kind === 'risk' ? 12 : challenge.data.durationSec;
     setTimeLeft(startSec);
-    soundEngine.playRiddlePrompt();
+    if (challenge.data.kind === 'clash') {
+      soundEngine.playJumanjiDrum();
+    } else {
+      soundEngine.playRiddlePrompt();
+    }
 
     let remaining = startSec;
     timerIdRef.current = window.setInterval(() => {
@@ -94,6 +107,36 @@ export const TileChallengeModal: React.FC<TileChallengeModalProps> = ({
               summary: `Risk Safe Path (+${safeSteps} Step, +${safeCoins} Coins)`,
             });
           }, 950);
+        } else if (challenge.data.kind === 'clash') {
+          const clashRivalName = challenge.data.rivalName;
+          const loseSteps =
+            challenge.data.blitzQuiz?.loseSteps ??
+            challenge.data.tactics?.[0]?.loseSteps ??
+            3;
+          const loseCoins =
+            challenge.data.blitzQuiz?.loseCoins ??
+            challenge.data.tactics?.[0]?.loseCoins ??
+            10;
+          soundEngine.playRivalClashSfx(false);
+          setOutcome({
+            won: false,
+            headline:
+              voiceLang === 'hi'
+                ? 'समय समाप्त — प्रतिद्वंद्वी का वार!'
+                : `Time Up — ${clashRivalName} Struck First!`,
+            detail: shieldArmed
+              ? 'Your armed Shield is ready to block!'
+              : `-${loseSteps} Steps${loseCoins > 0 ? ` & -${loseCoins} Coins` : ''}`,
+          });
+          resolveTimeoutRef.current = window.setTimeout(() => {
+            onResolve({
+              won: false,
+              stepsDelta: -loseSteps,
+              coinsDelta: -loseCoins,
+              rivalDelta: 0,
+              summary: `Clash timed out! ${clashRivalName} took the edge.`,
+            });
+          }, 1050);
         } else {
           const loseSteps = challenge.data.loseSteps;
           soundEngine.playEventSetback();
@@ -115,16 +158,67 @@ export const TileChallengeModal: React.FC<TileChallengeModalProps> = ({
     }, 1000);
 
     return cleanupTimers;
-  }, [challenge, cleanupTimers, onResolve, visible, voiceLang]);
+  }, [challenge, cleanupTimers, onResolve, shieldArmed, visible, voiceLang]);
 
   if (!visible || !challenge) return null;
 
   const { data, tileNumber } = challenge;
   const maxDuration = data.kind === 'risk' ? 12 : data.durationSec;
-  const timerPct = Math.max(0, Math.min(100, Math.round((timeLeft / maxDuration) * 100)));
+  const timerPct = Math.max(
+    0,
+    Math.min(100, Math.round((timeLeft / maxDuration) * 100))
+  );
 
   const handleOptionSelect = (idx: number) => {
     if (resolvedRef.current || data.kind === 'risk') return;
+
+    if (data.kind === 'clash' && data.clashStyle === 'blitz' && data.blitzQuiz) {
+      resolvedRef.current = true;
+      cleanupTimers();
+      setSelectedIdx(idx);
+      const q = data.blitzQuiz;
+      const won = idx === q.correctIndex;
+      soundEngine.playRivalClashSfx(won);
+      if (won) {
+        setOutcome({
+          won: true,
+          headline: `CLASH WON! +${q.winSteps} Steps & +${q.winCoins} Coins!`,
+          detail: `${data.rivalName} knocked ${q.winRivalDelta} steps back!`,
+        });
+        resolveTimeoutRef.current = window.setTimeout(() => {
+          onResolve({
+            won: true,
+            stepsDelta: q.winSteps,
+            coinsDelta: q.winCoins,
+            rivalDelta: q.winRivalDelta,
+            summary: `Clash Blitz Won! +${q.winSteps} Steps, +${q.winCoins} Coins & ${data.rivalName} ${q.winRivalDelta}!`,
+          });
+        }, 1150);
+      } else {
+        setOutcome({
+          won: false,
+          headline: shieldArmed
+            ? 'Clash Missed — Shield Ready!'
+            : `${data.rivalName} Won the Clash!`,
+          detail: shieldArmed
+            ? 'Armed Shield blocks the Clash setback!'
+            : `-${q.loseSteps} Steps & -${q.loseCoins} Coins`,
+        });
+        resolveTimeoutRef.current = window.setTimeout(() => {
+          onResolve({
+            won: false,
+            stepsDelta: -q.loseSteps,
+            coinsDelta: -q.loseCoins,
+            rivalDelta: 0,
+            summary: `Clash Blitz Lost! -${q.loseSteps} Steps.`,
+          });
+        }, 1150);
+      }
+      return;
+    }
+
+    if (data.kind === 'clash') return;
+
     resolvedRef.current = true;
     cleanupTimers();
     setSelectedIdx(idx);
@@ -148,7 +242,17 @@ export const TileChallengeModal: React.FC<TileChallengeModalProps> = ({
           won: true,
           stepsDelta: data.winSteps,
           coinsDelta: data.winCoins,
-          summary: `${data.kind === 'riddle' ? 'Riddle' : 'Puzzle'} Solved! +${data.winSteps} Steps & +${data.winCoins} Coins!`,
+          summary: `${
+            data.kind === 'riddle'
+              ? data.subCategory === 'gk'
+                ? 'GK'
+                : data.subCategory === 'filmy'
+                ? 'Filmy Trivia'
+                : data.subCategory === 'visual'
+                ? 'Visual ID'
+                : 'Riddle'
+              : 'Puzzle'
+          } Solved! +${data.winSteps} Steps & +${data.winCoins} Coins!`,
         });
       }, 1150);
     } else {
@@ -163,7 +267,52 @@ export const TileChallengeModal: React.FC<TileChallengeModalProps> = ({
           won: false,
           stepsDelta: -data.loseSteps,
           coinsDelta: 0,
-          summary: `${data.kind === 'riddle' ? 'Riddle' : 'Puzzle'} Missed! -${data.loseSteps} Steps.`,
+          summary: `Challenge Missed! -${data.loseSteps} Steps.`,
+        });
+      }, 1150);
+    }
+  };
+
+  const handleClashTactic = (move: ClashTacticMove) => {
+    if (resolvedRef.current || data.kind !== 'clash') return;
+    resolvedRef.current = true;
+    cleanupTimers();
+
+    const won = Math.random() < move.winChance;
+    soundEngine.playRivalClashSfx(won);
+    if (won) {
+      soundEngine.playCoinFanfare();
+      setOutcome({
+        won: true,
+        headline: `${getChallengePromptText(voiceLang, move.labelEn, move.labelHi)} LANDED!`,
+        detail: getChallengePromptText(voiceLang, move.rewardEn, move.rewardHi),
+      });
+      resolveTimeoutRef.current = window.setTimeout(() => {
+        onResolve({
+          won: true,
+          stepsDelta: move.winSteps,
+          coinsDelta: move.winCoins,
+          rivalDelta: move.winRivalDelta,
+          summary: `${move.labelEn} succeeded vs ${data.rivalName}!`,
+        });
+      }, 1150);
+    } else {
+      setOutcome({
+        won: false,
+        headline: shieldArmed
+          ? 'Rival Countered — Shield Ready!'
+          : `${data.rivalName} Countered!`,
+        detail: shieldArmed
+          ? 'Your armed Shield blocks the Clash penalty!'
+          : `-${move.loseSteps} Steps${move.loseCoins > 0 ? ` & -${move.loseCoins} Coins` : ''}`,
+      });
+      resolveTimeoutRef.current = window.setTimeout(() => {
+        onResolve({
+          won: false,
+          stepsDelta: -move.loseSteps,
+          coinsDelta: -move.loseCoins,
+          rivalDelta: 0,
+          summary: `${data.rivalName} countered your ${move.labelEn}!`,
         });
       }, 1150);
     }
@@ -213,8 +362,12 @@ export const TileChallengeModal: React.FC<TileChallengeModalProps> = ({
       soundEngine.playEventSetback();
       setOutcome({
         won: false,
-        headline: shieldArmed ? 'Dare Missed — Shield Ready!' : `Risk Backfired! -${data.gambleLoseSteps} Steps!`,
-        detail: shieldArmed ? 'Your armed Shield can block this penalty!' : 'Better luck next tile!',
+        headline: shieldArmed
+          ? 'Dare Missed — Shield Ready!'
+          : `Risk Backfired! -${data.gambleLoseSteps} Steps!`,
+        detail: shieldArmed
+          ? 'Your armed Shield can block this penalty!'
+          : 'Better luck next tile!',
       });
       resolveTimeoutRef.current = window.setTimeout(() => {
         onResolve({
@@ -228,29 +381,103 @@ export const TileChallengeModal: React.FC<TileChallengeModalProps> = ({
   };
 
   const accentBorder =
-    data.kind === 'riddle'
-      ? 'border-teal-400/70'
+    data.kind === 'clash'
+      ? 'border-rose-400/80'
+      : data.kind === 'riddle'
+      ? data.subCategory === 'gk'
+        ? 'border-sky-400/75'
+        : data.subCategory === 'filmy'
+        ? 'border-fuchsia-400/75'
+        : data.subCategory === 'visual'
+        ? 'border-cyan-400/75'
+        : 'border-teal-400/75'
       : data.kind === 'puzzle'
-      ? 'border-indigo-400/70'
+      ? 'border-indigo-400/75'
       : 'border-amber-400/75';
 
   const headerKicker =
-    data.kind === 'riddle'
-      ? `TILE #${tileNumber} · JUNGLE RIDDLE (PAHELI)`
+    data.kind === 'clash'
+      ? `TILE #${tileNumber} · RIVAL CLASH & TWIST`
+      : data.kind === 'riddle'
+      ? data.subCategory === 'gk'
+        ? `TILE #${tileNumber} · GENERAL KNOWLEDGE`
+        : data.subCategory === 'filmy'
+        ? `TILE #${tileNumber} · FILMY & FUN TRIVIA`
+        : data.subCategory === 'visual'
+        ? `TILE #${tileNumber} · VISUAL ID CARD`
+        : `TILE #${tileNumber} · JUNGLE RIDDLE (PAHELI)`
       : data.kind === 'puzzle'
       ? `TILE #${tileNumber} · ${data.categoryLabel.toUpperCase()}`
       : `TILE #${tileNumber} · RISK OR REWARD`;
 
+  const headerTitle =
+    data.kind === 'clash'
+      ? getChallengePromptText(voiceLang, data.titleEn, data.titleHi)
+      : data.kind === 'riddle'
+      ? data.subCategory === 'gk'
+        ? voiceLang === 'hi'
+          ? 'सामान्य ज्ञान चैलेंज!'
+          : 'Brainy GK Challenge!'
+        : data.subCategory === 'filmy'
+        ? voiceLang === 'hi'
+          ? 'फ़िल्मी मस्ती क्विज़!'
+          : 'Filmy & Fun Quiz!'
+        : data.subCategory === 'visual'
+        ? voiceLang === 'hi'
+          ? 'तस्वीर पहचानो चैलेंज!'
+          : 'Spot & Identify!'
+        : voiceLang === 'hi'
+        ? 'पहेली सुलझाएँ!'
+        : 'Solve the Riddle!'
+      : data.kind === 'puzzle'
+      ? voiceLang === 'hi'
+        ? 'तेज़ दिमाग़ पज़ल!'
+        : 'Quick Timed Puzzle!'
+      : getChallengePromptText(voiceLang, data.titleEn, data.titleHi);
+
+  const activeVisualId =
+    data.kind === 'riddle'
+      ? data.visualId
+      : data.kind === 'clash'
+      ? data.blitzQuiz?.visualId
+      : undefined;
+
+  const winStepsLabel =
+    data.kind === 'risk'
+      ? `+${data.gambleWinSteps} Steps & +${data.gambleWinCoins} Coins`
+      : data.kind === 'clash'
+      ? data.blitzQuiz
+        ? `+${data.blitzQuiz.winSteps} Steps, +${data.blitzQuiz.winCoins} Coins & Rival -3`
+        : 'Steal Coins & Push Rival -3!'
+      : `+${data.winSteps} Steps & +${data.winCoins} Coins`;
+
+  const failLabel =
+    data.kind === 'risk'
+      ? `-${data.gambleLoseSteps} Steps`
+      : data.kind === 'clash'
+      ? data.blitzQuiz
+        ? `-${data.blitzQuiz.loseSteps} Steps & -${data.blitzQuiz.loseCoins} Coins`
+        : '-2/-3 Steps or -15 Coins'
+      : `-${data.loseSteps} Steps`;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#060918]/86 p-3 sm:p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#060918]/88 p-3">
       <div
-        className={`w-full max-w-lg max-h-[85vh] rounded-2xl border-2 ${accentBorder} bg-[#0b132b] p-4 shadow-2xl flex flex-col gap-3 overflow-hidden`}
+        className={`w-full max-w-lg max-h-[85vh] rounded-2xl border-2 ${accentBorder} bg-[#0b132b] p-3.5 sm:p-4 shadow-2xl flex flex-col gap-2.5 overflow-hidden`}
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+        <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-slate-900">
-              {data.kind === 'riddle' ? (
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-slate-900">
+              {data.kind === 'clash' ? (
+                <Swords className="h-5 w-5 text-rose-300" />
+              ) : data.kind === 'riddle' && data.subCategory === 'gk' ? (
+                <Globe className="h-5 w-5 text-sky-300" />
+              ) : data.kind === 'riddle' && data.subCategory === 'filmy' ? (
+                <Film className="h-5 w-5 text-fuchsia-300" />
+              ) : data.kind === 'riddle' && data.subCategory === 'visual' ? (
+                <Camera className="h-5 w-5 text-cyan-300" />
+              ) : data.kind === 'riddle' ? (
                 <HelpCircle className="h-5 w-5 text-teal-300" />
               ) : data.kind === 'puzzle' ? (
                 <Puzzle className="h-5 w-5 text-indigo-300" />
@@ -262,16 +489,8 @@ export const TileChallengeModal: React.FC<TileChallengeModalProps> = ({
               <div className="text-[10px] font-black uppercase tracking-wider text-amber-300 truncate">
                 {headerKicker}
               </div>
-              <h2 className="font-display text-lg font-black text-white truncate">
-                {data.kind === 'riddle'
-                  ? voiceLang === 'hi'
-                    ? 'पहेली सुलझाएँ!'
-                    : 'Solve the Riddle!'
-                  : data.kind === 'puzzle'
-                  ? voiceLang === 'hi'
-                    ? 'तेज़ दिमाग़ पज़ल!'
-                    : 'Quick Timed Puzzle!'
-                  : getChallengePromptText(voiceLang, data.titleEn, data.titleHi)}
+              <h2 className="font-display text-base sm:text-lg font-black text-white truncate">
+                {headerTitle}
               </h2>
             </div>
           </div>
@@ -289,10 +508,12 @@ export const TileChallengeModal: React.FC<TileChallengeModalProps> = ({
         </div>
 
         {/* Countdown Progress Bar */}
-        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800 shrink-0">
           <div
             className={`h-full rounded-full transition-all duration-300 ${
               timeLeft <= 4
+                ? 'bg-rose-400'
+                : data.kind === 'clash'
                 ? 'bg-rose-400'
                 : data.kind === 'riddle'
                 ? 'bg-teal-400'
@@ -305,36 +526,36 @@ export const TileChallengeModal: React.FC<TileChallengeModalProps> = ({
         </div>
 
         {/* Stakes Strip */}
-        <div className="flex items-center justify-center gap-2 flex-wrap text-xs font-black">
-          <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-1 text-emerald-200">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>
-              Win: +{data.kind === 'risk' ? data.gambleWinSteps : data.winSteps} Steps &amp; +
-              {data.kind === 'risk' ? data.gambleWinCoins : data.winCoins} Coins
-            </span>
+        <div className="flex items-center justify-center gap-1.5 flex-wrap text-[11px] font-black shrink-0">
+          <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 text-emerald-200">
+            <Sparkles className="h-3 w-3" />
+            <span>Win: {winStepsLabel}</span>
           </span>
-          <span className="rounded-lg border border-rose-400/40 bg-rose-500/15 px-2.5 py-1 text-rose-200">
-            Fail: -{data.kind === 'risk' ? data.gambleLoseSteps : data.loseSteps} Steps
+          <span className="rounded-lg border border-rose-400/40 bg-rose-500/15 px-2 py-0.5 text-rose-200">
+            Fail: {failLabel}
           </span>
           {shieldArmed && (
-            <span className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/45 bg-cyan-500/15 px-2 py-1 text-cyan-200">
-              <Shield className="h-3.5 w-3.5" />
+            <span className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/45 bg-cyan-500/15 px-2 py-0.5 text-cyan-200">
+              <Shield className="h-3 w-3" />
               <span>Shield Armed</span>
             </span>
           )}
         </div>
 
+        {/* Optional Visual Identification Artwork */}
+        {activeVisualId && <VisualCardArt visualId={activeVisualId} />}
+
         {/* Prompt Card */}
-        <div className="rounded-xl border border-slate-700/80 bg-[#111c3d] p-3.5 text-center">
-          <p className="font-display text-base sm:text-lg font-bold leading-snug text-white">
+        <div className="rounded-xl border border-slate-700/80 bg-[#111c3d] px-3 py-2.5 text-center shrink-0">
+          <p className="font-display text-sm sm:text-base font-bold leading-snug text-white">
             {getChallengePromptText(voiceLang, data.promptEn, data.promptHi)}
           </p>
         </div>
 
-        {/* Interactive Body: Options OR Risk Buttons OR Outcome Banner */}
+        {/* Interactive Body */}
         {outcome ? (
           <div
-            className={`flex items-center gap-3 rounded-xl border-2 p-3.5 ${
+            className={`flex items-center gap-3 rounded-xl border-2 p-3 ${
               outcome.won
                 ? 'border-emerald-400 bg-emerald-500/15 text-emerald-100'
                 : 'border-rose-400 bg-rose-500/15 text-rose-100'
@@ -355,20 +576,22 @@ export const TileChallengeModal: React.FC<TileChallengeModalProps> = ({
             <button
               type="button"
               onClick={() => handleRiskChoice(false)}
-              className="flex flex-col items-center justify-center gap-1 rounded-xl border-2 border-emerald-400/60 bg-emerald-500/15 px-4 py-3 text-center hover:bg-emerald-500/25 active:scale-95 cursor-pointer"
+              className="flex flex-col items-center justify-center gap-1 rounded-xl border-2 border-emerald-400/60 bg-emerald-500/15 px-4 py-2.5 text-center hover:bg-emerald-500/25 active:scale-95 cursor-pointer"
             >
               <span className="font-display text-sm font-black text-emerald-200">
                 Play Safe
               </span>
               <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-100">
                 <Coins className="h-3.5 w-3.5 text-amber-300" />
-                <span>+{data.safeSteps} Step &amp; +{data.safeCoins} Coins</span>
+                <span>
+                  +{data.safeSteps} Step &amp; +{data.safeCoins} Coins
+                </span>
               </span>
             </button>
             <button
               type="button"
               onClick={() => handleRiskChoice(true)}
-              className="flex flex-col items-center justify-center gap-1 rounded-xl border-2 border-amber-400 bg-amber-400 px-4 py-3 text-center text-slate-950 shadow-lg hover:bg-amber-300 active:scale-95 cursor-pointer"
+              className="flex flex-col items-center justify-center gap-1 rounded-xl border-2 border-amber-400 bg-amber-400 px-4 py-2.5 text-center text-slate-950 shadow-lg hover:bg-amber-300 active:scale-95 cursor-pointer"
             >
               <span className="inline-flex items-center gap-1.5 font-display text-sm font-black">
                 <Dices className="h-4 w-4" />
@@ -379,13 +602,40 @@ export const TileChallengeModal: React.FC<TileChallengeModalProps> = ({
               </span>
             </button>
           </div>
+        ) : data.kind === 'clash' && data.clashStyle === 'duel' && data.tactics ? (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {data.tactics.map((move) => (
+              <button
+                key={move.id}
+                type="button"
+                onClick={() => handleClashTactic(move)}
+                className="flex flex-col items-center justify-center gap-1 rounded-xl border-2 border-rose-400/65 bg-rose-500/15 px-2.5 py-2.5 text-center hover:bg-rose-500/25 active:scale-95 cursor-pointer"
+              >
+                <span className="font-display text-sm font-black text-amber-200">
+                  {getChallengePromptText(voiceLang, move.labelEn, move.labelHi)}
+                </span>
+                <span className="text-[11px] font-bold text-white leading-tight">
+                  {getChallengePromptText(voiceLang, move.rewardEn, move.rewardHi)}
+                </span>
+                <span className="text-[10px] font-black text-rose-200/90">
+                  {Math.round(move.winChance * 100)}% Clash Odds
+                </span>
+              </button>
+            ))}
+          </div>
         ) : (
           <div className="grid grid-cols-2 gap-2">
-            {(data.kind === 'riddle'
+            {(data.kind === 'clash' && data.blitzQuiz
+              ? voiceLang === 'hi'
+                ? data.blitzQuiz.optionsHi
+                : data.blitzQuiz.optionsEn
+              : data.kind === 'riddle'
               ? voiceLang === 'hi'
                 ? data.optionsHi
                 : data.optionsEn
-              : data.options
+              : data.kind === 'puzzle'
+              ? data.options
+              : []
             ).map((opt, idx) => {
               const isSelected = selectedIdx === idx;
               return (
@@ -393,7 +643,7 @@ export const TileChallengeModal: React.FC<TileChallengeModalProps> = ({
                   key={`${opt}-${idx}`}
                   type="button"
                   onClick={() => handleOptionSelect(idx)}
-                  className={`rounded-xl border-2 px-3 py-2.5 text-sm font-black transition-all active:scale-95 cursor-pointer ${
+                  className={`rounded-xl border-2 px-3 py-2 text-xs sm:text-sm font-black transition-all active:scale-95 cursor-pointer ${
                     isSelected
                       ? 'border-amber-300 bg-amber-400 text-slate-950'
                       : 'border-slate-700 bg-slate-900/90 text-white hover:border-cyan-400 hover:bg-slate-800'

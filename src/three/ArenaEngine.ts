@@ -1120,6 +1120,13 @@ export class ArenaEngine {
         roughness: 0.26,
         metalness: 0.58,
       }),
+      clash: new THREE.MeshStandardMaterial({
+        color: 0xbe123c,
+        emissive: 0x881337,
+        emissiveIntensity: 0.48,
+        roughness: 0.24,
+        metalness: 0.65,
+      }),
       lion: new THREE.MeshStandardMaterial({
         color: 0xc2410c,
         emissive: 0x7c2d12,
@@ -1337,6 +1344,21 @@ export class ArenaEngine {
           const beacon = new THREE.Mesh(lionSpikeGeo, chestGoldMat);
           beacon.position.set(tile.x + cx, 0.42, tile.z + cz);
           this.boardGroup.add(beacon);
+        });
+      } else if (tile.type === 'clash') {
+        const clashRing = new THREE.Mesh(portalTorusGeo, goToStartMat);
+        clashRing.scale.setScalar(0.84);
+        clashRing.position.set(tile.x, 0.41, tile.z);
+        this.boardGroup.add(clashRing);
+        this.portalRings.push(clashRing);
+        const corners = [
+          [-0.95, -0.95],
+          [0.95, 0.95],
+        ];
+        corners.forEach(([cx, cz]) => {
+          const spire = new THREE.Mesh(lionSpikeGeo, chestGoldMat);
+          spire.position.set(tile.x + cx, 0.44, tile.z + cz);
+          this.boardGroup.add(spire);
         });
       } else if (tile.type === 'portal') {
         const portalRing = new THREE.Mesh(portalTorusGeo, portalMat);
@@ -1775,6 +1797,137 @@ export class ArenaEngine {
     this.spawnLandingBurst(endPos, won ? 0xfacc15 : 0xf97316);
     await this.waitMs(420);
     this.clearCameraFocus();
+  }
+
+  public async playRivalClashEffect(
+    actorOwner: TurnOwner,
+    fromTileNum: number,
+    toTileNum: number,
+    otherOwner: TurnOwner,
+    otherFromTile: number,
+    otherToTile: number,
+    won: boolean
+  ): Promise<void> {
+    const burstColor = won ? 0xfacc15 : 0xf43f5e;
+    const actorPos = this.getTileSurfacePos(fromTileNum, actorOwner);
+    const otherPos = this.getTileSurfacePos(otherFromTile, otherOwner);
+
+    this.focusOnTile(fromTileNum, 8.0, 8.8);
+    this.spawnLandingBurst(actorPos, burstColor);
+    this.spawnLandingBurst(otherPos, won ? 0xfb7185 : 0x22d3ee);
+    await this.waitMs(360);
+    if (this.disposed) return;
+
+    if (otherToTile !== otherFromTile) {
+      const otherDir = otherToTile >= otherFromTile ? 1 : -1;
+      let oc = otherFromTile;
+      while (oc !== otherToTile) {
+        if (this.disposed) return;
+        oc += otherDir;
+        await this.animateTokenStep(
+          otherOwner,
+          oc,
+          won ? 0xfb7185 : 0x34d399,
+          170
+        );
+      }
+    }
+
+    if (toTileNum !== fromTileNum) {
+      const dir = toTileNum >= fromTileNum ? 1 : -1;
+      let curr = fromTileNum;
+      while (curr !== toTileNum) {
+        if (this.disposed) return;
+        curr += dir;
+        await this.animateTokenStep(actorOwner, curr, burstColor, 180);
+      }
+    }
+
+    if (this.disposed) return;
+    this.focusOnTile(toTileNum, 8.4, 9.0);
+    this.spawnLandingBurst(
+      this.getTileSurfacePos(toTileNum, actorOwner),
+      won ? 0x34d399 : 0xf97316
+    );
+    await this.waitMs(380);
+    this.clearCameraFocus();
+  }
+
+  public async focusOnTileForEvent(
+    owner: TurnOwner,
+    tileNum: number,
+    accentHex = 0x38bdf8,
+    holdMs = 520,
+    keepFocus = false
+  ): Promise<void> {
+    const pos = this.getTileSurfacePos(tileNum, owner);
+    this.focusOnTile(tileNum, 7.8, 8.4);
+    this.spawnLandingBurst(pos, accentHex);
+    await this.waitMs(holdMs);
+    if (!keepFocus && !this.disposed) {
+      this.clearCameraFocus();
+    }
+  }
+
+  public async playSurpriseRevealEffect(
+    owner: TurnOwner,
+    tileNum: number,
+    keepFocus = false
+  ): Promise<void> {
+    const pos = this.getTileSurfacePos(tileNum, owner);
+    this.focusOnTile(tileNum, 7.6, 8.2);
+    this.spawnLandingBurst(pos, 0xd946ef);
+    this.spawnLandingBurst(pos, 0xfacc15);
+    this.playSparkleMoment(owner, tileNum, 0xfacc15);
+    await this.waitMs(950);
+    if (!keepFocus && !this.disposed) {
+      this.clearCameraFocus();
+    }
+  }
+
+  public async playShieldBlockHighlightEffect(
+    owner: TurnOwner,
+    tileNum: number
+  ): Promise<void> {
+    const pos = this.getTileSurfacePos(tileNum, owner);
+    const state = owner === 'player' ? this.playerState : this.rivalState;
+    this.focusOnTile(tileNum, 7.8, 8.4);
+    this.spawnShieldBlockFx(pos);
+    this.spawnLandingBurst(pos, 0x22d3ee);
+    state.bouncePhase = 1;
+    await this.waitMs(550);
+    if (this.disposed) return;
+    this.spawnShieldBlockFx(pos);
+    await this.waitMs(650);
+    if (!this.disposed) {
+      this.clearCameraFocus();
+    }
+  }
+
+  public async playFireworkBurstEffect(
+    owner: TurnOwner,
+    tileNum: number
+  ): Promise<void> {
+    const pos = this.getTileSurfacePos(tileNum, owner);
+    this.focusOnTile(tileNum, 7.8, 8.4);
+    this.spawnConfettiBurst(pos, 26);
+    const colors = [0xfacc15, 0x22d3ee, 0xf472b6, 0x34d399];
+    for (let i = 0; i < colors.length; i++) {
+      if (this.disposed) return;
+      _vec3A.copy(pos);
+      _vec3A.y += 0.45 + (i % 2) * 0.72;
+      _vec3A.x += Math.cos(i * 1.57) * 0.62;
+      _vec3A.z += Math.sin(i * 1.57) * 0.62;
+      this.spawnLandingBurst(_vec3A, colors[i]);
+      if (i % 2 === 1) {
+        this.spawnConfettiBurst(_vec3A, 14);
+      }
+      await this.waitMs(175);
+    }
+    await this.waitMs(420);
+    if (!this.disposed) {
+      this.clearCameraFocus();
+    }
   }
 
   public async playLionBiteEffect(
@@ -2402,7 +2555,11 @@ export class ArenaEngine {
     this.clearCameraFocus();
   }
 
-  public async playMysteryChestEffect(owner: TurnOwner, tileNum: number): Promise<void> {
+  public async playMysteryChestEffect(
+    owner: TurnOwner,
+    tileNum: number,
+    keepFocus = false
+  ): Promise<void> {
     const pos = this.getTileSurfacePos(tileNum, owner);
     const state = owner === 'player' ? this.playerState : this.rivalState;
     this.focusOnTile(tileNum, 7.9, 8.3);
@@ -2477,13 +2634,16 @@ export class ArenaEngine {
     if (this.disposed) return;
     this.spawnLandingBurst(pos, 0xfacc15);
     await this.waitMs(2100);
-    this.clearCameraFocus();
+    if (!keepFocus && !this.disposed) {
+      this.clearCameraFocus();
+    }
   }
 
   public async playWindStampedeEffect(
     owner: TurnOwner,
     tileNum: number,
-    isForward: boolean
+    isForward: boolean,
+    keepFocus = false
   ): Promise<void> {
     const pos = this.getTileSurfacePos(tileNum, owner);
     this.focusOnTile(tileNum, 8.2, 8.6);
@@ -2534,7 +2694,9 @@ export class ArenaEngine {
     if (this.disposed) return;
     this.spawnLandingBurst(pos, isForward ? 0x22d3ee : 0xfbbf24);
     await this.waitMs(1600);
-    this.clearCameraFocus();
+    if (!keepFocus && !this.disposed) {
+      this.clearCameraFocus();
+    }
   }
 
   public async playTripleSixCrashEffect(owner: TurnOwner, tileNum: number): Promise<void> {
@@ -2843,13 +3005,15 @@ export class ArenaEngine {
   ): Promise<void> {
     const startPos = this.getTileSurfacePos(fromTile, owner);
     const state = owner === 'player' ? this.playerState : this.rivalState;
+    this.focusOnTile(fromTile, 8.0, 8.6);
     this.spawnLandingBurst(startPos, 0x34d399);
     state.sinkTimer = 0.14;
     state.sinkDuration = 0.14;
 
-    await this.waitMs(140);
+    await this.waitMs(240);
     if (this.disposed) return;
 
+    this.focusOnTile(toTile, 8.2, 8.8);
     state.funnyMode = 'boing_flip';
     state.funnyDuration = 0.7;
     state.funnyTimer = 0.7;
@@ -2857,17 +3021,21 @@ export class ArenaEngine {
     if (this.disposed) return;
     const endPos = this.getTileSurfacePos(toTile, owner);
     this.spawnConfettiBurst(endPos, 18);
+    await this.waitMs(520);
+    if (!this.disposed) this.clearCameraFocus();
   }
 
   public async playHappyDanceEffect(owner: TurnOwner, tileNum: number): Promise<void> {
     const pos = this.getTileSurfacePos(tileNum, owner);
     const state = owner === 'player' ? this.playerState : this.rivalState;
+    this.focusOnTile(tileNum, 7.8, 8.4);
     state.funnyMode = 'happy_dance';
     state.funnyDuration = 1.65;
     state.funnyTimer = 1.65;
     this.spawnConfettiBurst(pos, 22);
     this.spawnLandingBurst(pos, 0xfacc15);
     await this.waitMs(1500);
+    if (!this.disposed) this.clearCameraFocus();
   }
 
   public async playBossTwistEffect(

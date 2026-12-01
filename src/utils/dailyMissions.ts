@@ -44,10 +44,10 @@ const SLOT_1_POOL: MissionTemplate[] = [
 
 const SLOT_2_POOL: MissionTemplate[] = [
   {
-    idPrefix: 'sky_climber',
+    idPrefix: 'boost_sprinter',
     category: 'climb_or_boost',
-    title: 'Sky Climber',
-    description: 'Climb 2 Ladders, Boosts, or Warp Portals',
+    title: 'Boost & Portal Sprinter',
+    description: 'Trigger 2 Boosts, Portals, or Tile Challenges',
     target: 2,
     rewardCoins: 75,
     rewardPowerUp: 'turbo',
@@ -65,7 +65,7 @@ const SLOT_2_POOL: MissionTemplate[] = [
     idPrefix: 'boost_hopper',
     category: 'climb_or_boost',
     title: 'Jungle Hopper',
-    description: 'Use 3 Ladders, Boosts, or Portals today',
+    description: 'Trigger 3 Boosts, Portals, or Tile Challenges today',
     target: 3,
     rewardCoins: 95,
     rewardPowerUp: 'lucky',
@@ -157,22 +157,29 @@ export function loadOrRefreshDailyMissions(): DailyMissionsState {
         Array.isArray(parsed.missions) &&
         parsed.missions.length === 3
       ) {
-        const sanitized: DailyMission[] = parsed.missions.map((m, idx) => ({
-          id: typeof m.id === 'string' ? m.id : `${todayKey}_m_${idx}`,
-          category: m.category ?? 'roll_dice',
-          title: typeof m.title === 'string' ? m.title : 'Daily Mission',
-          description: typeof m.description === 'string' ? m.description : '',
-          target: Math.max(1, Number(m.target) || 1),
-          progress: Math.max(0, Math.min(Math.max(1, Number(m.target) || 1), Number(m.progress) || 0)),
-          claimed: Boolean(m.claimed),
-          rewardCoins: Math.max(10, Number(m.rewardCoins) || 50),
-          rewardPowerUp:
-            m.rewardPowerUp === 'shield' ||
-            m.rewardPowerUp === 'turbo' ||
-            m.rewardPowerUp === 'lucky'
-              ? m.rewardPowerUp
-              : undefined,
-        }));
+        const sanitized: DailyMission[] = parsed.missions.map((m, idx) => {
+          const rawTitle = typeof m.title === 'string' ? m.title : 'Daily Mission';
+          const rawDesc = typeof m.description === 'string' ? m.description : '';
+          const cleanTitle =
+            rawTitle === 'Sky Climber' ? 'Boost & Portal Sprinter' : rawTitle;
+          const cleanDesc = rawDesc.replace(/Climb 2 Ladders,/gi, 'Trigger 2').replace(/Use 3 Ladders,/gi, 'Trigger 3').replace(/Ladders,?\s*/gi, '');
+          return {
+            id: typeof m.id === 'string' ? m.id : `${todayKey}_m_${idx}`,
+            category: m.category ?? 'roll_dice',
+            title: cleanTitle,
+            description: cleanDesc,
+            target: Math.max(1, Number(m.target) || 1),
+            progress: Math.max(0, Math.min(Math.max(1, Number(m.target) || 1), Number(m.progress) || 0)),
+            claimed: Boolean(m.claimed),
+            rewardCoins: Math.max(10, Number(m.rewardCoins) || 50),
+            rewardPowerUp:
+              m.rewardPowerUp === 'shield' ||
+              m.rewardPowerUp === 'turbo' ||
+              m.rewardPowerUp === 'lucky'
+                ? m.rewardPowerUp
+                : undefined,
+          };
+        });
         return { dayKey: todayKey, missions: sanitized };
       }
     }

@@ -32,8 +32,8 @@ export function getBoardCoordinates(tileNumber: number): {
   return { x, z, row, col };
 }
 
-export function generateBoardTiles(level: number): TileData[] {
-  const rng = createRng(level * 9187 + 1337);
+export function generateBoardTiles(level: number, matchSeed = 0): TileData[] {
+  const rng = createRng(level * 9187 + 1337 + matchSeed * 7919);
   const theme = getThemeForLevel(level);
   const groupTwist = getLevelGroupTwist(level);
   const specialTwist = getSpecialTwistForLevel(level);
@@ -63,11 +63,13 @@ export function generateBoardTiles(level: number): TileData[] {
   };
 
   // Interactive Tile Counts (Zero classic snakes or ladders!)
-  // Early levels emphasize friendly riddles/puzzles; later levels introduce higher-stakes risk & puzzles.
+  // Dynamic shifts across levels 1-100: early levels friendly, later levels add Rival Clash & Risk!
   const riddleCount = isEasy ? 5 : isBoss ? 3 : 4;
   const puzzleCount = isEasy ? 4 : isGrandFinale ? 5 : 4;
   const miniGameTileCount = isCoinRush ? 4 : isEasy ? 2 : 3;
   const riskCount = level < 3 ? 0 : isHazardRush || isGrandFinale ? 4 : isEasy ? 2 : 3;
+  const clashCount =
+    level < 2 ? 0 : isRivalStreaks || isBoss || isGrandFinale ? 4 : isEasy ? 2 : 3;
 
   const boostCount = (isRivalStreaks ? 5 : 4) + (isStampede ? 1 : 0);
   const starCount =
@@ -105,10 +107,10 @@ export function generateBoardTiles(level: number): TileData[] {
         : 1
       : 0;
 
-  // 1. Place Riddles (Paheli) across early/mid/late bands
+  // 1. Place Riddles (Paheli / GK / Filmy / Visual ID)
   const riddleBands: [number, number][] = [
-    [5, 18],
-    [22, 38],
+    [5, 19],
+    [22, 39],
     [42, 60],
     [62, 78],
     [80, 92],
@@ -155,7 +157,23 @@ export function generateBoardTiles(level: number): TileData[] {
     }
   }
 
-  // 4. Place Risk / Reward Gamble Tiles
+  // 4. Place Rival Clash & Twist Tiles
+  const clashBands: [number, number][] = [
+    [12, 31],
+    [35, 58],
+    [61, 82],
+    [83, 94],
+  ];
+  for (let i = 0; i < clashCount; i++) {
+    const [bMin, bMax] = clashBands[i % clashBands.length];
+    const t = pickFreeInBand(bMin, bMax);
+    if (t) {
+      used.add(t);
+      typeMap.set(t, 'clash');
+    }
+  }
+
+  // 5. Place Risk / Reward Gamble Tiles
   const riskBands: [number, number][] = [
     [18, 36],
     [42, 64],
@@ -171,7 +189,7 @@ export function generateBoardTiles(level: number): TileData[] {
     }
   }
 
-  // 5. Place Go To Start Danger Tiles
+  // 6. Place Go To Start Danger Tiles
   for (let i = 0; i < goToStartCount; i++) {
     const t = pickFreeInBand(i === 0 ? 35 : 68, i === 0 ? 64 : 94);
     if (t) {
@@ -180,7 +198,7 @@ export function generateBoardTiles(level: number): TileData[] {
     }
   }
 
-  // 6. Place Lion Bite & Mud Hazards
+  // 7. Place Lion Bite & Mud Hazards
   for (let i = 0; i < lionCount; i++) {
     const t = pickFreeInBand(16, 95);
     if (t) {
@@ -197,7 +215,7 @@ export function generateBoardTiles(level: number): TileData[] {
     }
   }
 
-  // 7. Place Warp Portals
+  // 8. Place Warp Portals
   const placedPortals: number[] = [];
   for (let i = 0; i < portalCount; i++) {
     const t = pickFreeInBand(10 + i * 11, Math.min(86, 30 + i * 14));
@@ -224,7 +242,7 @@ export function generateBoardTiles(level: number): TileData[] {
     }
   });
 
-  // 8. Place Mystery Chests & Stampede Winds
+  // 9. Place Mystery Chests & Stampede Winds
   for (let i = 0; i < chestCount; i++) {
     const t = pickFreeInBand(15 + i * 22, Math.min(91, 35 + i * 24));
     if (t) {
@@ -245,7 +263,7 @@ export function generateBoardTiles(level: number): TileData[] {
     }
   }
 
-  // 9. Place Classic Boosts, Stars, and Red Traps
+  // 10. Place Classic Boosts, Stars, and Red Traps
   for (let i = 0; i < boostCount; i++) {
     const t = pickFreeInBand(7, 91);
     if (t) {
@@ -287,4 +305,61 @@ export function generateBoardTiles(level: number): TileData[] {
 
   void theme;
   return tiles;
+}
+
+/**
+ * Generates dynamic, non-fixed hidden surprise tile numbers across normal tiles
+ * for each match & level (scaled from Lv 1 to Lv 100, never hardcoded to 7/17/27).
+ */
+export function generateDynamicSurpriseNumbers(
+  tiles: TileData[],
+  level: number,
+  matchSeed: number
+): Set<number> {
+  const rng = createRng(level * 4999 + matchSeed * 313 + 71);
+  const normalCandidates = tiles
+    .filter((t) => t.type === 'normal' && t.number >= 4 && t.number <= 95)
+    .map((t) => t.number);
+
+  const bands: [number, number][] = [
+    [4, 24],
+    [25, 48],
+    [49, 72],
+    [73, 95],
+  ];
+  const targetCount = Math.min(
+    normalCandidates.length,
+    level <= 15 ? 6 : level <= 50 ? 8 : 10
+  );
+  const picked = new Set<number>();
+
+  // Guarantee spread across zones while avoiding cliché fixed multiples
+  bands.forEach(([bMin, bMax]) => {
+    const zonePool = normalCandidates.filter(
+      (n) => n >= bMin && n <= bMax && !picked.has(n)
+    );
+    if (zonePool.length > 0) {
+      const idx = Math.floor(rng() * zonePool.length);
+      picked.add(zonePool[idx]);
+    }
+  });
+
+  let guard = 0;
+  while (picked.size < targetCount && guard < 120) {
+    guard += 1;
+    const candidate =
+      normalCandidates[Math.floor(rng() * normalCandidates.length)];
+    if (candidate === undefined || picked.has(candidate)) continue;
+    // Keep at least 2 tiles spacing so surprises feel exciting, not crowded
+    const tooClose =
+      picked.has(candidate - 1) ||
+      picked.has(candidate + 1) ||
+      picked.has(candidate - 2) ||
+      picked.has(candidate + 2);
+    if (!tooClose || guard > 70) {
+      picked.add(candidate);
+    }
+  }
+
+  return picked;
 }

@@ -13,6 +13,7 @@ import {
   Maximize2,
   Pause,
   Shield,
+  SlidersHorizontal,
   Snowflake,
   Sparkles,
   Target,
@@ -63,6 +64,7 @@ interface GameHUDProps {
   onResetCamera: () => void;
   onToggleMute: () => void;
   onToggleVoiceLang: () => void;
+  onOpenSoundSettings: () => void;
   onOpenMissions: () => void;
   onPause: () => void;
 }
@@ -101,6 +103,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
   onResetCamera,
   onToggleMute,
   onToggleVoiceLang,
+  onOpenSoundSettings,
   onOpenMissions,
   onPause,
 }) => {
@@ -282,6 +285,16 @@ export const GameHUD: React.FC<GameHUDProps> = ({
 
               <button
                 type="button"
+                onClick={onOpenSoundSettings}
+                aria-label="Open sound settings"
+                title="Sound Settings (Music, Voice & SFX)"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-amber-300 hover:bg-slate-800 cursor-pointer"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+              </button>
+
+              <button
+                type="button"
                 onClick={onToggleMute}
                 aria-label={muted ? 'Unmute audio' : 'Mute audio'}
                 title={muted ? 'Unmute sound effects' : 'Mute sound effects'}
@@ -426,13 +439,13 @@ export const GameHUD: React.FC<GameHUDProps> = ({
           <span>
             {isPaused
               ? 'PAUSED'
+              : turn === 'rival'
+              ? 'RIVAL TURN'
               : isBusy
               ? 'ROLLING...'
               : isBonusSixRoll
               ? 'BONUS ROLL'
-              : turn === 'player'
-              ? 'ROLL DICE'
-              : 'RIVAL TURN'}
+              : 'ROLL DICE'}
           </span>
         </button>
 

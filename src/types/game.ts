@@ -8,6 +8,7 @@ export type TileType =
   | 'puzzle'
   | 'minigame'
   | 'risk'
+  | 'clash'
   | 'lion'
   | 'mud'
   | 'portal'
@@ -167,6 +168,7 @@ export type DramaticEventKind =
   | 'puzzle'
   | 'minigame'
   | 'risk'
+  | 'clash'
   | 'lion'
   | 'mud'
   | 'portal'
@@ -177,6 +179,7 @@ export type DramaticEventKind =
   | 'crash'
   | 'final_stretch'
   | 'curiosity'
+  | 'surprise'
   | 'boss_twist'
   | 'victory';
 
@@ -187,16 +190,25 @@ export interface DramaticEventNotice {
   detail: string;
 }
 
-export type TileChallengeKind = 'riddle' | 'puzzle' | 'risk';
+export type TileChallengeKind = 'riddle' | 'puzzle' | 'risk' | 'clash';
 
 export interface TileChallengeResolution {
   won: boolean;
   stepsDelta: number;
   coinsDelta: number;
+  rivalDelta?: number;
   summary: string;
 }
 
 export type VoiceLanguage = 'en' | 'hi';
+
+export type VoiceStyleId = 'chulbul_kid' | 'masti_host' | 'natkhat_commentator';
+
+export interface AudioSettings {
+  musicVolume: number; // 0..100
+  voiceVolume: number; // 0..100
+  sfxVolume: number; // 0..100
+}
 
 export type BgmMood = 'adventure' | 'boss' | 'suspense';
 

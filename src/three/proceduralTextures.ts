@@ -70,6 +70,13 @@ export function createTileTopTexture(
     numColor = '#fef3c7';
     badgeText = 'RISK ±5';
     badgeColor = '#fde68a';
+  } else if (tileType === 'clash') {
+    bgTop = '#be123c';
+    bgBot = '#4c0519';
+    borderCol = '#fbbf24';
+    numColor = '#fff1f2';
+    badgeText = 'CLASH ⚡';
+    badgeColor = '#fde047';
   } else if (tileType === 'lion') {
     bgTop = '#9a3412';
     bgBot = '#431407';
@@ -234,6 +241,22 @@ export function createTileTopTexture(
     ctx.moveTo(size / 2 + 12, 72);
     ctx.lineTo(size / 2 + 22, 62);
     ctx.stroke();
+  } else if (tileType === 'clash') {
+    // Crossed lightning / duel clash emblem
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(size / 2 - 20, 72);
+    ctx.lineTo(size / 2 + 18, 40);
+    ctx.moveTo(size / 2 + 20, 72);
+    ctx.lineTo(size / 2 - 18, 40);
+    ctx.stroke();
+    ctx.fillStyle = '#fda4af';
+    ctx.beginPath();
+    ctx.arc(size / 2, 56, 7, 0, Math.PI * 2);
+    ctx.fill();
   } else if (tileType === 'lion') {
     // Triple claw slash
     ctx.strokeStyle = '#fdba74';

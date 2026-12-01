@@ -11,6 +11,7 @@ import {
   RotateCcw,
   ShieldCheck,
   Sparkles,
+  Swords,
   Wind,
   X,
   Zap,
@@ -152,6 +153,12 @@ const EVENT_STYLES: Record<
     kicker: 'text-amber-300',
     title: 'text-amber-100',
   },
+  clash: {
+    border: 'border-rose-400',
+    bg: 'bg-[#290916]/96',
+    kicker: 'text-amber-300',
+    title: 'text-rose-100',
+  },
   lion: {
     border: 'border-orange-400',
     bg: 'bg-[#251107]/96',
@@ -212,6 +219,12 @@ const EVENT_STYLES: Record<
     kicker: 'text-emerald-300',
     title: 'text-emerald-100',
   },
+  surprise: {
+    border: 'border-fuchsia-400',
+    bg: 'bg-[#210935]/96',
+    kicker: 'text-amber-300',
+    title: 'text-fuchsia-100',
+  },
   boss_twist: {
     border: 'border-rose-400',
     bg: 'bg-[#280814]/96',
@@ -236,6 +249,8 @@ function renderEventIcon(kind: DramaticEventKind) {
       return <Gamepad2 className="h-5 w-5 shrink-0 text-fuchsia-300" />;
     case 'risk':
       return <Zap className="h-5 w-5 shrink-0 text-amber-300" />;
+    case 'clash':
+      return <Swords className="h-5 w-5 shrink-0 text-rose-300" />;
     case 'lion':
       return <Flame className="h-5 w-5 shrink-0 text-orange-300" />;
     case 'mud':
@@ -256,6 +271,8 @@ function renderEventIcon(kind: DramaticEventKind) {
       return <Flame className="h-5 w-5 shrink-0 text-amber-300" />;
     case 'boss_twist':
       return <Crown className="h-5 w-5 shrink-0 text-rose-300" />;
+    case 'surprise':
+      return <Sparkles className="h-5 w-5 shrink-0 text-amber-300" />;
     default:
       return <Sparkles className="h-5 w-5 shrink-0 text-emerald-300" />;
   }
@@ -407,5 +424,189 @@ export const CoinRainOverlay: React.FC<CoinRainOverlayProps> = ({ visible }) => 
     />
   );
 };
+
+interface FireworkSpark {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  color: string;
+  size: number;
+  life: number;
+  maxLife: number;
+}
+
+interface TwinkleStar {
+  x: number;
+  y: number;
+  phase: number;
+  speed: number;
+  size: number;
+  color: string;
+}
+
+export const FireworkSparkleOverlay: React.FC<{ visible: boolean }> = ({
+  visible,
+}) => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    if (!visible) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let rafId = 0;
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    window.addEventListener('resize', resize);
+
+    const palette = ['#facc15', '#22d3ee', '#f472b6', '#34d399', '#fb923c', '#ffffff'];
+    const sparks: FireworkSpark[] = [];
+    const twinkles: TwinkleStar[] = Array.from({ length: 28 }, (_, i) => ({
+      x: Math.random() * width,
+      y: Math.random() * height * 0.72,
+      phase: Math.random() * Math.PI * 2,
+      speed: 4.5 + Math.random() * 4.5,
+      size: 2.2 + (i % 3) * 1.4,
+      color: palette[i % palette.length],
+    }));
+
+    const spawnBurst = (cx: number, cy: number, count = 34) => {
+      const baseColor = palette[Math.floor(Math.random() * palette.length)];
+      const accentColor = palette[(palette.indexOf(baseColor) + 2) % palette.length];
+      for (let i = 0; i < count; i++) {
+        const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.22;
+        const speed = 115 + Math.random() * 265;
+        sparks.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(ang) * speed,
+          vy: Math.sin(ang) * speed,
+          color: i % 4 === 0 ? '#ffffff' : i % 2 === 0 ? baseColor : accentColor,
+          size: 2.3 + Math.random() * 2.5,
+          life: 0,
+          maxLife: 0.78 + Math.random() * 0.52,
+        });
+      }
+    };
+
+    // Staggered 3-wave firework rhythm ("pat-pat-pat-CRACKLE!") synced to ~3.5s audio
+    spawnBurst(width * 0.26, height * 0.26, 32);
+    spawnBurst(width * 0.74, height * 0.24, 28);
+    let burstTimer = 0.24;
+    let nextSlot = 2;
+    let lastTime = performance.now();
+
+    const render = (now: number) => {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      burstTimer -= dt;
+      if (burstTimer <= 0) {
+        const slots = [
+          [0.24, 0.27],
+          [0.76, 0.25],
+          [0.5, 0.2],
+          [0.33, 0.38],
+          [0.67, 0.36],
+          [0.44, 0.28],
+          [0.58, 0.24],
+        ];
+        const [rx, ry] = slots[nextSlot % slots.length];
+        spawnBurst(
+          width * (rx + (Math.random() - 0.5) * 0.08),
+          height * (ry + (Math.random() - 0.5) * 0.08),
+          32
+        );
+        nextSlot += 1;
+        burstTimer = nextSlot % 3 === 0 ? 0.22 : 0.34;
+      }
+
+      ctx.clearRect(0, 0, width, height);
+
+      for (let i = 0; i < twinkles.length; i++) {
+        const t = twinkles[i];
+        t.phase += t.speed * dt;
+        const alpha = Math.max(0, Math.sin(t.phase)) * 0.9;
+        if (alpha <= 0.05) continue;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = t.color;
+        ctx.lineWidth = 1.7;
+        ctx.beginPath();
+        ctx.moveTo(t.x - t.size * 2.2, t.y);
+        ctx.lineTo(t.x + t.size * 2.2, t.y);
+        ctx.moveTo(t.x, t.y - t.size * 2.2);
+        ctx.lineTo(t.x, t.y + t.size * 2.2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.life += dt;
+        if (s.life >= s.maxLife) {
+          sparks.splice(i, 1);
+          continue;
+        }
+        const prevX = s.x;
+        const prevY = s.y;
+        s.vy += 175 * dt;
+        s.vx *= 0.985;
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+
+        const alpha = Math.max(0, 1 - s.life / s.maxLife);
+        ctx.save();
+        ctx.globalAlpha = alpha * 0.55;
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = Math.max(1.2, s.size * 0.65);
+        ctx.beginPath();
+        ctx.moveTo(prevX - s.vx * 0.018, prevY - s.vy * 0.018);
+        ctx.lineTo(s.x, s.y);
+        ctx.stroke();
+
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.size * (0.45 + alpha * 0.65), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      rafId = requestAnimationFrame(render);
+    };
+
+    rafId = requestAnimationFrame(render);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', resize);
+    };
+  }, [visible]);
+
+  if (!visible) return null;
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className="pointer-events-none fixed inset-0 z-30 h-full w-full"
+      aria-hidden="true"
+    />
+  );
+};
+
 
 

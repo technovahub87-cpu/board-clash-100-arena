@@ -118,7 +118,7 @@ export const LEVEL_THEMES: LevelTheme[] = [
     difficulty: 'Easy',
     twistTitle: 'Cartoon Savanna Kingdom',
     twistDescription:
-      'Extra 3D Ladders & Boosts lead the way. Roll a 6 for a bonus roll — watch out for Triple Six Crash!',
+      'Extra Boosts & Interactive Trials lead the way. Roll a 6 for a bonus roll — watch out for Triple Six Crash!',
     skyTop: '#0284c7',
     skyBottom: '#fde68a',
     bgHex: 0x7dd3fc,
@@ -148,7 +148,7 @@ export const LEVEL_THEMES: LevelTheme[] = [
     difficulty: 'Advance',
     twistTitle: 'Comic Shapes & Stars Arena',
     twistDescription:
-      'Lion Bite Traps (-4 unless Shielded) & 3D Snakes enter the board alongside tougher rival rolls!',
+      'Lion Bite Traps (-4 unless Shielded) & Mud Sinks enter the board alongside tougher rival rolls!',
     skyTop: '#1e1b4b',
     skyBottom: '#6d28d9',
     bgHex: 0x311b6b,
@@ -208,7 +208,7 @@ export const LEVEL_THEMES: LevelTheme[] = [
     difficulty: 'Hard',
     twistTitle: 'Frost Crystal Arcade',
     twistDescription:
-      'Denser Snakes, Lion Bites & Mud Traps guard Tile 100. Use Shields & Lucky Surge wisely!',
+      'Denser Red Traps, Lion Bites & Mud Traps guard Tile 100. Use Shields & Lucky Surge wisely!',
     skyTop: '#082f49',
     skyBottom: '#38bdf8',
     bgHex: 0x0c4a6e,
@@ -238,7 +238,7 @@ export const LEVEL_THEMES: LevelTheme[] = [
     difficulty: 'Master',
     twistTitle: 'Neon Toybox Grid',
     twistDescription:
-      'High-speed arcade chaos with Portals, Snakes, and tight turn margins to Tile 100!',
+      'High-speed arcade chaos with Portals, Rival Clashes, and tight turn margins to Tile 100!',
     skyTop: '#090d1f',
     skyBottom: '#1d4ed8',
     bgHex: 0x0f172a,

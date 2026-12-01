@@ -6,6 +6,7 @@ import {
   CoinRainOverlay,
   CrashAlertBanner,
   DramaticEventBanner,
+  FireworkSparkleOverlay,
   LevelTwistBanner,
 } from './components/LevelTwistBanner';
 import { LoginRewardsModal } from './components/LoginRewardsModal';
@@ -16,6 +17,7 @@ import { MiniGamesCollectionModal } from './components/MiniGamesCollectionModal'
 import { MysteryChestModal } from './components/MysteryChestModal';
 import { MysteryMiniGameModal } from './components/MysteryMiniGameModal';
 import { PauseModal } from './components/PauseModal';
+import { SoundSettingsModal } from './components/SoundSettingsModal';
 import { SplashScreen } from './components/SplashScreen';
 import { TileChallengeModal } from './components/TileChallengeModal';
 import {
@@ -29,6 +31,7 @@ import {
 } from './constants/themes';
 import { ArenaEngine } from './three/ArenaEngine';
 import {
+  AudioSettings,
   DailyMissionCategory,
   DailyMissionsState,
   DramaticEventNotice,
@@ -52,8 +55,13 @@ import {
   TokenStyleId,
   TurnOwner,
   VoiceLanguage,
+  VoiceStyleId,
 } from './types/game';
-import { generateBoardTiles, TOTAL_TILES } from './utils/boardGenerator';
+import {
+  generateBoardTiles,
+  generateDynamicSurpriseNumbers,
+  TOTAL_TILES,
+} from './utils/boardGenerator';
 import {
   getLocalDateKey,
   loadOrRefreshDailyMissions,
@@ -79,6 +87,41 @@ import {
   ActiveTileChallenge,
   createChallengeForTile,
 } from './utils/tileChallenges';
+import {
+  BOSS_TWIST_BANTER,
+  BOSS_VICTORY_BANTER,
+  CHAIN_REACTION_BANTER,
+  CLASH_START_BANTER,
+  DEFEAT_BANTER,
+  FINAL_STRETCH_BANTER,
+  MINIGAME_FAIL_BANTER,
+  MINIGAME_START_BANTER,
+  MINIGAME_WIN_BANTER,
+  NEAR_MISS_BANTER,
+  PLAYER_BOOST_BANTER,
+  PLAYER_CLASH_STEAL_BANTER,
+  PLAYER_HIT_BANTER,
+  PLAYER_LION_BANTER,
+  PLAYER_MUD_BANTER,
+  PLAYER_PORTAL_BANTER,
+  PLAYER_WIN_BANTER,
+  PLAYER_WIND_BANTER,
+  PUZZLE_START_BANTER,
+  RIDDLE_START_BANTER,
+  RISK_START_BANTER,
+  RIVAL_LION_BANTER,
+  RIVAL_MUD_BANTER,
+  RIVAL_PORTAL_BANTER,
+  RIVAL_SURGE_BANTER,
+  RIVAL_TRAPPED_BANTER,
+  RIVAL_WIND_HEADWIND_BANTER,
+  RIVAL_WIND_TAILWIND_BANTER,
+  SHIELD_BANTER,
+  SURPRISE_REVEAL_BANTER,
+  TRIPLE_SIX_PLAYER_BANTER,
+  TRIPLE_SIX_RIVAL_BANTER,
+  VICTORY_BANTER,
+} from './utils/voiceBanter';
 
 const STORAGE_KEY = 'board_clash_100_save_v1';
 
@@ -87,6 +130,18 @@ interface BonusPowerUpsPool {
   turbo: number;
   lucky: number;
   freeze: number;
+}
+
+const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
+  musicVolume: 65,
+  voiceVolume: 90,
+  sfxVolume: 85,
+};
+
+function clampPercent(val: unknown, fallback: number): number {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.max(0, Math.min(100, Math.round(num)));
 }
 
 interface SavedProgress {
@@ -98,6 +153,8 @@ interface SavedProgress {
   unlockedTokens: TokenStyleId[];
   selectedToken: TokenStyleId;
   voiceLanguage: VoiceLanguage;
+  voiceStyle?: VoiceStyleId;
+  audioSettings?: AudioSettings;
   bonusPowerUps?: Partial<BonusPowerUpsPool>;
   mysteryChests?: MysteryChestEntry[];
 }
@@ -127,6 +184,26 @@ function loadSavedProgress(): SavedProgress {
             : ['knight'],
         selectedToken: parsed.selectedToken ?? 'knight',
         voiceLanguage: parsed.voiceLanguage === 'hi' ? 'hi' : 'en',
+        voiceStyle:
+          parsed.voiceStyle === 'masti_host' ||
+          parsed.voiceStyle === 'natkhat_commentator' ||
+          parsed.voiceStyle === 'chulbul_kid'
+            ? parsed.voiceStyle
+            : 'chulbul_kid',
+        audioSettings: {
+          musicVolume: clampPercent(
+            parsed.audioSettings?.musicVolume,
+            DEFAULT_AUDIO_SETTINGS.musicVolume
+          ),
+          voiceVolume: clampPercent(
+            parsed.audioSettings?.voiceVolume,
+            DEFAULT_AUDIO_SETTINGS.voiceVolume
+          ),
+          sfxVolume: clampPercent(
+            parsed.audioSettings?.sfxVolume,
+            DEFAULT_AUDIO_SETTINGS.sfxVolume
+          ),
+        },
         bonusPowerUps: {
           shield: Math.max(0, Number(parsed.bonusPowerUps?.shield) || 0),
           turbo: Math.max(0, Number(parsed.bonusPowerUps?.turbo) || 0),
@@ -148,6 +225,8 @@ function loadSavedProgress(): SavedProgress {
     unlockedTokens: ['knight'],
     selectedToken: 'knight',
     voiceLanguage: 'en',
+    voiceStyle: 'chulbul_kid',
+    audioSettings: { ...DEFAULT_AUDIO_SETTINGS },
     bonusPowerUps: { shield: 0, turbo: 0, lucky: 0, freeze: 0 },
     mysteryChests: [],
   };
@@ -211,6 +290,13 @@ export default function App() {
   const [voiceLang, setVoiceLang] = useState<VoiceLanguage>(
     initialSave.voiceLanguage
   );
+  const [voiceStyle, setVoiceStyle] = useState<VoiceStyleId>(
+    initialSave.voiceStyle ?? 'chulbul_kid'
+  );
+  const [audioSettings, setAudioSettings] = useState<AudioSettings>(
+    () => initialSave.audioSettings ?? { ...DEFAULT_AUDIO_SETTINGS }
+  );
+  const [soundSettingsOpen, setSoundSettingsOpen] = useState(false);
   const [bonusPowerUps, setBonusPowerUps] = useState<BonusPowerUpsPool>(() => ({
     shield: initialSave.bonusPowerUps?.shield ?? 0,
     turbo: initialSave.bonusPowerUps?.turbo ?? 0,
@@ -256,16 +342,19 @@ export default function App() {
   const [activeTileChallenge, setActiveTileChallenge] =
     useState<ActiveTileChallenge | null>(null);
   const [showCoinRain, setShowCoinRain] = useState(false);
+  const [showFireworks, setShowFireworks] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [matchResult, setMatchResult] = useState<MatchResult | null>(null);
   const [showLevelTwist, setShowLevelTwist] = useState(false);
   const [crashActor, setCrashActor] = useState<string | null>(null);
   const [dramaticEvent, setDramaticEvent] = useState<DramaticEventNotice | null>(null);
+  const fireworksTimerRef = useRef<number | null>(null);
 
   // Refs for async turn safety
   const matchIdRef = useRef(0);
   const pausedRef = useRef(false);
   const missionsAutoPausedRef = useRef(false);
+  const soundSettingsAutoPausedRef = useRef(false);
   const mutedRef = useRef(false);
   const pauseResolversRef = useRef<Array<() => void>>([]);
   const tileChallengeResolverRef = useRef<
@@ -314,6 +403,10 @@ export default function App() {
   const finalStretchAnnouncedRef = useRef(false);
   const bossTwistTriggeredRef = useRef(false);
   const curiosityCooldownRef = useRef(0);
+  const lastMiniGameIdxRef = useRef(-1);
+  const hiddenSurpriseTilesRef = useRef<Set<number>>(
+    generateDynamicSurpriseNumbers(tiles, initialSave.maxUnlockedLevel, 0)
+  );
   const isBusyRef = useRef(false);
   const turnRef = useRef<TurnOwner>('player');
   const phaseRef = useRef<GamePhase>('splash');
@@ -336,9 +429,11 @@ export default function App() {
   miniGamesProgressRef.current = miniGamesProgress;
   mutedRef.current = muted;
 
-  // Sync voice language & persist progress whenever core profile metrics change
+  // Sync voice language, voice style, audio volumes & persist progress whenever profile/audio metrics change
   useEffect(() => {
     soundEngine.setVoiceLanguage(voiceLang);
+    soundEngine.setVoiceStyle(voiceStyle);
+    soundEngine.applyAudioSettings(audioSettings);
     try {
       const payload: SavedProgress = {
         maxUnlockedLevel,
@@ -349,6 +444,8 @@ export default function App() {
         unlockedTokens,
         selectedToken,
         voiceLanguage: voiceLang,
+        voiceStyle,
+        audioSettings,
         bonusPowerUps,
         mysteryChests,
       };
@@ -365,6 +462,8 @@ export default function App() {
     unlockedTokens,
     selectedToken,
     voiceLang,
+    voiceStyle,
+    audioSettings,
     bonusPowerUps,
     mysteryChests,
   ]);
@@ -405,6 +504,10 @@ export default function App() {
 
     return () => {
       matchIdRef.current += 1;
+      if (fireworksTimerRef.current !== null) {
+        window.clearTimeout(fireworksTimerRef.current);
+        fireworksTimerRef.current = null;
+      }
       engine.dispose();
       engineRef.current = null;
     };
@@ -435,27 +538,113 @@ export default function App() {
     return matchIdRef.current === matchId;
   }, []);
 
+  const waitForTurnSync = useCallback(
+    async (matchId: number, maxVoiceWaitMs = 4200): Promise<boolean> => {
+      if (matchIdRef.current !== matchId) return false;
+      await soundEngine.waitForVoiceFinish(maxVoiceWaitMs);
+      return waitWhilePaused(matchId);
+    },
+    [waitWhilePaused]
+  );
+
+  const triggerFireworksOverlay = useCallback((durationMs = 3500) => {
+    if (fireworksTimerRef.current !== null) {
+      window.clearTimeout(fireworksTimerRef.current);
+      fireworksTimerRef.current = null;
+    }
+    setShowFireworks(true);
+    fireworksTimerRef.current = window.setTimeout(() => {
+      fireworksTimerRef.current = null;
+      setShowFireworks(false);
+    }, durationMs);
+  }, []);
+
+  const clearFireworksOverlay = useCallback(() => {
+    if (fireworksTimerRef.current !== null) {
+      window.clearTimeout(fireworksTimerRef.current);
+      fireworksTimerRef.current = null;
+    }
+    setShowFireworks(false);
+  }, []);
+
+  const pickRotatingMiniGame = useCallback((seedOffset = 0): MysteryMiniGameDef => {
+    const total = MYSTERY_MINI_GAMES.length;
+    let idx = Math.abs(seedOffset) % total;
+    if (idx === lastMiniGameIdxRef.current) {
+      idx = (idx + 1 + Math.floor(Math.random() * Math.max(1, total - 1))) % total;
+    }
+    lastMiniGameIdxRef.current = idx;
+    return MYSTERY_MINI_GAMES[idx];
+  }, []);
+
   const handlePause = useCallback(() => {
     if (phaseRef.current !== 'playing') return;
     pausedRef.current = true;
     setIsPaused(true);
     engineRef.current?.setPaused(true);
-    soundEngine.stopBgm();
+    soundEngine.setPaused(true);
   }, []);
 
   const handleResume = useCallback(() => {
     pausedRef.current = false;
     setIsPaused(false);
     engineRef.current?.setPaused(false);
-    if (!mutedRef.current) {
-      soundEngine.startBgm();
-    }
+    soundEngine.setPaused(false);
     flushPauseWaiters();
   }, [flushPauseWaiters]);
 
+  const handleOpenSoundSettings = useCallback(() => {
+    soundEngine.unlock();
+    soundEngine.playClick();
+    if (phaseRef.current === 'playing' && !pausedRef.current) {
+      pausedRef.current = true;
+      engineRef.current?.setPaused(true);
+      soundSettingsAutoPausedRef.current = true;
+    } else {
+      soundSettingsAutoPausedRef.current = false;
+    }
+    setSoundSettingsOpen(true);
+  }, []);
+
+  const handleCloseSoundSettings = useCallback(() => {
+    soundEngine.playClick();
+    setSoundSettingsOpen(false);
+    if (soundSettingsAutoPausedRef.current) {
+      soundSettingsAutoPausedRef.current = false;
+      if (phaseRef.current === 'playing' && !isPaused) {
+        pausedRef.current = false;
+        engineRef.current?.setPaused(false);
+        flushPauseWaiters();
+      }
+    }
+  }, [flushPauseWaiters, isPaused]);
+
+  const handleChangeAudioSettings = useCallback((next: AudioSettings) => {
+    soundEngine.unlock();
+    setAudioSettings(next);
+    soundEngine.applyAudioSettings(next);
+  }, []);
+
+  const handleSelectVoiceStyle = useCallback((style: VoiceStyleId) => {
+    soundEngine.unlock();
+    soundEngine.playClick();
+    setVoiceStyle(style);
+    soundEngine.setVoiceStyle(style);
+  }, []);
+
+  const handleResetAudioDefaults = useCallback(() => {
+    soundEngine.unlock();
+    soundEngine.playClick();
+    const defaults = { ...DEFAULT_AUDIO_SETTINGS };
+    setAudioSettings(defaults);
+    soundEngine.applyAudioSettings(defaults);
+    setVoiceStyle('chulbul_kid');
+    soundEngine.setVoiceStyle('chulbul_kid');
+  }, []);
+
   const awardBonusCoins = useCallback((amount: number) => {
-    if (amount <= 0) return;
-    const nextCoins = coinsRef.current + amount;
+    if (amount === 0) return;
+    const nextCoins = Math.max(0, coinsRef.current + amount);
     coinsRef.current = nextCoins;
     setCoins(nextCoins);
   }, []);
@@ -515,6 +704,7 @@ export default function App() {
     if (phaseRef.current === 'playing' && !pausedRef.current) {
       pausedRef.current = true;
       engineRef.current?.setPaused(true);
+      soundEngine.stopSpeech();
       missionsAutoPausedRef.current = true;
     } else {
       missionsAutoPausedRef.current = false;
@@ -699,6 +889,7 @@ export default function App() {
     }
 
     soundEngine.playChestReward();
+    soundEngine.playFireworkBurst();
     soundEngine.speakCallout(
       'Woohoo! Mystery chest opened! Awesome reward!',
       'वाह! जादुई खज़ाना खुल गया! बढ़िया इनाम मिला!'
@@ -801,6 +992,7 @@ export default function App() {
       );
 
       soundEngine.playChestReward();
+      soundEngine.playFireworkBurst();
       soundEngine.speakCallout(
         'Woohoo! Lucky wheel reward won!',
         'वाह! लकी पहिया से बढ़िया इनाम मिला!'
@@ -963,16 +1155,17 @@ export default function App() {
         }
         engineRef.current?.playMiniGameSuccessBurst(game.accentHex);
         soundEngine.playChestReward();
-        soundEngine.playVictory();
-        soundEngine.speakCallout(
-          'Woohoo! Arcade mini game victory! Big bonus earned!',
-          'वाह! मिनी गेम जीत गए! शानदार इनाम मिला!'
-        );
+        soundEngine.playApplauseCheer();
+        soundEngine.playFireworkBurst();
+        triggerFireworksOverlay(4200);
+        soundEngine.speakBanter(MINIGAME_WIN_BANTER);
       } else {
         soundEngine.playMiniGameFail();
+        soundEngine.playComedyLaugh();
+        soundEngine.speakBanter(MINIGAME_FAIL_BANTER);
       }
     },
-    [activeMiniGame, grantDailyRewardBundle]
+    [activeMiniGame, grantDailyRewardBundle, triggerFireworksOverlay]
   );
 
   const startFreshMatch = useCallback(
@@ -980,6 +1173,9 @@ export default function App() {
       matchIdRef.current += 1;
       pausedRef.current = false;
       missionsAutoPausedRef.current = false;
+      soundSettingsAutoPausedRef.current = false;
+      soundEngine.setPaused(false);
+      soundEngine.stopSpeech();
       tileChallengeResolverRef.current?.(null);
       tileChallengeResolverRef.current = null;
       tileMiniGameResolverRef.current?.(null);
@@ -991,14 +1187,22 @@ export default function App() {
       setSpinOpen(false);
       setLoginRewardsOpen(false);
       setMiniGamesOpen(false);
+      setSoundSettingsOpen(false);
       setActiveMiniGame(null);
       setLastOpenedChest(null);
       setIsPaused(false);
       setShowCoinRain(false);
+      clearFireworksOverlay();
       engineRef.current?.setPaused(false);
       engineRef.current?.resetBoardViewForMatch();
       flushPauseWaiters();
-      const newTiles = generateBoardTiles(targetLevel);
+      const matchSeed = Math.floor(Math.random() * 100000) + 1;
+      const newTiles = generateBoardTiles(targetLevel, matchSeed);
+      hiddenSurpriseTilesRef.current = generateDynamicSurpriseNumbers(
+        newTiles,
+        targetLevel,
+        matchSeed
+      );
       const newTheme = getThemeForLevel(targetLevel);
       const targetGroup = getLevelGroupTwist(targetLevel);
       const targetSpecial = getSpecialTwistForLevel(targetLevel);
@@ -1257,6 +1461,7 @@ export default function App() {
 
       soundEngine.setBgmMood('adventure');
       setShowCoinRain(false);
+      clearFireworksOverlay();
       setDramaticEvent(null);
       setStatusBanner(isWin ? 'Victory! Tile 100 Champion!' : 'Match Complete!');
 
@@ -1356,6 +1561,8 @@ export default function App() {
       if (startTile + steps > TOTAL_TILES) {
         const needed = TOTAL_TILES - startTile;
         soundEngine.playMudSlow();
+        soundEngine.playComedyLaugh();
+        soundEngine.speakBanter(NEAR_MISS_BANTER);
         setStatusBanner(
           `Need exact ${needed} to hit 100! ${actorName} rolled ${steps} — stayed on ${startTile}.`
         );
@@ -1367,7 +1574,7 @@ export default function App() {
         }
 
         await delay(750);
-        if (!(await waitWhilePaused(currentMatchId))) return;
+        if (!(await waitForTurnSync(currentMatchId, 3800))) return;
 
         if (owner === 'player' && turnsRemainingRef.current <= 0) {
           finishMatch('rival', 'out_of_turns');
@@ -1432,16 +1639,12 @@ export default function App() {
           const isBossVictory = levelRef.current % 20 === 0;
           soundEngine.setBgmMood('adventure');
           soundEngine.playVictoryCheer();
+          soundEngine.playFireworkBurst();
+          soundEngine.playApplauseCheer();
           soundEngine.playConfettiPop();
-          soundEngine.speakCallout(
-            isBossVictory
-              ? 'Yay! We beat the Boss! Coin rain party!'
-              : 'Yay! We are the number one champion! Coin rain!',
-            isBossVictory
-              ? 'हुर्रे! हमने महाबली को हरा दिया! सिक्कों की बारिश!'
-              : 'हुर्रे! हम जीत गए! सिक्कों की बारिश!'
-          );
+          soundEngine.speakBanter(isBossVictory ? BOSS_VICTORY_BANTER : VICTORY_BANTER);
           setShowCoinRain(true);
+          triggerFireworksOverlay(3600);
           setStatusBanner(
             isBossVictory
               ? 'BOSS VICTORY! Coin Rain Celebration!'
@@ -1456,51 +1659,119 @@ export default function App() {
           await engine.playVictoryZoom('player');
           if (!(await waitWhilePaused(currentMatchId))) return;
           setShowCoinRain(false);
+          clearFireworksOverlay();
           setDramaticEvent(null);
+        } else {
+          soundEngine.playDefeat();
+          soundEngine.speakBanter(DEFEAT_BANTER);
+          setStatusBanner(`${actorName} reached Tile 100!`);
+          await engine.focusOnTileForEvent('rival', TOTAL_TILES, 0xf43f5e, 1400, false);
+          if (!(await waitForTurnSync(currentMatchId, 3800))) return;
         }
         finishMatch(owner, owner === 'rival' ? 'rival_finished' : undefined);
         return;
       }
 
-      const landed = tilesRef.current[curr - 1];
       const special = getSpecialTwistForLevel(levelRef.current);
       const isHazardRush = levelRef.current >= 21 && levelRef.current <= 40;
       const isRivalStreaks = levelRef.current >= 61 && levelRef.current <= 80;
       const isStampedeEvent = special?.kind === 'stampede';
       const isCoinRushEvent = special?.kind === 'coin_rush';
 
-      if (landed) {
+      // Single-hop safety guard so Mud Emerge / Wind Gust / Portal Exit destination chaining never loops or stalls
+      const MAX_CHAIN_DEPTH = 1;
+      const visitedChainTiles = new Set<number>();
+      let chainDepth = 0;
+      let chainSourceLabel: string | null = null;
+
+      const formatChainTileLabel = (tType: TileType): string => {
+        switch (tType) {
+          case 'riddle':
+            return 'Brain Teaser';
+          case 'puzzle':
+            return 'Timed Puzzle';
+          case 'minigame':
+            return 'Arcade Mini-Game';
+          case 'risk':
+            return 'Risk Dare';
+          case 'clash':
+            return 'Rival Clash';
+          case 'lion':
+            return 'Lion Ambush';
+          case 'mud':
+            return 'Mud Sink';
+          case 'portal':
+            return 'Warp Portal';
+          case 'gotostart':
+            return 'Go To Start';
+          case 'chest':
+            return 'Mystery Chest';
+          case 'wind':
+            return 'Wind Gust';
+          case 'boost':
+            return 'Kangaroo Boost';
+          case 'trap':
+            return 'Red Trap';
+          case 'star':
+            return 'Gold Star';
+          default:
+            return 'Hidden Surprise';
+        }
+      };
+
+      const shouldChainDestination = (destNum: number): boolean => {
+        if (destNum >= TOTAL_TILES || chainDepth >= MAX_CHAIN_DEPTH || visitedChainTiles.has(destNum)) {
+          return false;
+        }
+        const destTile = tilesRef.current[destNum - 1];
+        if (!destTile) return false;
+        if (destTile.type !== 'normal' && destTile.type !== 'start' && destTile.type !== 'finish') {
+          return true;
+        }
+        return destTile.type === 'normal' && hiddenSurpriseTilesRef.current.has(destNum);
+      };
+
+      while (curr < TOTAL_TILES) {
+        const landed = tilesRef.current[curr - 1];
+        if (!landed) break;
+        visitedChainTiles.add(curr);
+
         if (
           landed.type === 'riddle' ||
           landed.type === 'puzzle' ||
-          landed.type === 'risk'
+          landed.type === 'risk' ||
+          landed.type === 'clash'
         ) {
           const eventKind: TileChallengeKind = landed.type;
           if (owner === 'player') {
             const challenge = createChallengeForTile(
               eventKind,
               curr,
-              levelRef.current
+              levelRef.current,
+              rivalNameRef.current
             );
-            soundEngine.speakCallout(
-              eventKind === 'riddle'
-                ? 'Riddle time! Answer fast to leap forward!'
+            soundEngine.speakBanter(
+              eventKind === 'clash'
+                ? CLASH_START_BANTER
+                : eventKind === 'riddle'
+                ? RIDDLE_START_BANTER
                 : eventKind === 'puzzle'
-                ? 'Quick puzzle! Beat the clock for bonus steps!'
-                : 'Risk or reward! Choose your move!',
-              eventKind === 'riddle'
-                ? 'पहेली का समय! सही जवाब देकर आगे बढ़ें!'
-                : eventKind === 'puzzle'
-                ? 'तेज़ पज़ल! समय से पहले हल करें!'
-                : 'बड़ा रिस्क या सुरक्षित कदम! चुनें!'
+                ? PUZZLE_START_BANTER
+                : RISK_START_BANTER
             );
             setStatusBanner(
-              eventKind === 'riddle'
-                ? `Tile ${curr}: Solve the Riddle!`
-                : eventKind === 'puzzle'
-                ? `Tile ${curr}: Quick Timed Puzzle!`
-                : `Tile ${curr}: Risk or Reward!`
+              `${chainSourceLabel ? `${chainSourceLabel} → ` : ''}${
+                eventKind === 'clash'
+                  ? `Tile ${curr}: Rival Clash & Twist vs ${rivalNameRef.current}!`
+                  : eventKind === 'riddle'
+                  ? `Tile ${curr}: Quick Brain & Visual Challenge!`
+                  : eventKind === 'puzzle'
+                  ? `Tile ${curr}: Quick Timed Puzzle!`
+                  : `Tile ${curr}: Risk or Reward!`
+              }`
             );
+            await engine.focusOnTileForEvent('player', curr, 0x38bdf8, 420, true);
+            if (!(await waitWhilePaused(currentMatchId))) return;
 
             const resolution = await new Promise<TileChallengeResolution | null>(
               (resolve) => {
@@ -1512,21 +1783,21 @@ export default function App() {
             tileChallengeResolverRef.current = null;
             if (!resolution || matchIdRef.current !== currentMatchId) return;
             if (!(await waitWhilePaused(currentMatchId))) return;
+            soundEngine.stopSpeech();
 
             let stepsDelta = resolution.stepsDelta;
             let coinsDelta = resolution.coinsDelta;
+            let rivalDelta = resolution.rivalDelta ?? 0;
             let won = resolution.won;
 
             if (
               !won &&
-              eventKind === 'risk' &&
+              (eventKind === 'risk' || eventKind === 'clash') &&
               powerUpsRef.current.shieldArmed
             ) {
               soundEngine.playShieldBlock();
-              soundEngine.speakCallout(
-                'Shield blocked the risk penalty!',
-                'सुरक्षा कवच ने नुकसान से बचा लिया!'
-              );
+              soundEngine.playApplauseCheer();
+              soundEngine.speakBanter(SHIELD_BANTER);
               const nextPU = {
                 ...powerUpsRef.current,
                 shieldArmed: false,
@@ -1538,45 +1809,82 @@ export default function App() {
               trapsBlockedRef.current += 1;
               stepsDelta = 0;
               coinsDelta = 15;
+              rivalDelta = 0;
               won = true;
             }
 
             const dest = Math.max(1, Math.min(TOTAL_TILES, curr + stepsDelta));
-            if (coinsDelta > 0) awardBonusCoins(coinsDelta);
-            if (won && stepsDelta > 0) {
+            const rivalFrom = rivalTileRef.current;
+            const rivalTo =
+              rivalDelta !== 0
+                ? Math.max(1, Math.min(99, rivalFrom + rivalDelta))
+                : rivalFrom;
+
+            if (coinsDelta !== 0) awardBonusCoins(coinsDelta);
+            if (won && (stepsDelta > 0 || rivalDelta < 0)) {
               recordMissionProgress('climb_or_boost', 1);
-              matchPointsRef.current += 35;
-              scoreRef.current += 35;
+              matchPointsRef.current += eventKind === 'clash' ? 45 : 35;
+              scoreRef.current += eventKind === 'clash' ? 45 : 35;
               setScore(scoreRef.current);
-              soundEngine.speakCallout(
-                'Awesome! Jumping ahead with bonus coins!',
-                'शानदार! बोनस सिक्कों के साथ आगे बढ़ गए!'
+              if (eventKind === 'clash') {
+                soundEngine.playFireworkBurst();
+                soundEngine.playApplauseCheer();
+                triggerFireworksOverlay(3500);
+              } else {
+                soundEngine.playApplauseCheer();
+              }
+              soundEngine.speakBanter(
+                eventKind === 'clash' ? PLAYER_CLASH_STEAL_BANTER : PLAYER_WIN_BANTER
               );
             } else if (!won) {
               tileStreakRef.current = 0;
-              soundEngine.speakCallout(
-                'Oops! Stepping back a few tiles!',
-                'अरे! थोड़ा पीछे जाना पड़ेगा!'
-              );
+              soundEngine.playComedyLaugh();
+              soundEngine.speakBanter(PLAYER_HIT_BANTER);
             }
 
             const titleMap: Record<TileChallengeKind, string> = {
-              riddle: won ? 'RIDDLE SOLVED!' : 'RIDDLE MISSED!',
+              riddle: won ? 'CHALLENGE SOLVED!' : 'CHALLENGE MISSED!',
               puzzle: won ? 'PUZZLE CLEARED!' : 'PUZZLE MISSED!',
               risk: won ? 'RISK REWARDED!' : 'RISK BACKFIRED!',
+              clash: won ? 'RIVAL CLASH WON!' : 'RIVAL COUNTERED!',
             };
 
             setStatusBanner(resolution.summary);
             setDramaticEvent({
               kind: eventKind,
               title: titleMap[eventKind],
-              reason: `Tile ${curr} Trial`,
+              reason: chainSourceLabel
+                ? `${chainSourceLabel} → Tile ${curr}`
+                : eventKind === 'clash'
+                ? `Tile ${curr} vs ${rivalNameRef.current}`
+                : `Tile ${curr} Trial`,
               detail: `${actorName}: Tile ${curr} → Tile ${dest}${
-                coinsDelta > 0 ? ` (+${coinsDelta} Coins)` : ''
-              }`,
+                rivalTo !== rivalFrom
+                  ? ` · ${rivalNameRef.current}: ${rivalFrom} → ${rivalTo}`
+                  : ''
+              }${coinsDelta > 0 ? ` (+${coinsDelta} Coins)` : coinsDelta < 0 ? ` (${coinsDelta} Coins)` : ''}`,
             });
 
-            if (dest !== curr) {
+            if (rivalTo !== rivalFrom) {
+              rivalTileRef.current = rivalTo;
+              setRivalTile(rivalTo);
+            }
+
+            if (eventKind === 'clash') {
+              await engine.playRivalClashEffect(
+                'player',
+                curr,
+                dest,
+                'rival',
+                rivalFrom,
+                rivalTo,
+                won
+              );
+              if (!(await waitWhilePaused(currentMatchId))) return;
+              curr = dest;
+              playerTileRef.current = curr;
+              setPlayerTile(curr);
+            } else if (dest !== curr) {
               await engine.playTileChallengeOutcomeEffect(
                 'player',
                 curr,
@@ -1589,67 +1897,149 @@ export default function App() {
               setPlayerTile(curr);
             } else {
               await delay(650);
+              engine.clearCameraFocus();
               if (!(await waitWhilePaused(currentMatchId))) return;
             }
             setDramaticEvent(null);
           } else {
             // Rival AI smooth deterministic resolution without blocking player UI
             const winProb =
-              levelRef.current >= 80 ? 0.7 : levelRef.current >= 40 ? 0.62 : 0.52;
+              levelRef.current >= 80 ? 0.68 : levelRef.current >= 40 ? 0.6 : 0.52;
             const rivalWon = Math.random() < winProb;
-            const delta = rivalWon ? 4 : -3;
-            const dest = Math.max(1, Math.min(TOTAL_TILES, curr + delta));
-            if (rivalWon) {
-              soundEngine.playEventAdvance();
+
+            if (eventKind === 'clash') {
+              const playerShielded = rivalWon && powerUpsRef.current.shieldArmed;
+              if (playerShielded) {
+                soundEngine.playShieldBlock();
+                soundEngine.playApplauseCheer();
+                soundEngine.speakBanter(SHIELD_BANTER);
+                const nextPU = {
+                  ...powerUpsRef.current,
+                  shieldArmed: false,
+                  shieldCount: Math.max(0, powerUpsRef.current.shieldCount - 1),
+                };
+                powerUpsRef.current = nextPU;
+                setPowerUps(nextPU);
+                engine.setShieldActive(false);
+                trapsBlockedRef.current += 1;
+              } else {
+                soundEngine.playRivalClashSfx(!rivalWon);
+                if (!rivalWon) {
+                  soundEngine.playComedyLaugh();
+                }
+              }
+
+              const rivalDest = rivalWon
+                ? Math.min(99, curr + 3)
+                : Math.max(1, curr - 3);
+              const pFrom = playerTileRef.current;
+              const pDest =
+                rivalWon && !playerShielded
+                  ? Math.max(1, pFrom - 2)
+                  : !rivalWon
+                  ? Math.min(99, pFrom + 2)
+                  : pFrom;
+
+              if (rivalWon && !playerShielded) {
+                soundEngine.speakBanter(RIVAL_SURGE_BANTER);
+              } else if (!rivalWon) {
+                soundEngine.speakBanter(RIVAL_TRAPPED_BANTER);
+              }
+
+              setStatusBanner(
+                playerShielded
+                  ? `Shield blocked ${actorName}'s Clash Ambush!`
+                  : rivalWon
+                  ? `${actorName} won a Rival Clash! ${curr} → ${rivalDest} (You ${pFrom} → ${pDest})`
+                  : `${actorName} fumbled the Clash! Back to ${rivalDest} & You hopped +2!`
+              );
+              setDramaticEvent({
+                kind: 'clash',
+                title: playerShielded
+                  ? 'SHIELD BLOCKED CLASH!'
+                  : rivalWon
+                  ? 'RIVAL CLASH SURGE!'
+                  : 'RIVAL CLASH BACKFIRED!',
+                reason: chainSourceLabel ? `${chainSourceLabel} → Tile ${curr}` : `Tile ${curr} Duel`,
+                detail: `${actorName}: ${curr} → ${rivalDest}${
+                  pDest !== pFrom ? ` · You: ${pFrom} → ${pDest}` : ''
+                }`,
+              });
+              if (pDest !== pFrom) {
+                playerTileRef.current = pDest;
+                setPlayerTile(pDest);
+              }
+              await engine.playRivalClashEffect(
+                'rival',
+                curr,
+                rivalDest,
+                'player',
+                pFrom,
+                pDest,
+                rivalWon && !playerShielded
+              );
+              if (!(await waitWhilePaused(currentMatchId))) return;
+              curr = rivalDest;
+              rivalTileRef.current = curr;
+              setRivalTile(curr);
+              setDramaticEvent(null);
             } else {
-              soundEngine.playEventSetback();
+              const delta = rivalWon ? 4 : -3;
+              const dest = Math.max(1, Math.min(TOTAL_TILES, curr + delta));
+              if (rivalWon) {
+                soundEngine.playEventAdvance();
+                soundEngine.speakBanter(RIVAL_SURGE_BANTER);
+              } else {
+                soundEngine.playEventSetback();
+                soundEngine.playComedyLaugh();
+                soundEngine.speakBanter(RIVAL_TRAPPED_BANTER);
+              }
+              const label =
+                eventKind === 'riddle'
+                  ? 'Challenge'
+                  : eventKind === 'puzzle'
+                  ? 'Puzzle'
+                  : 'Risk Dare';
+              setStatusBanner(
+                rivalWon
+                  ? `${actorName} cleared the ${label}! +4 → Tile ${dest}`
+                  : `${actorName} fumbled the ${label}! -3 → Tile ${dest}`
+              );
+              setDramaticEvent({
+                kind: eventKind,
+                title: rivalWon
+                  ? `RIVAL CLEARED ${label.toUpperCase()}!`
+                  : `RIVAL FUMBLED ${label.toUpperCase()}!`,
+                reason: chainSourceLabel ? `${chainSourceLabel} → Tile ${curr}` : `Tile ${curr} Trial`,
+                detail: `${actorName}: Tile ${curr} → Tile ${dest}`,
+              });
+              await engine.playTileChallengeOutcomeEffect(
+                'rival',
+                curr,
+                dest,
+                rivalWon
+              );
+              if (!(await waitWhilePaused(currentMatchId))) return;
+              curr = dest;
+              rivalTileRef.current = curr;
+              setRivalTile(curr);
+              setDramaticEvent(null);
             }
-            const label =
-              eventKind === 'riddle'
-                ? 'Riddle'
-                : eventKind === 'puzzle'
-                ? 'Puzzle'
-                : 'Risk Dare';
-            setStatusBanner(
-              rivalWon
-                ? `${actorName} cleared the ${label}! +4 → Tile ${dest}`
-                : `${actorName} fumbled the ${label}! -3 → Tile ${dest}`
-            );
-            setDramaticEvent({
-              kind: eventKind,
-              title: rivalWon ? `RIVAL CLEARED ${label.toUpperCase()}!` : `RIVAL FUMBLED ${label.toUpperCase()}!`,
-              reason: `Tile ${curr} Trial`,
-              detail: `${actorName}: Tile ${curr} → Tile ${dest}`,
-            });
-            await engine.playTileChallengeOutcomeEffect(
-              'rival',
-              curr,
-              dest,
-              rivalWon
-            );
-            if (!(await waitWhilePaused(currentMatchId))) return;
-            curr = dest;
-            rivalTileRef.current = curr;
-            setRivalTile(curr);
-            setDramaticEvent(null);
           }
+          break;
         } else if (landed.type === 'minigame') {
-          const pickedMiniGame =
-            MYSTERY_MINI_GAMES[
-              (curr + levelRef.current) % MYSTERY_MINI_GAMES.length
-            ];
+          const pickedMiniGame = pickRotatingMiniGame(curr + levelRef.current);
           const winSteps = levelRef.current >= 61 ? 5 : 4;
           const winCoins = levelRef.current >= 61 ? 25 : 20;
           const loseSteps = levelRef.current >= 61 ? 4 : 3;
 
           if (owner === 'player') {
-            soundEngine.speakCallout(
-              `Arcade tile! Win ${pickedMiniGame.title} to jump ahead!`,
-              'आर्केड चैलेंज! जीतकर आगे छलांग लगाएँ!'
-            );
+            soundEngine.speakBanter(MINIGAME_START_BANTER);
             setStatusBanner(
-              `Tile ${curr}: ${pickedMiniGame.title} Challenge!`
+              `${chainSourceLabel ? `${chainSourceLabel} → ` : ''}Tile ${curr}: ${pickedMiniGame.title} Challenge!`
             );
+            await engine.focusOnTileForEvent('player', curr, pickedMiniGame.accentHex, 420, true);
+            if (!(await waitWhilePaused(currentMatchId))) return;
             tileMiniGameResultRef.current = null;
             const outcome = await new Promise<{
               won: boolean;
@@ -1673,6 +2063,7 @@ export default function App() {
             tileMiniGameResolverRef.current = null;
             if (!outcome || matchIdRef.current !== currentMatchId) return;
             if (!(await waitWhilePaused(currentMatchId))) return;
+            soundEngine.stopSpeech();
 
             const dest = Math.max(
               1,
@@ -1686,17 +2077,15 @@ export default function App() {
               scoreRef.current += 45;
               setScore(scoreRef.current);
               soundEngine.playEventAdvance();
-              soundEngine.speakCallout(
-                'Arcade win! Hopping ahead!',
-                'शानदार जीत! आगे कदम बढ़ गए!'
-              );
+              soundEngine.playApplauseCheer();
+              soundEngine.playFireworkBurst();
+              triggerFireworksOverlay(3500);
+              soundEngine.speakBanter(MINIGAME_WIN_BANTER);
             } else {
               tileStreakRef.current = 0;
               soundEngine.playEventSetback();
-              soundEngine.speakCallout(
-                'So close! Stepping back a few tiles!',
-                'कोई बात नहीं! अगली बार जीतेंगे!'
-              );
+              soundEngine.playComedyLaugh();
+              soundEngine.speakBanter(MINIGAME_FAIL_BANTER);
             }
             setStatusBanner(
               outcome.won
@@ -1706,7 +2095,7 @@ export default function App() {
             setDramaticEvent({
               kind: 'minigame',
               title: outcome.won ? 'ARCADE TILE VICTORY!' : 'ARCADE TILE SETBACK!',
-              reason: pickedMiniGame.title,
+              reason: chainSourceLabel ? `${chainSourceLabel} → ${pickedMiniGame.title}` : pickedMiniGame.title,
               detail: `You: Tile ${curr} → Tile ${dest}${
                 totalCoins > 0 ? ` (+${totalCoins} Coins)` : ''
               }`,
@@ -1729,8 +2118,14 @@ export default function App() {
               1,
               Math.min(TOTAL_TILES, curr + (rivalWon ? 4 : -3))
             );
-            if (rivalWon) soundEngine.playEventAdvance();
-            else soundEngine.playEventSetback();
+            if (rivalWon) {
+              soundEngine.playEventAdvance();
+              soundEngine.speakBanter(RIVAL_SURGE_BANTER);
+            } else {
+              soundEngine.playEventSetback();
+              soundEngine.playComedyLaugh();
+              soundEngine.speakBanter(RIVAL_TRAPPED_BANTER);
+            }
             setStatusBanner(
               rivalWon
                 ? `${actorName} aced ${pickedMiniGame.title}! +4 → Tile ${dest}`
@@ -1739,7 +2134,7 @@ export default function App() {
             setDramaticEvent({
               kind: 'minigame',
               title: rivalWon ? 'RIVAL ARCADE WIN!' : 'RIVAL ARCADE SLIP!',
-              reason: pickedMiniGame.title,
+              reason: chainSourceLabel ? `${chainSourceLabel} → ${pickedMiniGame.title}` : pickedMiniGame.title,
               detail: `${actorName}: Tile ${curr} → Tile ${dest}`,
             });
             await engine.playTileChallengeOutcomeEffect(
@@ -1754,6 +2149,7 @@ export default function App() {
             setRivalTile(curr);
             setDramaticEvent(null);
           }
+          break;
         } else if (landed.type === 'portal' && landed.linkTo) {
           let warpHops = 0;
           let warpFrom = curr;
@@ -1762,13 +2158,13 @@ export default function App() {
             if (!tileAtCurr || tileAtCurr.type !== 'portal' || !tileAtCurr.linkTo) {
               break;
             }
+            visitedChainTiles.add(curr);
             const dest = tileAtCurr.linkTo;
             warpHops += 1;
             soundEngine.playPortalJump();
             if (warpHops === 1) {
-              soundEngine.speakCallout(
-                'Zoom! Magic portal jump!',
-                'जादुई द्वार से छलांग! अरे वाह!'
+              soundEngine.speakBanter(
+                owner === 'player' ? PLAYER_PORTAL_BANTER : RIVAL_PORTAL_BANTER
               );
             }
             setStatusBanner(
@@ -1779,7 +2175,7 @@ export default function App() {
             setDramaticEvent({
               kind: 'portal',
               title: warpHops > 1 ? `WARP CHAIN ×${warpHops}!` : 'WARP PORTAL JUMP!',
-              reason: 'Dimensional Slow-Mo Leap',
+              reason: chainSourceLabel ? `${chainSourceLabel} → Dimensional Leap` : 'Dimensional Slow-Mo Leap',
               detail: `${actorName}: Tile ${warpFrom} → Tile ${dest}${owner === 'player' ? ' (+35 pts)' : ''}`,
             });
             if (owner === 'player') {
@@ -1815,14 +2211,34 @@ export default function App() {
             if (curr >= TOTAL_TILES) break;
           }
           setDramaticEvent(null);
+
+          if (shouldChainDestination(curr)) {
+            const destTile = tilesRef.current[curr - 1];
+            chainDepth += 1;
+            chainSourceLabel = 'Portal Exit';
+            const destLabel = formatChainTileLabel(destTile.type);
+            setStatusBanner(
+              `CHAIN TWIST! Portal dropped ${actorName} onto Tile ${curr} (${destLabel})!`
+            );
+            setDramaticEvent({
+              kind: 'portal',
+              title: `CHAIN TWIST: TILE ${curr}!`,
+              reason: 'Portal Exit Landing',
+              detail: `Dropped right onto ${destLabel}!`,
+            });
+            soundEngine.speakBanter(CHAIN_REACTION_BANTER);
+            await engine.focusOnTileForEvent(owner, curr, 0x38bdf8, 950, true);
+            setDramaticEvent(null);
+            if (!(await waitWhilePaused(currentMatchId))) return;
+            continue;
+          }
+          break;
         } else if (landed.type === 'gotostart') {
           const shielded = owner === 'player' && powerUpsRef.current.shieldArmed;
           if (shielded) {
             soundEngine.playShieldBlock();
-            soundEngine.speakCallout(
-              'Yay! Super shield saved us!',
-              'हुर्रे! हमारे सुरक्षा कवच ने बचा लिया!'
-            );
+            soundEngine.playApplauseCheer();
+            soundEngine.speakBanter(SHIELD_BANTER);
             const nextPU = {
               ...powerUpsRef.current,
               shieldArmed: false,
@@ -1845,7 +2261,7 @@ export default function App() {
             setDramaticEvent({
               kind: 'shield',
               title: 'SHIELD BLOCKED!',
-              reason: 'Blocked Go To Start Trap',
+              reason: chainSourceLabel ? `${chainSourceLabel} → Shield Save` : 'Blocked Go To Start Trap',
               detail: shieldMsg,
             });
             await engine.playGoToStartEffect(owner, curr, true);
@@ -1853,21 +2269,16 @@ export default function App() {
             setDramaticEvent(null);
           } else {
             soundEngine.playLionRoar();
+            soundEngine.playComedyLaugh();
             if (owner === 'rival') {
               window.setTimeout(() => {
                 if (matchIdRef.current === currentMatchId && !pausedRef.current) {
                   soundEngine.playRivalTrapped();
                 }
               }, 450);
-              soundEngine.speakCallout(
-                'Rival flew all the way back to start! Yay!',
-                'अरे वाह! विरोधी सीधा एक नंबर पर चला गया!'
-              );
+              soundEngine.speakBanter(RIVAL_TRAPPED_BANTER);
             } else {
-              soundEngine.speakCallout(
-                'Uh oh! Back to tile one! No worries, we can climb again!',
-                'अरे बाप रे! एक नंबर पर वापस आ गए! कोई बात नहीं, फिर से चलेंगे!'
-              );
+              soundEngine.speakBanter(PLAYER_HIT_BANTER);
             }
             if (owner === 'player') {
               tileStreakRef.current = 0;
@@ -1883,7 +2294,11 @@ export default function App() {
             setDramaticEvent({
               kind: 'gotostart',
               title: owner === 'rival' ? 'RIVAL SENT TO START!' : 'GO TO START!',
-              reason: owner === 'rival' ? 'Rival Trapped!' : 'Trap Triggered',
+              reason: chainSourceLabel
+                ? `${chainSourceLabel} → Tile ${curr}`
+                : owner === 'rival'
+                ? 'Rival Trapped!'
+                : 'Trap Triggered',
               detail: trapMsg,
             });
             await engine.playGoToStartEffect(owner, curr, false);
@@ -1903,14 +2318,13 @@ export default function App() {
             if (!(await waitWhilePaused(currentMatchId))) return;
             setDramaticEvent(null);
           }
+          break;
         } else if (landed.type === 'lion') {
           const shielded = owner === 'player' && powerUpsRef.current.shieldArmed;
           if (shielded) {
             soundEngine.playShieldBlock();
-            soundEngine.speakCallout(
-              'Yay! Shield stopped the big lion!',
-              'हुर्रे! सुरक्षा कवच ने बड़े शेर को रोक दिया!'
-            );
+            soundEngine.playApplauseCheer();
+            soundEngine.speakBanter(SHIELD_BANTER);
             const nextPU = {
               ...powerUpsRef.current,
               shieldArmed: false,
@@ -1933,7 +2347,7 @@ export default function App() {
             setDramaticEvent({
               kind: 'shield',
               title: 'SHIELD BLOCKED!',
-              reason: 'Blocked Lion Bite Trap',
+              reason: chainSourceLabel ? `${chainSourceLabel} → Shield Save` : 'Blocked Lion Bite Trap',
               detail: shieldMsg,
             });
             await engine.playLionBiteEffect(owner, curr, true, () => {
@@ -1950,17 +2364,17 @@ export default function App() {
               window.setTimeout(() => {
                 if (matchIdRef.current === currentMatchId && !pausedRef.current) {
                   soundEngine.playRivalTrapped();
+                  soundEngine.playComedyLaugh();
                 }
               }, 500);
-              soundEngine.speakCallout(
-                'Lion uncle scared the rival!',
-                'अरे वाह! शेर दादा ने विरोधी को डरा दिया!'
-              );
+              soundEngine.speakBanter(RIVAL_LION_BANTER);
             } else {
-              soundEngine.speakCallout(
-                'Watch out! Lion uncle is coming! Hop back four steps!',
-                'बचाओ! शेर दादा आ गए! चार कदम पीछे!'
-              );
+              window.setTimeout(() => {
+                if (matchIdRef.current === currentMatchId && !pausedRef.current) {
+                  soundEngine.playComedyLaugh();
+                }
+              }, 480);
+              soundEngine.speakBanter(PLAYER_LION_BANTER);
             }
             if (owner === 'player') {
               tileStreakRef.current = 0;
@@ -1976,7 +2390,11 @@ export default function App() {
             setDramaticEvent({
               kind: 'lion',
               title: owner === 'rival' ? 'RIVAL LION BITE!' : 'LION BITE!',
-              reason: owner === 'rival' ? 'Rival Ambushed!' : 'Wild Predator Ambush',
+              reason: chainSourceLabel
+                ? `${chainSourceLabel} → Tile ${curr}`
+                : owner === 'rival'
+                ? 'Rival Ambushed!'
+                : 'Wild Predator Ambush',
               detail: `${actorName} knocked back ${curr} → Tile ${biteTarget}!`,
             });
             await engine.playLionBiteEffect(owner, curr, false, () => {
@@ -2000,14 +2418,13 @@ export default function App() {
             }
             setDramaticEvent(null);
           }
+          break;
         } else if (landed.type === 'mud') {
           const shielded = owner === 'player' && powerUpsRef.current.shieldArmed;
           if (shielded) {
             soundEngine.playShieldBlock();
-            soundEngine.speakCallout(
-              'Clean shoes! Shield blocked the mud!',
-              'जूते साफ़ रहे! सुरक्षा कवच ने कीचड़ से बचा लिया!'
-            );
+            soundEngine.playApplauseCheer();
+            soundEngine.speakBanter(SHIELD_BANTER);
             const nextPU = {
               ...powerUpsRef.current,
               shieldArmed: false,
@@ -2030,29 +2447,30 @@ export default function App() {
             setDramaticEvent({
               kind: 'shield',
               title: 'SHIELD BLOCKED!',
-              reason: 'Blocked Mud Trap',
+              reason: chainSourceLabel ? `${chainSourceLabel} → Shield Save` : 'Blocked Mud Trap',
               detail: shieldMsg,
             });
             await engine.playMudTrapEffect(owner, curr, true);
             if (!(await waitWhilePaused(currentMatchId))) return;
             setDramaticEvent(null);
+            break;
           } else {
             soundEngine.playMudSlow();
             if (owner === 'rival') {
               window.setTimeout(() => {
                 if (matchIdRef.current === currentMatchId && !pausedRef.current) {
                   soundEngine.playRivalTrapped();
+                  soundEngine.playComedyLaugh();
                 }
               }, 420);
-              soundEngine.speakCallout(
-                'Silly rival fell in sticky mud!',
-                'अरे वाह! विरोधी कीचड़ में फँस गया!'
-              );
+              soundEngine.speakBanter(RIVAL_MUD_BANTER);
             } else {
-              soundEngine.speakCallout(
-                'Splash! Into the squishy mud!',
-                'अरे रे! हम तो कीचड़ में फँस गए!'
-              );
+              window.setTimeout(() => {
+                if (matchIdRef.current === currentMatchId && !pausedRef.current) {
+                  soundEngine.playComedyLaugh();
+                }
+              }, 420);
+              soundEngine.speakBanter(PLAYER_MUD_BANTER);
             }
             const mudEmergeTile = Math.max(1, curr - 1);
             if (owner === 'player') {
@@ -2075,10 +2493,11 @@ export default function App() {
             setDramaticEvent({
               kind: 'mud',
               title: owner === 'rival' ? 'RIVAL MUD SINK!' : 'MUD SINK & EMERGE!',
-              reason:
-                owner === 'rival'
-                  ? `Submerged at ${curr} → Emerged at ${mudEmergeTile}`
-                  : `Sank at ${curr} → Emerged at ${mudEmergeTile} (-2 Next Roll)`,
+              reason: chainSourceLabel
+                ? `${chainSourceLabel} → Mud at ${curr}`
+                : owner === 'rival'
+                ? `Submerged at ${curr} → Emerged at ${mudEmergeTile}`
+                : `Sank at ${curr} → Emerged at ${mudEmergeTile} (-2 Next Roll)`,
               detail: mudMsg,
             });
             await engine.playMudTrapEffect(
@@ -2102,18 +2521,39 @@ export default function App() {
               setRivalTile(curr);
             }
             setDramaticEvent(null);
+
+            if (shouldChainDestination(curr)) {
+              const destTile = tilesRef.current[curr - 1];
+              chainDepth += 1;
+              chainSourceLabel = 'After Mud Emerge';
+              const destLabel = formatChainTileLabel(destTile.type);
+              setStatusBanner(
+                `CHAIN TWIST! Emerged from Mud onto Tile ${curr} (${destLabel})!`
+              );
+              setDramaticEvent({
+                kind: 'mud',
+                title: `CHAIN TWIST: TILE ${curr}!`,
+                reason: 'After Mud Emerge',
+                detail: `Emerged straight into ${destLabel}!`,
+              });
+              soundEngine.speakBanter(CHAIN_REACTION_BANTER);
+              await engine.focusOnTileForEvent(owner, curr, 0xf59e0b, 950, true);
+              setDramaticEvent(null);
+              if (!(await waitWhilePaused(currentMatchId))) return;
+              continue;
+            }
+            break;
           }
         } else if (landed.type === 'boost') {
           soundEngine.playKangarooBoing();
           const boostDelta = isStampedeEvent ? 3 : 2;
           const boostTarget = Math.min(TOTAL_TILES, curr + boostDelta);
           const startFrom = curr;
+          let boostDetail = `${actorName}: Tile ${startFrom} → Tile ${boostTarget}`;
           if (owner === 'player') {
             recordMissionProgress('climb_or_boost', 1);
-            soundEngine.speakCallout(
-              'Kangaroo flip jump! Super boost!',
-              'कंगारू जैसी ऊँची छलांग! बहुत बढ़िया!'
-            );
+            soundEngine.playApplauseCheer();
+            soundEngine.speakBanter(PLAYER_BOOST_BANTER);
             let bonusPts = 25;
             let bannerMsg = isStampedeEvent
               ? `Stampede Flip Boost! +3 → Tile ${boostTarget}!`
@@ -2130,12 +2570,23 @@ export default function App() {
             matchPointsRef.current += bonusPts;
             scoreRef.current += bonusPts;
             setScore(scoreRef.current);
-            setStatusBanner(bannerMsg);
+            boostDetail = bannerMsg;
+            setStatusBanner(`${chainSourceLabel ? `${chainSourceLabel} → ` : ''}${bannerMsg}`);
           } else {
+            soundEngine.speakBanter(RIVAL_SURGE_BANTER);
+            boostDetail = `${actorName} bounced +${boostDelta} → Tile ${boostTarget}!`;
             setStatusBanner(
-              `${actorName} bounced on ${isStampedeEvent ? 'Stampede' : 'Green'} Boost! +${boostDelta} → Tile ${boostTarget}!`
+              `${chainSourceLabel ? `${chainSourceLabel} → ` : ''}${actorName} bounced on ${
+                isStampedeEvent ? 'Stampede' : 'Green'
+              } Boost! +${boostDelta} → Tile ${boostTarget}!`
             );
           }
+          setDramaticEvent({
+            kind: 'curiosity',
+            title: owner === 'player' ? 'KANGAROO FLIP BOOST!' : 'RIVAL BOOST LEAP!',
+            reason: chainSourceLabel ? `${chainSourceLabel} → Tile ${startFrom}` : `Tile ${startFrom} Spring`,
+            detail: boostDetail,
+          });
           curr = boostTarget;
           if (owner === 'player') {
             playerTileRef.current = curr;
@@ -2145,14 +2596,14 @@ export default function App() {
             setRivalTile(curr);
           }
           await engine.playFunnyBounceEffect(owner, startFrom, boostTarget);
+          setDramaticEvent(null);
           if (!(await waitWhilePaused(currentMatchId))) return;
+          break;
         } else if (landed.type === 'trap') {
           if (owner === 'player' && powerUpsRef.current.shieldArmed) {
             soundEngine.playShieldBlock();
-            soundEngine.speakCallout(
-              'Yay! Shield saved us again!',
-              'हुर्रे! सुरक्षा कवच ने फिर बचा लिया!'
-            );
+            soundEngine.playApplauseCheer();
+            soundEngine.speakBanter(SHIELD_BANTER);
             const nextPU = {
               ...powerUpsRef.current,
               shieldArmed: false,
@@ -2167,40 +2618,48 @@ export default function App() {
             setScore(scoreRef.current);
             const bonusCoins = isHazardRush || isCoinRushEvent ? 25 : 0;
             if (bonusCoins > 0) awardBonusCoins(bonusCoins);
-            setStatusBanner(
+            const shieldMsg =
               bonusCoins > 0
                 ? `Shield Blocked Red Trap on Tile ${curr}! (+30 pts & +${bonusCoins} Coins!)`
-                : `Shield Blocked Red Trap on Tile ${curr}! (+30 pts)`
-            );
-            await delay(400);
+                : `Shield Blocked Red Trap on Tile ${curr}! (+30 pts)`;
+            setStatusBanner(shieldMsg);
+            setDramaticEvent({
+              kind: 'shield',
+              title: 'SHIELD BLOCKED!',
+              reason: chainSourceLabel ? `${chainSourceLabel} → Shield Save` : `Tile ${curr} Red Trap`,
+              detail: shieldMsg,
+            });
+            await engine.playShieldBlockHighlightEffect('player', curr);
+            setDramaticEvent(null);
             if (!(await waitWhilePaused(currentMatchId))) return;
           } else {
             const trapTarget = Math.max(1, curr - 2);
             if (owner === 'rival') {
               soundEngine.playCartoonSlip();
-              soundEngine.speakCallout(
-                'Silly rival fell in a trap!',
-                'अरे वाह! विरोधी जाल में फँस गया!'
-              );
-              setDramaticEvent({
-                kind: 'curiosity',
-                title: 'RIVAL TRAPPED!',
-                reason: 'Busted by Red Trap',
-                detail: `WHOOPS! ${actorName} stepped on a Red Trap! Back to Tile ${trapTarget}!`,
-              });
+              soundEngine.playComedyLaugh();
+              soundEngine.speakBanter(RIVAL_TRAPPED_BANTER);
             } else {
               soundEngine.playTrap();
+              soundEngine.playComedyLaugh();
+              soundEngine.speakBanter(PLAYER_HIT_BANTER);
               tileStreakRef.current = 0;
               if (isHazardRush) awardBonusCoins(15);
             }
-            setStatusBanner(
+            const trapDetail =
               owner === 'rival'
                 ? `WHOOPS! ${actorName} stepped on a Red Trap! Back to Tile ${trapTarget}!`
                 : isHazardRush
                 ? `Red Trap! Back 2 → Tile ${trapTarget} (+15 Risk Coins!)`
-                : `${actorName} hit Red Trap! Back 2 → Tile ${trapTarget}.`
-            );
-            await delay(260);
+                : `${actorName} hit Red Trap on Tile ${curr}! Back 2 → Tile ${trapTarget}.`;
+            setStatusBanner(trapDetail);
+            setDramaticEvent({
+              kind: owner === 'rival' ? 'curiosity' : 'gotostart',
+              title: owner === 'rival' ? 'RIVAL TRAPPED!' : 'RED TRAP HIT!',
+              reason: chainSourceLabel ? `${chainSourceLabel} → Tile ${curr}` : `Tile ${curr} Hazard`,
+              detail: trapDetail,
+            });
+            engine.focusOnTile(curr, 8.2, 8.8);
+            await delay(320);
             if (!(await waitWhilePaused(currentMatchId))) return;
             while (curr > trapTarget) {
               if (!(await waitWhilePaused(currentMatchId))) return;
@@ -2215,17 +2674,18 @@ export default function App() {
               await engine.animateTokenStep(owner, curr, 0xf87171, 200);
               if (!(await waitWhilePaused(currentMatchId))) return;
             }
-            if (owner === 'rival') {
-              await delay(900);
-              if (!(await waitWhilePaused(currentMatchId))) return;
-              setDramaticEvent(null);
-            }
+            await delay(450);
+            if (!(await waitWhilePaused(currentMatchId))) return;
+            setDramaticEvent(null);
+            engine.clearCameraFocus();
           }
+          break;
         } else if (landed.type === 'star') {
           soundEngine.playStar();
           if (owner === 'player') {
             recordMissionProgress('treasure_or_star', 1);
             soundEngine.playCuteGiggleChime();
+            soundEngine.playApplauseCheer();
             starsRef.current += 1;
             let earnedPts = 50;
             let starMsg = `Gold Star on Tile ${curr}! +50 Bonus Points!`;
@@ -2244,13 +2704,30 @@ export default function App() {
             matchPointsRef.current += earnedPts;
             scoreRef.current += earnedPts;
             setScore(scoreRef.current);
-            setStatusBanner(starMsg);
+            setStatusBanner(`${chainSourceLabel ? `${chainSourceLabel} → ` : ''}${starMsg}`);
+            setDramaticEvent({
+              kind: 'chest',
+              title: 'GOLD STAR BONUS!',
+              reason: chainSourceLabel ? `${chainSourceLabel} → Tile ${curr}` : `Tile ${curr} Star`,
+              detail: starMsg,
+            });
             await engine.playHappyDanceEffect('player', curr);
+            setDramaticEvent(null);
           } else {
-            setStatusBanner(`${actorName} grabbed a Gold Star on Tile ${curr}!`);
-            await delay(340);
+            const rivalStarMsg = `${actorName} grabbed a Gold Star on Tile ${curr}!`;
+            setStatusBanner(rivalStarMsg);
+            setDramaticEvent({
+              kind: 'chest',
+              title: 'RIVAL GOLD STAR!',
+              reason: `Tile ${curr} Bonus`,
+              detail: rivalStarMsg,
+            });
+            engine.playSparkleMoment('rival', curr, 0xfacc15);
+            await engine.focusOnTileForEvent('rival', curr, 0xfacc15, 760, false);
+            setDramaticEvent(null);
           }
           if (!(await waitWhilePaused(currentMatchId))) return;
+          break;
         } else if (landed.type === 'chest') {
           if (owner === 'player') {
             recordMissionProgress('treasure_or_star', 1);
@@ -2261,6 +2738,8 @@ export default function App() {
 
             if (rewardRoll === 0) {
               soundEngine.playCoinShower();
+              soundEngine.playFireworkBurst();
+              triggerFireworksOverlay(4200);
               awardBonusCoins(100);
               matchPointsRef.current += 60;
               scoreRef.current += 60;
@@ -2268,6 +2747,8 @@ export default function App() {
               chestDetail = `Coin Shower Chest! +100 Virtual Coins & +60 pts!`;
             } else if (rewardRoll === 1) {
               soundEngine.playCoinFanfare();
+              soundEngine.playFireworkBurst();
+              triggerFireworksOverlay(4200);
               awardBonusCoins(40);
               const nextPU = {
                 ...powerUpsRef.current,
@@ -2280,6 +2761,8 @@ export default function App() {
               chestDetail = `Mega Shield Chest! Shield Armed + 40 Coins!`;
             } else if (rewardRoll === 2) {
               soundEngine.playCoinFanfare();
+              soundEngine.playFireworkBurst();
+              triggerFireworksOverlay(4200);
               awardBonusCoins(45);
               rivalFrozenRef.current = true;
               setRivalFrozen(true);
@@ -2287,6 +2770,8 @@ export default function App() {
               chestDetail = `Cryo Chest! Rival Frozen + 45 Coins!`;
             } else if (rewardRoll === 3) {
               soundEngine.playCoinFanfare();
+              soundEngine.playFireworkBurst();
+              triggerFireworksOverlay(4200);
               awardBonusCoins(50);
               const nextPU = {
                 ...powerUpsRef.current,
@@ -2300,6 +2785,7 @@ export default function App() {
               if (powerUpsRef.current.shieldArmed) {
                 mimicShielded = true;
                 soundEngine.playShieldBlock();
+                soundEngine.playApplauseCheer();
                 const nextPU = {
                   ...powerUpsRef.current,
                   shieldArmed: false,
@@ -2313,26 +2799,31 @@ export default function App() {
                 chestDetail = `Chest Mimic Trap Blocked by Shield! +85 Risk Coins!`;
               } else {
                 soundEngine.playTrap();
+                soundEngine.playComedyLaugh();
                 chestDetail = `Chest Mimic Surprise! Knocked back 2 tiles!`;
               }
             }
 
-            soundEngine.speakCallout(
-              isMimic && !mimicShielded
-                ? 'Oh no! Cheeky treasure box!'
-                : 'Yay! Treasure box surprise! Happy dance!',
-              isMimic && !mimicShielded
-                ? 'अरे रे! खज़ाना पेटी ने चौंका दिया! दो कदम पीछे!'
-                : 'हुर्रे! जादुई खज़ाना मिल गया! मज़ा आ गया!'
-            );
-            setStatusBanner(chestDetail);
+            if (isMimic && !mimicShielded) {
+              soundEngine.speakBanter(PLAYER_HIT_BANTER);
+            } else if (mimicShielded) {
+              soundEngine.speakBanter(SHIELD_BANTER);
+            } else {
+              soundEngine.speakBanter(PLAYER_BOOST_BANTER);
+            }
+            setStatusBanner(`${chainSourceLabel ? `${chainSourceLabel} → ` : ''}${chestDetail}`);
             setDramaticEvent({
               kind: isMimic && !mimicShielded ? 'lion' : mimicShielded ? 'shield' : 'chest',
               title: isMimic && !mimicShielded ? 'CHEST MIMIC SURPRISE!' : 'MYSTERY CHEST!',
-              reason: isMimic ? 'Treasure Twist' : 'Treasure Discovered',
+              reason: chainSourceLabel
+                ? `${chainSourceLabel} → Tile ${curr}`
+                : isMimic
+                ? 'Treasure Twist'
+                : 'Treasure Discovered',
               detail: chestDetail,
             });
-            await engine.playMysteryChestEffect(owner, curr);
+            const keepChestFocus = isMimic && !mimicShielded;
+            await engine.playMysteryChestEffect(owner, curr, keepChestFocus);
             if (!(await waitWhilePaused(currentMatchId))) return;
             if (isMimic && !mimicShielded) {
               const mimicBack = Math.max(1, curr - 2);
@@ -2344,42 +2835,46 @@ export default function App() {
                 await engine.animateTokenStep('player', curr, 0xf59e0b, 220);
                 if (!(await waitWhilePaused(currentMatchId))) return;
               }
+              engine.clearCameraFocus();
             }
             setDramaticEvent(null);
           } else {
             soundEngine.playCoinFanfare();
-            soundEngine.speakCallout(
-              'Uh oh! Rival found a treasure box!',
-              'अरे! विरोधी को भी खज़ाना मिल गया!'
-            );
+            soundEngine.speakBanter(RIVAL_SURGE_BANTER);
             const sprintTo = Math.min(98, curr + 2);
             const rivalChestMsg = `${actorName} popped a Mystery Chest! Sprinting to Tile ${sprintTo}!`;
             setStatusBanner(rivalChestMsg);
             setDramaticEvent({
               kind: 'chest',
               title: 'MYSTERY CHEST!',
-              reason: 'Rival Bonus Surge',
+              reason: chainSourceLabel ? `${chainSourceLabel} → Rival Surge` : 'Rival Bonus Surge',
               detail: rivalChestMsg,
             });
-            await engine.playMysteryChestEffect(owner, curr);
+            await engine.playMysteryChestEffect(owner, curr, sprintTo > curr);
             if (!(await waitWhilePaused(currentMatchId))) return;
             if (sprintTo > curr) {
               curr = sprintTo;
               rivalTileRef.current = curr;
               setRivalTile(curr);
+              engine.focusOnTile(curr, 8.0, 8.6);
               await engine.animateTokenAlongArch('rival', curr, 0xfacc15, 1.4, 700);
               if (!(await waitWhilePaused(currentMatchId))) return;
+              engine.clearCameraFocus();
             }
             setDramaticEvent(null);
           }
+          break;
         } else if (landed.type === 'wind') {
           const dest = landed.linkTo ?? Math.min(98, curr + 3);
           const isForward = dest >= curr;
-          soundEngine.playWindStampede();
-          soundEngine.speakCallout(
-            isForward ? 'Whee! Flying with the wind!' : 'Whoa! Strong jungle wind!',
-            isForward ? 'हुर्रे! तेज़ हवा के साथ उड़ गए!' : 'अरे रे! तूफ़ानी हवा आ गई!'
-          );
+          soundEngine.playWindStampede(isForward);
+          if (owner === 'player') {
+            soundEngine.speakBanter(PLAYER_WIND_BANTER);
+          } else {
+            soundEngine.speakBanter(
+              isForward ? RIVAL_WIND_TAILWIND_BANTER : RIVAL_WIND_HEADWIND_BANTER
+            );
+          }
           if (owner === 'player') {
             awardBonusCoins(20);
             matchPointsRef.current += 25;
@@ -2398,10 +2893,10 @@ export default function App() {
           setDramaticEvent({
             kind: 'wind',
             title: isForward ? 'STAMPEDE TAILWIND!' : 'STAMPEDE GUST!',
-            reason: 'Wild Wind Slow-Mo Event',
+            reason: chainSourceLabel ? `${chainSourceLabel} → Wind Gust` : 'Wild Wind Slow-Mo Event',
             detail: `${actorName} swept from Tile ${curr} → Tile ${dest}!`,
           });
-          await engine.playWindStampedeEffect(owner, curr, isForward);
+          await engine.playWindStampedeEffect(owner, curr, isForward, true);
           if (!(await waitWhilePaused(currentMatchId))) return;
           curr = dest;
           if (owner === 'player') {
@@ -2411,6 +2906,7 @@ export default function App() {
             rivalTileRef.current = curr;
             setRivalTile(curr);
           }
+          engine.focusOnTile(curr, 8.2, 8.6);
           await engine.animateTokenAlongArch(
             owner,
             curr,
@@ -2418,38 +2914,341 @@ export default function App() {
             2.1,
             1650
           );
-          await delay(650);
+          await delay(550);
+          engine.clearCameraFocus();
           if (!(await waitWhilePaused(currentMatchId))) return;
           setDramaticEvent(null);
+
+          if (shouldChainDestination(curr)) {
+            const destTile = tilesRef.current[curr - 1];
+            chainDepth += 1;
+            chainSourceLabel = 'After Wind Gust';
+            const destLabel = formatChainTileLabel(destTile.type);
+            setStatusBanner(
+              `CHAIN TWIST! Wind dropped ${actorName} onto Tile ${curr} (${destLabel})!`
+            );
+            setDramaticEvent({
+              kind: 'wind',
+              title: `CHAIN TWIST: TILE ${curr}!`,
+              reason: 'After Wind Gust',
+              detail: `Swept directly onto ${destLabel}!`,
+            });
+            soundEngine.speakBanter(CHAIN_REACTION_BANTER);
+            await engine.focusOnTileForEvent(owner, curr, 0x22d3ee, 950, true);
+            setDramaticEvent(null);
+            if (!(await waitWhilePaused(currentMatchId))) return;
+            continue;
+          }
+          break;
         } else if (landed.type === 'normal' && curr < 96) {
-          // Fun Jumanji-style comedy surprises on ordinary tiles
+          // Dramatic, genuinely unpredictable dynamic surprise numbers scaled across Levels 1-100
           curiosityCooldownRef.current = Math.max(0, curiosityCooldownRef.current - 1);
-          if (curiosityCooldownRef.current === 0 && Math.random() < 0.28) {
-            curiosityCooldownRef.current = 3;
+          const hitDynamicSurprise = hiddenSurpriseTilesRef.current.has(curr);
+          if (hitDynamicSurprise) {
+            hiddenSurpriseTilesRef.current.delete(curr);
+            curiosityCooldownRef.current = 2;
+
+            // Dramatic zoom & reveal sequence showing WHICH tile triggered before the surprise outcome
+            soundEngine.playSurpriseReveal();
+            soundEngine.speakBanter(SURPRISE_REVEAL_BANTER);
+            setStatusBanner(
+              `${chainSourceLabel ? `${chainSourceLabel} → ` : ''}SURPRISE TILE #${curr} UNLOCKED!`
+            );
+            setDramaticEvent({
+              kind: 'surprise',
+              title: `SURPRISE TILE #${curr} TRIGGERED!`,
+              reason: chainSourceLabel
+                ? `${chainSourceLabel} · Mystery Tile #${curr}`
+                : `Mystery Tile #${curr} Unlocked`,
+              detail: `${actorName} stepped on hidden Surprise Tile #${curr} — zooming in!`,
+            });
+            await engine.playSurpriseRevealEffect(owner, curr, true);
+            await delay(520);
+            if (!(await waitWhilePaused(currentMatchId))) return;
+            setDramaticEvent(null);
+
             const sparkRoll = Math.random();
-            if (
+
+            if (owner === 'player' && sparkRoll < 0.21) {
+              // Surprise Rival Clash & Twist!
+              const challenge = createChallengeForTile(
+                'clash',
+                curr,
+                levelRef.current,
+                rivalNameRef.current
+              );
+              soundEngine.speakBanter(CLASH_START_BANTER);
+              setStatusBanner(
+                `SURPRISE TILE #${curr} · RIVAL CLASH vs ${rivalNameRef.current}!`
+              );
+              const resolution = await new Promise<TileChallengeResolution | null>(
+                (resolve) => {
+                  tileChallengeResolverRef.current = resolve;
+                  setActiveTileChallenge(challenge);
+                }
+              );
+              setActiveTileChallenge(null);
+              tileChallengeResolverRef.current = null;
+              if (!resolution || matchIdRef.current !== currentMatchId) return;
+              if (!(await waitWhilePaused(currentMatchId))) return;
+              soundEngine.stopSpeech();
+
+              let stepsDelta = resolution.stepsDelta;
+              let coinsDelta = resolution.coinsDelta;
+              let rivalDelta = resolution.rivalDelta ?? 0;
+              let won = resolution.won;
+
+              if (!won && powerUpsRef.current.shieldArmed) {
+                soundEngine.playShieldBlock();
+                soundEngine.playApplauseCheer();
+                soundEngine.speakBanter(SHIELD_BANTER);
+                const nextPU = {
+                  ...powerUpsRef.current,
+                  shieldArmed: false,
+                  shieldCount: Math.max(0, powerUpsRef.current.shieldCount - 1),
+                };
+                powerUpsRef.current = nextPU;
+                setPowerUps(nextPU);
+                engine.setShieldActive(false);
+                trapsBlockedRef.current += 1;
+                stepsDelta = 0;
+                coinsDelta = 15;
+                rivalDelta = 0;
+                won = true;
+              }
+
+              const dest = Math.max(1, Math.min(TOTAL_TILES, curr + stepsDelta));
+              const rivalFrom = rivalTileRef.current;
+              const rivalTo =
+                rivalDelta !== 0
+                  ? Math.max(1, Math.min(99, rivalFrom + rivalDelta))
+                  : rivalFrom;
+
+              if (coinsDelta !== 0) awardBonusCoins(coinsDelta);
+              if (won) {
+                recordMissionProgress('climb_or_boost', 1);
+                soundEngine.playFireworkBurst();
+                soundEngine.playApplauseCheer();
+                triggerFireworksOverlay(4200);
+                soundEngine.speakBanter(PLAYER_CLASH_STEAL_BANTER);
+              } else {
+                tileStreakRef.current = 0;
+                soundEngine.playComedyLaugh();
+                soundEngine.speakBanter(PLAYER_HIT_BANTER);
+              }
+              if (rivalTo !== rivalFrom) {
+                rivalTileRef.current = rivalTo;
+                setRivalTile(rivalTo);
+              }
+              setStatusBanner(resolution.summary);
+              setDramaticEvent({
+                kind: 'clash',
+                title: won ? `TILE #${curr} CLASH WON!` : `TILE #${curr} CLASH COUNTER!`,
+                reason: `Surprise Tile #${curr} vs ${rivalNameRef.current}`,
+                detail: `You: Tile ${curr} → Tile ${dest}${
+                  rivalTo !== rivalFrom ? ` · ${rivalNameRef.current}: ${rivalFrom} → ${rivalTo}` : ''
+                }${coinsDelta > 0 ? ` (+${coinsDelta} Coins)` : ''}`,
+              });
+              await engine.playRivalClashEffect(
+                'player',
+                curr,
+                dest,
+                'rival',
+                rivalFrom,
+                rivalTo,
+                won
+              );
+              if (!(await waitWhilePaused(currentMatchId))) return;
+              curr = dest;
+              playerTileRef.current = curr;
+              setPlayerTile(curr);
+              setDramaticEvent(null);
+            } else if (owner === 'player' && sparkRoll < 0.44) {
+              // Surprise Riddle / GK / Filmy / Visual ID / Timed Puzzle!
+              const surpriseKind: TileChallengeKind =
+                Math.random() < 0.55 ? 'riddle' : 'puzzle';
+              const challenge = createChallengeForTile(
+                surpriseKind,
+                curr,
+                levelRef.current,
+                rivalNameRef.current
+              );
+              soundEngine.speakBanter(
+                surpriseKind === 'riddle' ? RIDDLE_START_BANTER : PUZZLE_START_BANTER
+              );
+              setStatusBanner(`SURPRISE TILE #${curr}: Bonus Brain Challenge!`);
+              const resolution = await new Promise<TileChallengeResolution | null>(
+                (resolve) => {
+                  tileChallengeResolverRef.current = resolve;
+                  setActiveTileChallenge(challenge);
+                }
+              );
+              setActiveTileChallenge(null);
+              tileChallengeResolverRef.current = null;
+              if (!resolution || matchIdRef.current !== currentMatchId) return;
+              if (!(await waitWhilePaused(currentMatchId))) return;
+              soundEngine.stopSpeech();
+
+              const dest = Math.max(
+                1,
+                Math.min(TOTAL_TILES, curr + resolution.stepsDelta)
+              );
+              if (resolution.coinsDelta !== 0) awardBonusCoins(resolution.coinsDelta);
+              if (resolution.won) {
+                recordMissionProgress('climb_or_boost', 1);
+                soundEngine.playApplauseCheer();
+                soundEngine.speakBanter(PLAYER_WIN_BANTER);
+              } else {
+                tileStreakRef.current = 0;
+                soundEngine.playComedyLaugh();
+                soundEngine.speakBanter(PLAYER_HIT_BANTER);
+              }
+              setStatusBanner(resolution.summary);
+              setDramaticEvent({
+                kind: surpriseKind,
+                title: resolution.won ? `TILE #${curr} SURPRISE WON!` : `TILE #${curr} SURPRISE MISS!`,
+                reason: `Surprise Tile #${curr}`,
+                detail: `${actorName}: Tile ${curr} → Tile ${dest}${
+                  resolution.coinsDelta > 0 ? ` (+${resolution.coinsDelta} Coins)` : ''
+                }`,
+              });
+              if (dest !== curr) {
+                await engine.playTileChallengeOutcomeEffect(
+                  'player',
+                  curr,
+                  dest,
+                  resolution.won
+                );
+                if (!(await waitWhilePaused(currentMatchId))) return;
+                curr = dest;
+                playerTileRef.current = curr;
+                setPlayerTile(curr);
+              } else {
+                await delay(600);
+                engine.clearCameraFocus();
+                if (!(await waitWhilePaused(currentMatchId))) return;
+              }
+              setDramaticEvent(null);
+            } else if (owner === 'player' && sparkRoll < 0.6) {
+              // Surprise 15s Arcade Mini-Game!
+              const pickedMiniGame = pickRotatingMiniGame(curr + levelRef.current);
+              soundEngine.speakBanter(MINIGAME_START_BANTER);
+              setStatusBanner(`SURPRISE TILE #${curr}: ${pickedMiniGame.title}!`);
+              tileMiniGameResultRef.current = null;
+              const outcome = await new Promise<{
+                won: boolean;
+                extraCoins: number;
+              } | null>((resolve) => {
+                tileMiniGameResolverRef.current = resolve;
+                setActiveMiniGame({
+                  game: pickedMiniGame,
+                  milestoneLevel: null,
+                  nextLevelAfter: null,
+                  isPractice: false,
+                  tileEventConfig: {
+                    tileNumber: curr,
+                    winSteps: 4,
+                    winCoins: 25,
+                    loseSteps: 3,
+                  },
+                });
+              });
+              setActiveMiniGame(null);
+              tileMiniGameResolverRef.current = null;
+              if (!outcome || matchIdRef.current !== currentMatchId) return;
+              if (!(await waitWhilePaused(currentMatchId))) return;
+              soundEngine.stopSpeech();
+
+              const dest = Math.max(
+                1,
+                Math.min(TOTAL_TILES, curr + (outcome.won ? 4 : -3))
+              );
+              const totalMiniCoins = outcome.won ? 25 + outcome.extraCoins : 0;
+              if (outcome.won) {
+                recordMissionProgress('climb_or_boost', 1);
+                awardBonusCoins(totalMiniCoins);
+                soundEngine.playEventAdvance();
+                soundEngine.playApplauseCheer();
+                soundEngine.playFireworkBurst();
+                triggerFireworksOverlay(4200);
+                soundEngine.speakBanter(MINIGAME_WIN_BANTER);
+              } else {
+                tileStreakRef.current = 0;
+                soundEngine.playEventSetback();
+                soundEngine.playComedyLaugh();
+                soundEngine.speakBanter(MINIGAME_FAIL_BANTER);
+              }
+              setStatusBanner(
+                outcome.won
+                  ? `Tile #${curr} Surprise: ${pickedMiniGame.title} Won! +4 → Tile ${dest} (+${totalMiniCoins} Coins)`
+                  : `Tile #${curr} Surprise: ${pickedMiniGame.title} Missed! -3 → Tile ${dest}`
+              );
+              setDramaticEvent({
+                kind: 'minigame',
+                title: outcome.won
+                  ? `TILE #${curr} ARCADE WIN!`
+                  : `TILE #${curr} ARCADE SETBACK!`,
+                reason: `Surprise Tile #${curr} · ${pickedMiniGame.title}`,
+                detail: `You: Tile ${curr} → Tile ${dest}${
+                  totalMiniCoins > 0 ? ` (+${totalMiniCoins} Coins)` : ''
+                }`,
+              });
+              await engine.playTileChallengeOutcomeEffect(
+                'player',
+                curr,
+                dest,
+                outcome.won
+              );
+              if (!(await waitWhilePaused(currentMatchId))) return;
+              curr = dest;
+              playerTileRef.current = curr;
+              setPlayerTile(curr);
+              setDramaticEvent(null);
+            } else if (owner === 'player' && sparkRoll < 0.74) {
+              // Celebratory Firework Coin Jackpot Twist!
+              const bonusCoins = 45 + (levelRef.current >= 40 ? 15 : 0);
+              recordMissionProgress('treasure_or_star', 1);
+              awardBonusCoins(bonusCoins);
+              matchPointsRef.current += 50;
+              scoreRef.current += 50;
+              setScore(scoreRef.current);
+              soundEngine.playFireworkBurst();
+              soundEngine.playApplauseCheer();
+              triggerFireworksOverlay(4200);
+              soundEngine.speakBanter(PLAYER_BOOST_BANTER);
+              const fwMsg = `SURPRISE TILE #${curr}: FIREWORKS JACKPOT! +${bonusCoins} Coins & +50 pts!`;
+              setStatusBanner(fwMsg);
+              setDramaticEvent({
+                kind: 'surprise',
+                title: `TILE #${curr} COIN JACKPOT!`,
+                reason: `Hidden Surprise #${curr} Fireworks`,
+                detail: `+${bonusCoins} Virtual Coins & +50 Arena Points!`,
+              });
+              await engine.playFireworkBurstEffect('player', curr);
+              await delay(420);
+              if (!(await waitWhilePaused(currentMatchId))) return;
+              setDramaticEvent(null);
+            } else if (
               owner === 'player' &&
               rivalTileRef.current > 8 &&
               !rivalFrozenRef.current &&
-              sparkRoll < 0.36
+              sparkRoll < 0.88
             ) {
               const fromRivalTile = rivalTileRef.current;
               const slippedTo = Math.max(1, fromRivalTile - 2);
               rivalTileRef.current = slippedTo;
               setRivalTile(slippedTo);
               soundEngine.playCartoonSlip();
-              soundEngine.speakCallout(
-                'Oopsie! Banana peel slip! Bye bye rival!',
-                'अरे वाह! विरोधी केले के छिलके पर फिसल गया!'
-              );
+              soundEngine.playComedyLaugh();
+              soundEngine.speakBanter(RIVAL_TRAPPED_BANTER);
               setStatusBanner(
-                `BANANA PEEL SLIP! ${rivalNameRef.current} spun dizzy back to Tile ${slippedTo}!`
+                `SURPRISE TILE #${curr}: BANANA PRANK! ${rivalNameRef.current} spun from ${fromRivalTile} → Tile ${slippedTo}!`
               );
               setDramaticEvent({
                 kind: 'curiosity',
-                title: 'BANANA PEEL SLIP!',
-                reason: 'Cheeky Monkey Prank',
-                detail: `WHOOPSIE! ${rivalNameRef.current} stepped on a banana peel & spun back to Tile ${slippedTo}!`,
+                title: `TILE #${curr} BANANA PRANK!`,
+                reason: `Surprise Tile #${curr} Trap`,
+                detail: `${rivalNameRef.current} slipped from Tile ${fromRivalTile} → Tile ${slippedTo}!`,
               });
               await engine.playFunnySlipEffect('rival', fromRivalTile, slippedTo);
               if (!(await waitWhilePaused(currentMatchId))) return;
@@ -2457,8 +3256,7 @@ export default function App() {
             } else if (
               owner === 'player' &&
               curr <= 88 &&
-              tilesRef.current[curr + 1]?.type === 'normal' &&
-              sparkRoll < 0.68
+              tilesRef.current[curr + 1]?.type === 'normal'
             ) {
               const jumpTo = curr + 2;
               const jumpFrom = curr;
@@ -2467,56 +3265,81 @@ export default function App() {
               setPlayerTile(jumpTo);
               recordMissionProgress('climb_or_boost', 1);
               soundEngine.playKangarooBoing();
-              soundEngine.speakCallout(
-                'Kangaroo spring jump! Forward two steps!',
-                'उछल के आगे! मज़ेदार कंगारू छलांग!'
-              );
+              soundEngine.playApplauseCheer();
+              soundEngine.speakBanter(PLAYER_BOOST_BANTER);
               awardBonusCoins(15);
               matchPointsRef.current += 30;
               scoreRef.current += 30;
               setScore(scoreRef.current);
-              const springMsg = `Kangaroo Spring Jump! Flipped ${jumpFrom} → Tile ${jumpTo} (+15 Coins)!`;
+              const springMsg = `SURPRISE TILE #${jumpFrom}: Kangaroo Spring Jump → Tile ${jumpTo} (+15 Coins)!`;
               setStatusBanner(springMsg);
               setDramaticEvent({
                 kind: 'curiosity',
-                title: 'KANGAROO SPRING JUMP!',
-                reason: 'Funny Front-Flip Surprise',
-                detail: springMsg,
+                title: `TILE #${jumpFrom} SPRING JUMP!`,
+                reason: `Surprise Tile #${jumpFrom} Boost`,
+                detail: `Flipped Tile ${jumpFrom} → Tile ${jumpTo} (+15 Coins & +30 pts)!`,
               });
               await engine.playFunnyBounceEffect('player', jumpFrom, jumpTo);
-              await delay(750);
+              await delay(420);
               if (!(await waitWhilePaused(currentMatchId))) return;
               setDramaticEvent(null);
             } else {
-              soundEngine.playCuteGiggleChime();
-              soundEngine.playConfettiPop();
-              if (owner === 'player') {
-                recordMissionProgress('treasure_or_star', 1);
-                awardBonusCoins(25);
-                matchPointsRef.current += 25;
-                scoreRef.current += 25;
-                setScore(scoreRef.current);
-                soundEngine.speakCallout(
-                  'Yay! Happy dance and free bonus coins!',
-                  'वाह! खुशी का नाच और मुफ़्त सोने के सिक्के!'
+              // Surprise for rival or fallback lucky coin party!
+              if (owner === 'rival' && sparkRoll < 0.58) {
+                const slipDest = Math.max(1, curr - 3);
+                soundEngine.playCartoonSlip();
+                soundEngine.playComedyLaugh();
+                soundEngine.speakBanter(RIVAL_TRAPPED_BANTER);
+                setStatusBanner(
+                  `SURPRISE TILE #${curr}: ${actorName} slipped backwards to Tile ${slipDest}!`
                 );
+                setDramaticEvent({
+                  kind: 'curiosity',
+                  title: `TILE #${curr} RIVAL SLIP!`,
+                  reason: `Hidden Ambush on Tile #${curr}`,
+                  detail: `${actorName} tumbled back from Tile ${curr} → Tile ${slipDest}!`,
+                });
+                await engine.playFunnySlipEffect('rival', curr, slipDest);
+                if (!(await waitWhilePaused(currentMatchId))) return;
+                curr = slipDest;
+                rivalTileRef.current = curr;
+                setRivalTile(curr);
+                setDramaticEvent(null);
+              } else {
+                soundEngine.playCuteGiggleChime();
+                soundEngine.playFireworkBurst();
+                soundEngine.playApplauseCheer();
+                triggerFireworksOverlay(4200);
+                if (owner === 'player') {
+                  recordMissionProgress('treasure_or_star', 1);
+                  awardBonusCoins(25);
+                  matchPointsRef.current += 25;
+                  scoreRef.current += 25;
+                  setScore(scoreRef.current);
+                  soundEngine.speakBanter(PLAYER_BOOST_BANTER);
+                } else {
+                  soundEngine.speakBanter(RIVAL_SURGE_BANTER);
+                }
+                const giftDetail =
+                  owner === 'player'
+                    ? `Surprise Tile #${curr}: Parrot Coin Party! +25 Coins & +25 pts!`
+                    : `Surprise Tile #${curr}: ${actorName} hit a Lucky Coin Dance!`;
+                setStatusBanner(giftDetail);
+                setDramaticEvent({
+                  kind: 'curiosity',
+                  title: `TILE #${curr} COIN PARTY!`,
+                  reason: `Hidden Surprise #${curr}`,
+                  detail: giftDetail,
+                });
+                await engine.playHappyDanceEffect(owner, curr);
+                if (!(await waitWhilePaused(currentMatchId))) return;
+                setDramaticEvent(null);
               }
-              const giftDetail =
-                owner === 'player'
-                  ? `Parrot Coin Party on Tile ${curr}! +25 Virtual Coins & Happy Dance!`
-                  : `${actorName} did a silly victory wiggle on Tile ${curr}!`;
-              setStatusBanner(giftDetail);
-              setDramaticEvent({
-                kind: 'curiosity',
-                title: 'HAPPY COIN PARTY!',
-                reason: 'Jungle Surprise Gift',
-                detail: giftDetail,
-              });
-              await engine.playHappyDanceEffect(owner, curr);
-              if (!(await waitWhilePaused(currentMatchId))) return;
-              setDramaticEvent(null);
             }
           }
+          break;
+        } else {
+          break;
         }
       }
 
@@ -2535,10 +3358,7 @@ export default function App() {
         if (!finalStretchAnnouncedRef.current) {
           finalStretchAnnouncedRef.current = true;
           soundEngine.playFinalStretch();
-          soundEngine.speakCallout(
-            'Almost at one hundred! Be super careful now!',
-            'हम सौ के बहुत पास हैं! अब संभलकर खेलना!'
-          );
+          soundEngine.speakBanter(FINAL_STRETCH_BANTER);
           const stretchDetail = `${actorName} entered Tile ${curr}! Exact roll needed for Tile 100!`;
           setStatusBanner(`85+ DANGER ZONE! ${stretchDetail}`);
           setDramaticEvent({
@@ -2558,16 +3378,12 @@ export default function App() {
           const isBossVictory = levelRef.current % 20 === 0;
           soundEngine.setBgmMood('adventure');
           soundEngine.playVictoryCheer();
+          soundEngine.playFireworkBurst();
+          soundEngine.playApplauseCheer();
           soundEngine.playConfettiPop();
-          soundEngine.speakCallout(
-            isBossVictory
-              ? 'Yay! We beat the Boss! Coin rain party!'
-              : 'Yay! We are the number one champion! Coin rain!',
-            isBossVictory
-              ? 'हुर्रे! हमने महाबली को हरा दिया! सिक्कों की बारिश!'
-              : 'हुर्रे! हम जीत गए! सिक्कों की बारिश!'
-          );
+          soundEngine.speakBanter(isBossVictory ? BOSS_VICTORY_BANTER : VICTORY_BANTER);
           setShowCoinRain(true);
+          triggerFireworksOverlay(4200);
           setStatusBanner(
             isBossVictory
               ? 'BOSS VICTORY! Coin Rain Celebration!'
@@ -2582,7 +3398,14 @@ export default function App() {
           await engine.playVictoryZoom('player');
           if (!(await waitWhilePaused(currentMatchId))) return;
           setShowCoinRain(false);
+          clearFireworksOverlay();
           setDramaticEvent(null);
+        } else {
+          soundEngine.playDefeat();
+          soundEngine.speakBanter(DEFEAT_BANTER);
+          setStatusBanner(`${actorName} reached Tile 100!`);
+          await engine.focusOnTileForEvent('rival', TOTAL_TILES, 0xf43f5e, 1400, false);
+          if (!(await waitForTurnSync(currentMatchId, 3800))) return;
         }
         finishMatch(owner, owner === 'rival' ? 'rival_finished' : undefined);
         return;
@@ -2622,10 +3445,7 @@ export default function App() {
 
           const bossSurgeTo = Math.min(94, rivalTileRef.current + 2);
           soundEngine.playBossTwist();
-          soundEngine.speakCallout(
-            `Uh oh! ${rivalNameRef.current} played a naughty trick!`,
-            'अरे देखो! महाबली ने शरारती जाल बिछा दिया!'
-          );
+          soundEngine.speakBanter(BOSS_TWIST_BANTER);
           const twistDetail = `${rivalNameRef.current} turned Tile ${twistTileNum} into a ${twistLabel} and surged +2 to Tile ${bossSurgeTo}!`;
           setStatusBanner(`BOSS TWIST! ${twistDetail}`);
           setDramaticEvent({
@@ -2647,6 +3467,9 @@ export default function App() {
           setDramaticEvent(null);
         }
       }
+
+      // Wait until active actor's movement, zoom/reveal, AND voice callout finish cleanly before unlocking next turn
+      if (!(await waitForTurnSync(currentMatchId, 4500))) return;
 
       if (owner === 'player') {
         if (rivalFrozenRef.current) {
@@ -2747,16 +3570,14 @@ export default function App() {
       if (rolled === 6) {
         if (sixes.length === 2) {
           soundEngine.playTripleSixCrash();
-          soundEngine.speakCallout(
-            'Three sixes! Silly crash! Rival lost a turn!',
-            'तीन छक्के! विरोधी की बारी गोल हो गई!'
-          );
+          soundEngine.playComedyLaugh();
+          soundEngine.speakBanter(TRIPLE_SIX_RIVAL_BANTER);
           setCrashActor(rivalNameRef.current);
           setStatusBanner(
             `TRIPLE SIX CRASH! ${rivalNameRef.current}'s 3 rolls cancelled!`
           );
           await engine.playTripleSixCrashEffect('rival', rivalTileRef.current);
-          if (!(await waitWhilePaused(currentMatchId))) return;
+          if (!(await waitForTurnSync(currentMatchId, 4200))) return;
           setCrashActor(null);
           turnRef.current = 'player';
           setTurn('player');
@@ -2852,14 +3673,12 @@ export default function App() {
         setTurnsRemaining(turnsRemainingRef.current);
 
         soundEngine.playTripleSixCrash();
-        soundEngine.speakCallout(
-          'Oopsie! Three sixes crash! Next time lucky!',
-          'अरे रे! तीन छक्के आ गए! बारी चली गई!'
-        );
+        soundEngine.playComedyLaugh();
+        soundEngine.speakBanter(TRIPLE_SIX_PLAYER_BANTER);
         setCrashActor('You');
         setStatusBanner('TRIPLE SIX CRASH! All 3 rolls cancelled!');
         await engine.playTripleSixCrashEffect('player', playerTileRef.current);
-        if (!(await waitWhilePaused(currentMatchId))) return;
+        if (!(await waitForTurnSync(currentMatchId, 4200))) return;
         setCrashActor(null);
 
         if (turnsRemainingRef.current <= 0) {
@@ -2895,6 +3714,7 @@ export default function App() {
       if (!isCoinRush) {
         soundEngine.playBonusSix();
       }
+      if (!(await waitForTurnSync(currentMatchId, 2000))) return;
       isBusyRef.current = false;
       setIsBusy(false);
       setStatusBanner(
@@ -2922,7 +3742,7 @@ export default function App() {
         : `You rolled a ${rolled}!`;
 
     await resolveMovementAndTile('player', totalSteps, summary);
-  }, [finishMatch, recordMissionProgress, resolveMovementAndTile, runRivalTurn, waitWhilePaused]);
+  }, [finishMatch, recordMissionProgress, resolveMovementAndTile, runRivalTurn, waitForTurnSync, waitWhilePaused]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -3107,6 +3927,10 @@ export default function App() {
   const handleOpenMenu = () => {
     matchIdRef.current += 1;
     pausedRef.current = false;
+    soundSettingsAutoPausedRef.current = false;
+    missionsAutoPausedRef.current = false;
+    soundEngine.setPaused(false);
+    soundEngine.stopSpeech();
     tileChallengeResolverRef.current?.(null);
     tileChallengeResolverRef.current = null;
     tileMiniGameResolverRef.current?.(null);
@@ -3114,9 +3938,12 @@ export default function App() {
     tileMiniGameResultRef.current = null;
     setActiveTileChallenge(null);
     setActiveMiniGame(null);
+    setSoundSettingsOpen(false);
     setIsPaused(false);
     setShowCoinRain(false);
+    clearFireworksOverlay();
     soundEngine.setBgmMood('adventure');
+    engineRef.current?.clearCameraFocus();
     engineRef.current?.setPaused(false);
     if (!mutedRef.current) {
       soundEngine.startBgm();
@@ -3254,20 +4081,31 @@ export default function App() {
           onResetCamera={handleResetCamera}
           onToggleMute={handleToggleMute}
           onToggleVoiceLang={handleToggleVoiceLang}
+          onOpenSoundSettings={handleOpenSoundSettings}
           onOpenMissions={handleOpenMissions}
           onPause={handlePause}
         />
       )}
 
       <CoinRainOverlay visible={phase === 'playing' && showCoinRain && !isPaused} />
+      <FireworkSparkleOverlay
+        visible={phase === 'playing' && showFireworks && !isPaused}
+      />
 
       <PauseModal
-        visible={phase === 'playing' && isPaused && !missionsOpen && !chestsOpen}
+        visible={
+          phase === 'playing' &&
+          isPaused &&
+          !missionsOpen &&
+          !chestsOpen &&
+          !soundSettingsOpen
+        }
         level={level}
         claimableMissionsCount={claimableMissionsCount}
         onResume={handleResume}
         onSelectLevel={(lvl) => launchLevelWithMode(lvl, mode)}
         onOpenMissions={handleOpenMissions}
+        onOpenSoundSettings={handleOpenSoundSettings}
         onMainMenu={handleOpenMenu}
       />
 
@@ -3340,6 +4178,7 @@ export default function App() {
         onSelectToken={handleSelectToken}
         onToggleMute={handleToggleMute}
         onToggleVoiceLang={handleToggleVoiceLang}
+        onOpenSoundSettings={handleOpenSoundSettings}
         onOpenMissions={handleOpenMissions}
         onOpenChests={handleOpenChests}
         onOpenSpin={handleOpenSpin}
@@ -3439,6 +4278,48 @@ export default function App() {
           tileChallengeResolverRef.current = null;
           resolveFn?.(res);
         }}
+      />
+
+      <SoundSettingsModal
+        visible={soundSettingsOpen}
+        audioSettings={audioSettings}
+        muted={muted}
+        voiceLang={voiceLang}
+        voiceStyle={voiceStyle}
+        onChangeAudioSettings={handleChangeAudioSettings}
+        onToggleMute={handleToggleMute}
+        onToggleVoiceLang={handleToggleVoiceLang}
+        onSelectVoiceStyle={handleSelectVoiceStyle}
+        onTestVoice={() => {
+          soundEngine.unlock();
+          soundEngine.setVoiceStyle(voiceStyle);
+          const persona =
+            voiceStyle === 'masti_host'
+              ? 'host'
+              : voiceStyle === 'natkhat_commentator'
+                ? 'tease'
+                : 'cartoon';
+          const sampleLine =
+            voiceLang === 'hi'
+              ? voiceStyle === 'masti_host'
+                ? 'स्वागत है बॉस! आज बोर्ड क्लैश एरीना में मचेगा असली धमाल!'
+                : voiceStyle === 'natkhat_commentator'
+                  ? 'ओहो! पासा संभाल के फेंकना, आगे शेर और कीचड़ दोनों ताक में हैं!'
+                  : 'हाहा! चुलबुल अंदाज़ में पासा उछालो, अब आएगा डबल मज़ा!'
+              : voiceStyle === 'masti_host'
+                ? 'Welcome to Board Clash Arena! Lock in, roll big, and steal the crown!'
+                : voiceStyle === 'natkhat_commentator'
+                  ? 'Hehe, watch your step! One slippery banana or lion bite and the crowd goes wild!'
+                  : 'Woohoo! Bouncy kid mode activated—let us bounce straight to Tile 100!';
+          soundEngine.speak(sampleLine, voiceLang, persona);
+        }}
+        onTestSfx={() => {
+          soundEngine.unlock();
+          soundEngine.playCuteGiggleChime();
+          soundEngine.playFireworkBurst();
+        }}
+        onResetDefaults={handleResetAudioDefaults}
+        onClose={handleCloseSoundSettings}
       />
     </div>
   );

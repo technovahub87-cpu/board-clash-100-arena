@@ -15,6 +15,7 @@ import {
   PackageOpen,
   Play,
   Shield,
+  SlidersHorizontal,
   Sparkles,
   Target,
   Volume2,
@@ -47,6 +48,7 @@ interface MainMenuModalProps {
   onSelectToken: (tokenId: TokenStyleId) => void;
   onToggleMute: () => void;
   onToggleVoiceLang: () => void;
+  onOpenSoundSettings: () => void;
   onOpenMissions: () => void;
   onOpenChests: () => void;
   onOpenSpin: () => void;
@@ -79,6 +81,7 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
   onSelectToken,
   onToggleMute,
   onToggleVoiceLang,
+  onOpenSoundSettings,
   onOpenMissions,
   onOpenChests,
   onOpenSpin,
@@ -133,6 +136,15 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
             >
               <Languages className="h-3.5 w-3.5 shrink-0" />
               <span>{voiceLang === 'hi' ? 'HI' : 'EN'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenSoundSettings}
+              aria-label="Open sound settings"
+              title="Sound Settings (Music, Voice & SFX)"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-amber-300 hover:bg-slate-800 cursor-pointer"
+            >
+              <SlidersHorizontal className="h-4 w-4" />
             </button>
             <button
               type="button"

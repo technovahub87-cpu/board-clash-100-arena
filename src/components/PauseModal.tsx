@@ -5,6 +5,7 @@ import {
   Home,
   Pause,
   Play,
+  SlidersHorizontal,
   Target,
 } from 'lucide-react';
 import { getRankTierForLevel, getThemeForLevel } from '../constants/themes';
@@ -17,6 +18,7 @@ interface PauseModalProps {
   onResume: () => void;
   onSelectLevel: (level: number) => void;
   onOpenMissions: () => void;
+  onOpenSoundSettings: () => void;
   onMainMenu: () => void;
 }
 
@@ -27,6 +29,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
   onResume,
   onSelectLevel,
   onOpenMissions,
+  onOpenSoundSettings,
   onMainMenu,
 }) => {
   const [view, setView] = useState<'main' | 'levels'>('main');
@@ -111,6 +114,15 @@ export const PauseModal: React.FC<PauseModalProps> = ({
                   {claimableMissionsCount} Ready
                 </span>
               )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenSoundSettings}
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800 transition-colors cursor-pointer"
+            >
+              <SlidersHorizontal className="h-4 w-4 text-amber-300" />
+              <span>Sound Settings</span>
             </button>
 
             <button
