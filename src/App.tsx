@@ -17,6 +17,7 @@ import { MysteryChestModal } from './components/MysteryChestModal';
 import { MysteryMiniGameModal } from './components/MysteryMiniGameModal';
 import { PauseModal } from './components/PauseModal';
 import { SplashScreen } from './components/SplashScreen';
+import { TileChallengeModal } from './components/TileChallengeModal';
 import {
   getInitialPowerUpsForLevel,
   getLevelGroupTwist,
@@ -44,6 +45,8 @@ import {
   MysteryMiniGamesProgress,
   PowerUpsState,
   RivalProfile,
+  TileChallengeKind,
+  TileChallengeResolution,
   TileData,
   TileType,
   TokenStyleId,
@@ -68,9 +71,14 @@ import {
   getMiniGameForMilestoneLevel,
   isMiniGameMilestoneLevel,
   loadMiniGamesProgress,
+  MYSTERY_MINI_GAMES,
   saveMiniGamesProgress,
 } from './utils/miniGames';
 import { soundEngine } from './utils/soundEngine';
+import {
+  ActiveTileChallenge,
+  createChallengeForTile,
+} from './utils/tileChallenges';
 
 const STORAGE_KEY = 'board_clash_100_save_v1';
 
@@ -232,12 +240,21 @@ export default function App() {
     () => loadMiniGamesProgress()
   );
   const [miniGamesOpen, setMiniGamesOpen] = useState(false);
+  const [testMiniGamesUnlockAll, setTestMiniGamesUnlockAll] = useState(false);
   const [activeMiniGame, setActiveMiniGame] = useState<{
     game: MysteryMiniGameDef;
     milestoneLevel: number | null;
     nextLevelAfter: number | null;
     isPractice: boolean;
+    tileEventConfig?: {
+      tileNumber: number;
+      winSteps: number;
+      winCoins: number;
+      loseSteps: number;
+    } | null;
   } | null>(null);
+  const [activeTileChallenge, setActiveTileChallenge] =
+    useState<ActiveTileChallenge | null>(null);
   const [showCoinRain, setShowCoinRain] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [matchResult, setMatchResult] = useState<MatchResult | null>(null);
@@ -251,6 +268,15 @@ export default function App() {
   const missionsAutoPausedRef = useRef(false);
   const mutedRef = useRef(false);
   const pauseResolversRef = useRef<Array<() => void>>([]);
+  const tileChallengeResolverRef = useRef<
+    ((res: TileChallengeResolution | null) => void) | null
+  >(null);
+  const tileMiniGameResultRef = useRef<{ won: boolean; extraCoins: number } | null>(
+    null
+  );
+  const tileMiniGameResolverRef = useRef<
+    ((res: { won: boolean; extraCoins: number } | null) => void) | null
+  >(null);
   const playerTileRef = useRef(1);
   const rivalTileRef = useRef(1);
   const turnsRemainingRef = useRef(
@@ -867,13 +893,20 @@ export default function App() {
   }, []);
 
   const handleCompleteMiniGame = useCallback(
-    (won: boolean, achievedScore: number) => {
+    (
+      won: boolean,
+      achievedScore: number,
+      extraBonus?: {
+        extraCoins: number;
+        extraPowerUp?: 'turbo' | 'shield' | 'freeze' | 'lucky';
+      }
+    ) => {
       if (!activeMiniGame) return;
-      const { game, isPractice } = activeMiniGame;
+      const { game, isPractice, tileEventConfig } = activeMiniGame;
       const curr = miniGamesProgressRef.current;
 
       const nextUnlocked =
-        !isPractice && !curr.unlockedIds.includes(game.id)
+        !isPractice && !tileEventConfig && !curr.unlockedIds.includes(game.id)
           ? [...curr.unlockedIds, game.id]
           : curr.unlockedIds;
       const prevBest = curr.bestScores[game.id] ?? 0;
@@ -898,20 +931,41 @@ export default function App() {
       setMiniGamesProgress(updated);
       saveMiniGamesProgress(updated);
 
+      if (tileEventConfig) {
+        tileMiniGameResultRef.current = {
+          won,
+          extraCoins: extraBonus?.extraCoins ?? 0,
+        };
+        if (won) {
+          engineRef.current?.playMiniGameSuccessBurst(game.accentHex);
+          soundEngine.playChestReward();
+          soundEngine.playVictory();
+        } else {
+          soundEngine.playMiniGameFail();
+        }
+        return;
+      }
+
       if (won) {
-        const rewardCoins = isPractice ? 25 : game.rewardCoins;
-        const rewardPowerUp = isPractice ? undefined : game.rewardPowerUp;
+        const rewardCoins =
+          (isPractice ? 35 : game.rewardCoins) + (extraBonus?.extraCoins ?? 0);
+        const rewardPowerUp = isPractice
+          ? extraBonus?.extraPowerUp
+          : game.rewardPowerUp;
         grantDailyRewardBundle(
           rewardCoins,
           rewardPowerUp,
           false,
           `${game.title} Bonus`
         );
+        if (!isPractice && extraBonus?.extraPowerUp && extraBonus.extraPowerUp !== game.rewardPowerUp) {
+          grantDailyRewardBundle(0, extraBonus.extraPowerUp, false, 'Plinko Slot Bonus');
+        }
         engineRef.current?.playMiniGameSuccessBurst(game.accentHex);
         soundEngine.playChestReward();
         soundEngine.playVictory();
         soundEngine.speakCallout(
-          'Woohoo! Mini game victory! Bonus reward earned!',
+          'Woohoo! Arcade mini game victory! Big bonus earned!',
           'वाह! मिनी गेम जीत गए! शानदार इनाम मिला!'
         );
       } else {
@@ -926,6 +980,12 @@ export default function App() {
       matchIdRef.current += 1;
       pausedRef.current = false;
       missionsAutoPausedRef.current = false;
+      tileChallengeResolverRef.current?.(null);
+      tileChallengeResolverRef.current = null;
+      tileMiniGameResolverRef.current?.(null);
+      tileMiniGameResolverRef.current = null;
+      tileMiniGameResultRef.current = null;
+      setActiveTileChallenge(null);
       setMissionsOpen(false);
       setChestsOpen(false);
       setSpinOpen(false);
@@ -1410,83 +1470,290 @@ export default function App() {
       const isCoinRushEvent = special?.kind === 'coin_rush';
 
       if (landed) {
-        if (landed.type === 'ladder' && landed.linkTo) {
-          const dest = landed.linkTo;
-          soundEngine.playLadderClimb();
-          soundEngine.speakCallout(
-            'Yay! Climbing up the tall ladder!',
-            'हुर्रे! सीढ़ी से ऊपर जा रहे हैं!'
-          );
-          setStatusBanner(`${actorName} climbs a 3D Ladder! ${curr} → ${dest}!`);
-          setDramaticEvent({
-            kind: 'ladder',
-            title: 'CLIMBING THE LADDER!',
-            reason: 'Step-by-Step Slow-Mo Climb',
-            detail: `${actorName}: Tile ${curr} → Tile ${dest}${owner === 'player' ? ' (+35 pts)' : ''}`,
-          });
+        if (
+          landed.type === 'riddle' ||
+          landed.type === 'puzzle' ||
+          landed.type === 'risk'
+        ) {
+          const eventKind: TileChallengeKind = landed.type;
           if (owner === 'player') {
-            recordMissionProgress('climb_or_boost', 1);
-            matchPointsRef.current += 35;
-            scoreRef.current += 35;
-            setScore(scoreRef.current);
-          }
-          await engine.playLadderClimbEffect(owner, curr, dest, (rungIdx) => {
-            if (matchIdRef.current === currentMatchId && !pausedRef.current) {
-              soundEngine.playLadderRung(rungIdx);
-            }
-          });
-          if (!(await waitWhilePaused(currentMatchId))) return;
-          curr = dest;
-          if (owner === 'player') {
-            playerTileRef.current = curr;
-            setPlayerTile(curr);
-          } else {
-            rivalTileRef.current = curr;
-            setRivalTile(curr);
-          }
-          setDramaticEvent(null);
-        } else if (landed.type === 'snake' && landed.linkTo) {
-          const dest = landed.linkTo;
-          soundEngine.playSnakeBite();
-          if (owner === 'rival') {
-            window.setTimeout(() => {
-              if (matchIdRef.current === currentMatchId && !pausedRef.current) {
-                soundEngine.playRivalTrapped();
+            const challenge = createChallengeForTile(
+              eventKind,
+              curr,
+              levelRef.current
+            );
+            soundEngine.speakCallout(
+              eventKind === 'riddle'
+                ? 'Riddle time! Answer fast to leap forward!'
+                : eventKind === 'puzzle'
+                ? 'Quick puzzle! Beat the clock for bonus steps!'
+                : 'Risk or reward! Choose your move!',
+              eventKind === 'riddle'
+                ? 'पहेली का समय! सही जवाब देकर आगे बढ़ें!'
+                : eventKind === 'puzzle'
+                ? 'तेज़ पज़ल! समय से पहले हल करें!'
+                : 'बड़ा रिस्क या सुरक्षित कदम! चुनें!'
+            );
+            setStatusBanner(
+              eventKind === 'riddle'
+                ? `Tile ${curr}: Solve the Riddle!`
+                : eventKind === 'puzzle'
+                ? `Tile ${curr}: Quick Timed Puzzle!`
+                : `Tile ${curr}: Risk or Reward!`
+            );
+
+            const resolution = await new Promise<TileChallengeResolution | null>(
+              (resolve) => {
+                tileChallengeResolverRef.current = resolve;
+                setActiveTileChallenge(challenge);
               }
-            }, 420);
-            soundEngine.speakCallout(
-              'Yay! Snake got the rival! Bye bye rival!',
-              'अरे वाह! विरोधी को साँप ने पकड़ लिया! नीचे फिसल गया!'
             );
+            setActiveTileChallenge(null);
+            tileChallengeResolverRef.current = null;
+            if (!resolution || matchIdRef.current !== currentMatchId) return;
+            if (!(await waitWhilePaused(currentMatchId))) return;
+
+            let stepsDelta = resolution.stepsDelta;
+            let coinsDelta = resolution.coinsDelta;
+            let won = resolution.won;
+
+            if (
+              !won &&
+              eventKind === 'risk' &&
+              powerUpsRef.current.shieldArmed
+            ) {
+              soundEngine.playShieldBlock();
+              soundEngine.speakCallout(
+                'Shield blocked the risk penalty!',
+                'सुरक्षा कवच ने नुकसान से बचा लिया!'
+              );
+              const nextPU = {
+                ...powerUpsRef.current,
+                shieldArmed: false,
+                shieldCount: Math.max(0, powerUpsRef.current.shieldCount - 1),
+              };
+              powerUpsRef.current = nextPU;
+              setPowerUps(nextPU);
+              engine.setShieldActive(false);
+              trapsBlockedRef.current += 1;
+              stepsDelta = 0;
+              coinsDelta = 15;
+              won = true;
+            }
+
+            const dest = Math.max(1, Math.min(TOTAL_TILES, curr + stepsDelta));
+            if (coinsDelta > 0) awardBonusCoins(coinsDelta);
+            if (won && stepsDelta > 0) {
+              recordMissionProgress('climb_or_boost', 1);
+              matchPointsRef.current += 35;
+              scoreRef.current += 35;
+              setScore(scoreRef.current);
+              soundEngine.speakCallout(
+                'Awesome! Jumping ahead with bonus coins!',
+                'शानदार! बोनस सिक्कों के साथ आगे बढ़ गए!'
+              );
+            } else if (!won) {
+              tileStreakRef.current = 0;
+              soundEngine.speakCallout(
+                'Oops! Stepping back a few tiles!',
+                'अरे! थोड़ा पीछे जाना पड़ेगा!'
+              );
+            }
+
+            const titleMap: Record<TileChallengeKind, string> = {
+              riddle: won ? 'RIDDLE SOLVED!' : 'RIDDLE MISSED!',
+              puzzle: won ? 'PUZZLE CLEARED!' : 'PUZZLE MISSED!',
+              risk: won ? 'RISK REWARDED!' : 'RISK BACKFIRED!',
+            };
+
+            setStatusBanner(resolution.summary);
+            setDramaticEvent({
+              kind: eventKind,
+              title: titleMap[eventKind],
+              reason: `Tile ${curr} Trial`,
+              detail: `${actorName}: Tile ${curr} → Tile ${dest}${
+                coinsDelta > 0 ? ` (+${coinsDelta} Coins)` : ''
+              }`,
+            });
+
+            if (dest !== curr) {
+              await engine.playTileChallengeOutcomeEffect(
+                'player',
+                curr,
+                dest,
+                won
+              );
+              if (!(await waitWhilePaused(currentMatchId))) return;
+              curr = dest;
+              playerTileRef.current = curr;
+              setPlayerTile(curr);
+            } else {
+              await delay(650);
+              if (!(await waitWhilePaused(currentMatchId))) return;
+            }
+            setDramaticEvent(null);
           } else {
-            soundEngine.speakCallout(
-              'Oh no! Silly snake bite! Sliding down!',
-              'अरे रे! साँप ने पकड़ लिया! नीचे फिसल गए!'
+            // Rival AI smooth deterministic resolution without blocking player UI
+            const winProb =
+              levelRef.current >= 80 ? 0.7 : levelRef.current >= 40 ? 0.62 : 0.52;
+            const rivalWon = Math.random() < winProb;
+            const delta = rivalWon ? 4 : -3;
+            const dest = Math.max(1, Math.min(TOTAL_TILES, curr + delta));
+            if (rivalWon) {
+              soundEngine.playEventAdvance();
+            } else {
+              soundEngine.playEventSetback();
+            }
+            const label =
+              eventKind === 'riddle'
+                ? 'Riddle'
+                : eventKind === 'puzzle'
+                ? 'Puzzle'
+                : 'Risk Dare';
+            setStatusBanner(
+              rivalWon
+                ? `${actorName} cleared the ${label}! +4 → Tile ${dest}`
+                : `${actorName} fumbled the ${label}! -3 → Tile ${dest}`
             );
-          }
-          if (owner === 'player') tileStreakRef.current = 0;
-          setStatusBanner(
-            owner === 'rival'
-              ? `GOTCHA! ${actorName} hit a 3D Snake! Slid ${curr} → ${dest}!`
-              : `${actorName} got a Snake Bite! ${curr} → ${dest}!`
-          );
-          setDramaticEvent({
-            kind: 'snake',
-            title: owner === 'rival' ? 'RIVAL SNAKE BITE!' : 'SNAKE BITE!',
-            reason: owner === 'rival' ? 'Rival Trapped on 3D Snake!' : 'Slid Down 3D Snake',
-            detail: `${actorName}: Tile ${curr} → Tile ${dest}`,
-          });
-          await engine.playSnakeBiteEffect(owner, curr, dest);
-          if (!(await waitWhilePaused(currentMatchId))) return;
-          curr = dest;
-          if (owner === 'player') {
-            playerTileRef.current = curr;
-            setPlayerTile(curr);
-          } else {
+            setDramaticEvent({
+              kind: eventKind,
+              title: rivalWon ? `RIVAL CLEARED ${label.toUpperCase()}!` : `RIVAL FUMBLED ${label.toUpperCase()}!`,
+              reason: `Tile ${curr} Trial`,
+              detail: `${actorName}: Tile ${curr} → Tile ${dest}`,
+            });
+            await engine.playTileChallengeOutcomeEffect(
+              'rival',
+              curr,
+              dest,
+              rivalWon
+            );
+            if (!(await waitWhilePaused(currentMatchId))) return;
+            curr = dest;
             rivalTileRef.current = curr;
             setRivalTile(curr);
+            setDramaticEvent(null);
           }
-          setDramaticEvent(null);
+        } else if (landed.type === 'minigame') {
+          const pickedMiniGame =
+            MYSTERY_MINI_GAMES[
+              (curr + levelRef.current) % MYSTERY_MINI_GAMES.length
+            ];
+          const winSteps = levelRef.current >= 61 ? 5 : 4;
+          const winCoins = levelRef.current >= 61 ? 25 : 20;
+          const loseSteps = levelRef.current >= 61 ? 4 : 3;
+
+          if (owner === 'player') {
+            soundEngine.speakCallout(
+              `Arcade tile! Win ${pickedMiniGame.title} to jump ahead!`,
+              'आर्केड चैलेंज! जीतकर आगे छलांग लगाएँ!'
+            );
+            setStatusBanner(
+              `Tile ${curr}: ${pickedMiniGame.title} Challenge!`
+            );
+            tileMiniGameResultRef.current = null;
+            const outcome = await new Promise<{
+              won: boolean;
+              extraCoins: number;
+            } | null>((resolve) => {
+              tileMiniGameResolverRef.current = resolve;
+              setActiveMiniGame({
+                game: pickedMiniGame,
+                milestoneLevel: null,
+                nextLevelAfter: null,
+                isPractice: false,
+                tileEventConfig: {
+                  tileNumber: curr,
+                  winSteps,
+                  winCoins,
+                  loseSteps,
+                },
+              });
+            });
+            setActiveMiniGame(null);
+            tileMiniGameResolverRef.current = null;
+            if (!outcome || matchIdRef.current !== currentMatchId) return;
+            if (!(await waitWhilePaused(currentMatchId))) return;
+
+            const dest = Math.max(
+              1,
+              Math.min(TOTAL_TILES, curr + (outcome.won ? winSteps : -loseSteps))
+            );
+            const totalCoins = outcome.won ? winCoins + outcome.extraCoins : 0;
+            if (outcome.won) {
+              recordMissionProgress('climb_or_boost', 1);
+              awardBonusCoins(totalCoins);
+              matchPointsRef.current += 45;
+              scoreRef.current += 45;
+              setScore(scoreRef.current);
+              soundEngine.playEventAdvance();
+              soundEngine.speakCallout(
+                'Arcade win! Hopping ahead!',
+                'शानदार जीत! आगे कदम बढ़ गए!'
+              );
+            } else {
+              tileStreakRef.current = 0;
+              soundEngine.playEventSetback();
+              soundEngine.speakCallout(
+                'So close! Stepping back a few tiles!',
+                'कोई बात नहीं! अगली बार जीतेंगे!'
+              );
+            }
+            setStatusBanner(
+              outcome.won
+                ? `${pickedMiniGame.title} Won! +${winSteps} → Tile ${dest} (+${totalCoins} Coins)`
+                : `${pickedMiniGame.title} Missed! -${loseSteps} → Tile ${dest}`
+            );
+            setDramaticEvent({
+              kind: 'minigame',
+              title: outcome.won ? 'ARCADE TILE VICTORY!' : 'ARCADE TILE SETBACK!',
+              reason: pickedMiniGame.title,
+              detail: `You: Tile ${curr} → Tile ${dest}${
+                totalCoins > 0 ? ` (+${totalCoins} Coins)` : ''
+              }`,
+            });
+            await engine.playTileChallengeOutcomeEffect(
+              'player',
+              curr,
+              dest,
+              outcome.won
+            );
+            if (!(await waitWhilePaused(currentMatchId))) return;
+            curr = dest;
+            playerTileRef.current = curr;
+            setPlayerTile(curr);
+            setDramaticEvent(null);
+          } else {
+            const rivalWon =
+              Math.random() < (levelRef.current >= 61 ? 0.66 : 0.54);
+            const dest = Math.max(
+              1,
+              Math.min(TOTAL_TILES, curr + (rivalWon ? 4 : -3))
+            );
+            if (rivalWon) soundEngine.playEventAdvance();
+            else soundEngine.playEventSetback();
+            setStatusBanner(
+              rivalWon
+                ? `${actorName} aced ${pickedMiniGame.title}! +4 → Tile ${dest}`
+                : `${actorName} lost ${pickedMiniGame.title}! -3 → Tile ${dest}`
+            );
+            setDramaticEvent({
+              kind: 'minigame',
+              title: rivalWon ? 'RIVAL ARCADE WIN!' : 'RIVAL ARCADE SLIP!',
+              reason: pickedMiniGame.title,
+              detail: `${actorName}: Tile ${curr} → Tile ${dest}`,
+            });
+            await engine.playTileChallengeOutcomeEffect(
+              'rival',
+              curr,
+              dest,
+              rivalWon
+            );
+            if (!(await waitWhilePaused(currentMatchId))) return;
+            curr = dest;
+            rivalTileRef.current = curr;
+            setRivalTile(curr);
+            setDramaticEvent(null);
+          }
         } else if (landed.type === 'portal' && landed.linkTo) {
           let warpHops = 0;
           let warpFrom = curr;
@@ -2436,7 +2703,7 @@ export default function App() {
         const targetTileData = tilesRef.current[projected - 1];
         if (
           targetTileData &&
-          (targetTileData.type === 'snake' ||
+          (targetTileData.type === 'risk' ||
             targetTileData.type === 'gotostart' ||
             targetTileData.type === 'lion') &&
           Math.random() < 0.38
@@ -2840,6 +3107,13 @@ export default function App() {
   const handleOpenMenu = () => {
     matchIdRef.current += 1;
     pausedRef.current = false;
+    tileChallengeResolverRef.current?.(null);
+    tileChallengeResolverRef.current = null;
+    tileMiniGameResolverRef.current?.(null);
+    tileMiniGameResolverRef.current = null;
+    tileMiniGameResultRef.current = null;
+    setActiveTileChallenge(null);
+    setActiveMiniGame(null);
     setIsPaused(false);
     setShowCoinRain(false);
     soundEngine.setBgmMood('adventure');
@@ -2900,6 +3174,16 @@ export default function App() {
   };
 
   const handleExitActiveMiniGame = () => {
+    if (activeMiniGame?.tileEventConfig) {
+      const outcome = tileMiniGameResultRef.current;
+      tileMiniGameResultRef.current = null;
+      setActiveMiniGame(null);
+      const resolveTile = tileMiniGameResolverRef.current;
+      tileMiniGameResolverRef.current = null;
+      resolveTile?.(outcome ?? { won: false, extraCoins: 0 });
+      return;
+    }
+
     const pendingNext = activeMiniGame?.nextLevelAfter ?? null;
     const wasPractice = activeMiniGame?.isPractice ?? false;
     setActiveMiniGame(null);
@@ -3015,7 +3299,9 @@ export default function App() {
           !missionsOpen &&
           !chestsOpen &&
           !crashActor &&
-          !showLevelTwist
+          !showLevelTwist &&
+          !activeTileChallenge &&
+          !activeMiniGame
         }
       />
 
@@ -3119,6 +3405,11 @@ export default function App() {
       <MiniGamesCollectionModal
         visible={miniGamesOpen}
         progress={miniGamesProgress}
+        testUnlockAll={testMiniGamesUnlockAll}
+        onToggleTestUnlockAll={() => {
+          soundEngine.playClick();
+          setTestMiniGamesUnlockAll((prev) => !prev);
+        }}
         onPlayMiniGame={handlePlayPracticeMiniGame}
         onClose={handleCloseMiniGames}
       />
@@ -3129,8 +3420,25 @@ export default function App() {
         milestoneLevel={activeMiniGame?.milestoneLevel ?? null}
         nextLevelAfter={activeMiniGame?.nextLevelAfter ?? null}
         isPracticeMode={activeMiniGame?.isPractice ?? false}
+        tileEventConfig={activeMiniGame?.tileEventConfig ?? null}
+        selectedToken={selectedToken}
+        onActionBurst={(kind, accentHex) => {
+          engineRef.current?.playMiniGameActionBurst(kind, accentHex);
+        }}
         onComplete={handleCompleteMiniGame}
         onSkipOrExit={handleExitActiveMiniGame}
+      />
+
+      <TileChallengeModal
+        visible={Boolean(activeTileChallenge)}
+        challenge={activeTileChallenge}
+        voiceLang={voiceLang}
+        shieldArmed={powerUps.shieldArmed}
+        onResolve={(res) => {
+          const resolveFn = tileChallengeResolverRef.current;
+          tileChallengeResolverRef.current = null;
+          resolveFn?.(res);
+        }}
       />
     </div>
   );

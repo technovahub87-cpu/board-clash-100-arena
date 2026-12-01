@@ -42,20 +42,34 @@ export function createTileTopTexture(
     numColor = '#ecfdf5';
     badgeText = 'BOOST +2';
     badgeColor = '#34d399';
-  } else if (tileType === 'ladder') {
+  } else if (tileType === 'riddle') {
     bgTop = '#0f766e';
     bgBot = '#042f2e';
     borderCol = '#5eead4';
     numColor = '#f0fdfa';
-    badgeText = `LADDER→${linkTo ?? ''}`;
+    badgeText = 'RIDDLE ?';
     badgeColor = '#5eead4';
-  } else if (tileType === 'snake') {
-    bgTop = '#6b21a8';
-    bgBot = '#3b0764';
-    borderCol = '#e879f9';
+  } else if (tileType === 'puzzle') {
+    bgTop = '#4338ca';
+    bgBot = '#1e1b4b';
+    borderCol = '#a5b4fc';
+    numColor = '#eef2ff';
+    badgeText = 'PUZZLE ⚡';
+    badgeColor = '#c7d2fe';
+  } else if (tileType === 'minigame') {
+    bgTop = '#a21caf';
+    bgBot = '#4a044e';
+    borderCol = '#f0abfc';
     numColor = '#fdf4ff';
-    badgeText = `SNAKE→${linkTo ?? ''}`;
-    badgeColor = '#f0abfc';
+    badgeText = 'ARCADE 15s';
+    badgeColor = '#f5d0fe';
+  } else if (tileType === 'risk') {
+    bgTop = '#b45309';
+    bgBot = '#450a0a';
+    borderCol = '#fbbf24';
+    numColor = '#fef3c7';
+    badgeText = 'RISK ±5';
+    badgeColor = '#fde68a';
   } else if (tileType === 'lion') {
     bgTop = '#9a3412';
     bgBot = '#431407';
@@ -168,31 +182,58 @@ export function createTileTopTexture(
     ctx.lineTo(size / 2, 62);
     ctx.lineTo(size / 2 + 14, 78);
     ctx.stroke();
-  } else if (tileType === 'ladder') {
+  } else if (tileType === 'riddle') {
+    // Glowing Paheli '?' medallion
     ctx.strokeStyle = '#5eead4';
     ctx.lineWidth = 6;
     ctx.beginPath();
-    ctx.moveTo(size / 2 - 14, 34);
-    ctx.lineTo(size / 2 - 14, 78);
-    ctx.moveTo(size / 2 + 14, 34);
-    ctx.lineTo(size / 2 + 14, 78);
-    ctx.moveTo(size / 2 - 14, 46);
-    ctx.lineTo(size / 2 + 14, 46);
-    ctx.moveTo(size / 2 - 14, 62);
-    ctx.lineTo(size / 2 + 14, 62);
+    ctx.arc(size / 2, 56, 20, 0, Math.PI * 2);
     ctx.stroke();
-  } else if (tileType === 'snake') {
-    ctx.strokeStyle = '#f0abfc';
-    ctx.lineWidth = 8;
-    ctx.lineCap = 'round';
+    ctx.fillStyle = '#99f6e4';
+    ctx.font = '900 32px "Fredoka", "Poppins", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('?', size / 2, 58);
+  } else if (tileType === 'puzzle') {
+    // 2x2 glowing puzzle grid
+    ctx.fillStyle = '#c7d2fe';
+    ctx.fillRect(size / 2 - 20, 38, 16, 16);
+    ctx.fillRect(size / 2 + 4, 38, 16, 16);
+    ctx.fillRect(size / 2 - 20, 62, 16, 16);
+    ctx.strokeStyle = '#818cf8';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(size / 2 + 4, 62, 16, 16);
+  } else if (tileType === 'minigame') {
+    // Arcade joystick / star burst
+    ctx.fillStyle = '#f5d0fe';
     ctx.beginPath();
-    ctx.moveTo(size / 2 - 18, 42);
-    ctx.bezierCurveTo(size / 2 + 24, 42, size / 2 - 24, 74, size / 2 + 18, 74);
-    ctx.stroke();
-    ctx.fillStyle = '#fde047';
-    ctx.beginPath();
-    ctx.arc(size / 2 - 18, 42, 6, 0, Math.PI * 2);
+    ctx.roundRect(size / 2 - 24, 42, 48, 28, 10);
     ctx.fill();
+    ctx.fillStyle = '#4a044e';
+    ctx.fillRect(size / 2 - 16, 53, 12, 5);
+    ctx.fillRect(size / 2 - 12.5, 49.5, 5, 12);
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(size / 2 + 11, 56, 5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (tileType === 'risk') {
+    // Twin up/down risk arrows
+    ctx.strokeStyle = '#fde68a';
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(size / 2 - 12, 72);
+    ctx.lineTo(size / 2 - 12, 40);
+    ctx.lineTo(size / 2 - 22, 50);
+    ctx.moveTo(size / 2 - 12, 40);
+    ctx.lineTo(size / 2 - 2, 50);
+    ctx.moveTo(size / 2 + 12, 40);
+    ctx.lineTo(size / 2 + 12, 72);
+    ctx.lineTo(size / 2 + 2, 62);
+    ctx.moveTo(size / 2 + 12, 72);
+    ctx.lineTo(size / 2 + 22, 62);
+    ctx.stroke();
   } else if (tileType === 'lion') {
     // Triple claw slash
     ctx.strokeStyle = '#fdba74';

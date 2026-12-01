@@ -4,8 +4,10 @@ export type TileType =
   | 'boost'
   | 'trap'
   | 'star'
-  | 'ladder'
-  | 'snake'
+  | 'riddle'
+  | 'puzzle'
+  | 'minigame'
+  | 'risk'
   | 'lion'
   | 'mud'
   | 'portal'
@@ -161,8 +163,10 @@ export interface MatchResult {
 }
 
 export type DramaticEventKind =
-  | 'snake'
-  | 'ladder'
+  | 'riddle'
+  | 'puzzle'
+  | 'minigame'
+  | 'risk'
   | 'lion'
   | 'mud'
   | 'portal'
@@ -181,6 +185,15 @@ export interface DramaticEventNotice {
   title: string;
   reason: string;
   detail: string;
+}
+
+export type TileChallengeKind = 'riddle' | 'puzzle' | 'risk';
+
+export interface TileChallengeResolution {
+  won: boolean;
+  stepsDelta: number;
+  coinsDelta: number;
+  summary: string;
 }
 
 export type VoiceLanguage = 'en' | 'hi';

@@ -729,6 +729,96 @@ class SoundEngine {
     this.playTone(293.66, 0.26, 'sine', 0.1, 220.0, 0.14);
   }
 
+  public playComboChime(comboLevel: number) {
+    const base = 523.25 * Math.pow(1.06, Math.min(8, Math.max(0, comboLevel - 1)));
+    this.playTone(base, 0.11, 'sine', 0.12, base * 1.12, 0);
+    this.playTone(base * 1.25, 0.14, 'triangle', 0.11, base * 1.5, 0.055);
+  }
+
+  public playFeverRoll() {
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+    notes.forEach((freq, idx) => {
+      this.playTone(freq, 0.14, 'triangle', 0.11, freq * 1.05, idx * 0.045);
+    });
+  }
+
+  public playVaultCrack() {
+    this.playNoiseBurst(0.08, 1600, 1.8, 0.12, 0);
+    this.playTone(440, 0.09, 'square', 0.06, 660, 0);
+    this.playTone(880, 0.16, 'sine', 0.12, 1174.66, 0.05);
+    this.playTone(1318.51, 0.2, 'triangle', 0.11, 1567.98, 0.11);
+  }
+
+  public playTempleJump() {
+    this.playTone(240, 0.14, 'triangle', 0.12, 560, 0);
+    this.playTone(460, 0.12, 'sine', 0.09, 760, 0.05);
+  }
+
+  public playBoulderSmash() {
+    this.playNoiseBurst(0.2, 420, 1.1, 0.16, 0);
+    this.playTone(130, 0.22, 'sawtooth', 0.11, 48, 0);
+  }
+
+  public playPlinkoPeg(rowIndex = 0) {
+    const scale = [587.33, 659.25, 783.99, 880, 987.77, 1174.66, 1318.51];
+    const freq = scale[Math.abs(rowIndex) % scale.length];
+    this.playTone(freq, 0.075, 'sine', 0.08, freq * 1.08, 0);
+  }
+
+  public playJackpotFireworks() {
+    this.playNoiseBurst(0.16, 2600, 1.4, 0.14, 0);
+    this.playNoiseBurst(0.18, 3200, 1.3, 0.13, 0.14);
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98];
+    notes.forEach((f, idx) => {
+      this.playTone(f, 0.18, 'triangle', 0.11, f * 1.06, idx * 0.055);
+    });
+  }
+
+  public playFruitSlice(combo = 1) {
+    this.playNoiseBurst(0.065, 3400, 2.2, 0.1, 0);
+    const pitch = 680 * Math.pow(1.08, Math.min(7, Math.max(0, combo - 1)));
+    this.playTone(pitch, 0.09, 'sine', 0.11, pitch * 1.45, 0.02);
+  }
+
+  public playBombExplosion() {
+    this.playNoiseBurst(0.28, 520, 0.9, 0.2, 0);
+    this.playTone(150, 0.28, 'sawtooth', 0.12, 42, 0);
+  }
+
+  public playCannonFire() {
+    this.playNoiseBurst(0.09, 900, 1.3, 0.13, 0);
+    this.playTone(210, 0.11, 'triangle', 0.12, 75, 0);
+  }
+
+  public playVaultBlast() {
+    this.playNoiseBurst(0.12, 1800, 1.6, 0.13, 0);
+    this.playTone(659.25, 0.11, 'sine', 0.12, 987.77, 0.03);
+    this.playTone(1046.5, 0.15, 'triangle', 0.11, 1396.91, 0.08);
+  }
+
+  public playRiddlePrompt() {
+    const notes = [440, 554.37, 659.25, 783.99];
+    notes.forEach((f, idx) => {
+      this.playTone(f, 0.14, 'sine', 0.09, f * 1.02, idx * 0.06);
+    });
+  }
+
+  public playPuzzleTick() {
+    this.playTone(720, 0.045, 'triangle', 0.06, 860, 0);
+  }
+
+  public playEventAdvance() {
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((f, idx) => {
+      this.playTone(f, 0.15, 'triangle', 0.11, f * 1.04, idx * 0.055);
+    });
+  }
+
+  public playEventSetback() {
+    this.playTone(460, 0.22, 'triangle', 0.11, 195, 0);
+    this.playTone(250, 0.24, 'sine', 0.1, 135, 0.12);
+  }
+
   private playBgmDrum(kind: 'taiko' | 'bongo' | 'wood' | 'shaker', pitchMul = 1, vol = 0.06) {
     const ctx = this.ensureContext();
     if (!ctx || !this.bgmGain) return;

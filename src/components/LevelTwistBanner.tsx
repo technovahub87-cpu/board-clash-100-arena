@@ -5,10 +5,12 @@ import {
   Crown,
   Flame,
   Footprints,
+  Gamepad2,
+  HelpCircle,
+  Puzzle,
   RotateCcw,
   ShieldCheck,
   Sparkles,
-  TrendingUp,
   Wind,
   X,
   Zap,
@@ -126,17 +128,29 @@ const EVENT_STYLES: Record<
   DramaticEventKind,
   { border: string; bg: string; kicker: string; title: string }
 > = {
-  snake: {
-    border: 'border-fuchsia-400',
-    bg: 'bg-[#1a0a28]/96',
-    kicker: 'text-fuchsia-300',
-    title: 'text-fuchsia-100',
-  },
-  ladder: {
+  riddle: {
     border: 'border-teal-400',
     bg: 'bg-[#071f22]/96',
     kicker: 'text-teal-300',
     title: 'text-teal-100',
+  },
+  puzzle: {
+    border: 'border-indigo-400',
+    bg: 'bg-[#101330]/96',
+    kicker: 'text-indigo-300',
+    title: 'text-indigo-100',
+  },
+  minigame: {
+    border: 'border-fuchsia-400',
+    bg: 'bg-[#1f0a2b]/96',
+    kicker: 'text-fuchsia-300',
+    title: 'text-fuchsia-100',
+  },
+  risk: {
+    border: 'border-amber-400',
+    bg: 'bg-[#251307]/96',
+    kicker: 'text-amber-300',
+    title: 'text-amber-100',
   },
   lion: {
     border: 'border-orange-400',
@@ -214,10 +228,14 @@ const EVENT_STYLES: Record<
 
 function renderEventIcon(kind: DramaticEventKind) {
   switch (kind) {
-    case 'ladder':
-      return <TrendingUp className="h-5 w-5 shrink-0 text-teal-300" />;
-    case 'snake':
-      return <Zap className="h-5 w-5 shrink-0 text-fuchsia-300" />;
+    case 'riddle':
+      return <HelpCircle className="h-5 w-5 shrink-0 text-teal-300" />;
+    case 'puzzle':
+      return <Puzzle className="h-5 w-5 shrink-0 text-indigo-300" />;
+    case 'minigame':
+      return <Gamepad2 className="h-5 w-5 shrink-0 text-fuchsia-300" />;
+    case 'risk':
+      return <Zap className="h-5 w-5 shrink-0 text-amber-300" />;
     case 'lion':
       return <Flame className="h-5 w-5 shrink-0 text-orange-300" />;
     case 'mud':

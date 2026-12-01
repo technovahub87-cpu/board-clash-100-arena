@@ -478,10 +478,10 @@ export const LEVEL_GROUP_TWISTS: LevelGroupTwist[] = [
     rangeLabel: 'Levels 1–20',
     minLevel: 1,
     maxLevel: 20,
-    title: 'Classic Climb',
-    tagline: 'Balanced Arena Foundations',
+    title: 'Interactive Trials',
+    tagline: 'Riddles, Puzzles & Mini-Games',
     description:
-      'Balanced 3D ladders, snakes, green boosts, and starter traps on your climb to Tile 100.',
+      'Solve playful Riddles, quick Timed Puzzles, and 15s Arcade Tiles while dodging starter hazards on your climb to Tile 100.',
     accentColor: 'text-emerald-300 border-emerald-400/50',
   },
   {

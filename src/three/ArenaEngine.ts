@@ -1047,139 +1047,6 @@ export class ArenaEngine {
     this.boardMaterials = [];
   }
 
-  private createLadderCenterCurve(
-    startTile: TileData,
-    endTile: TileData
-  ): THREE.CatmullRomCurve3 {
-    const p1 = new THREE.Vector3(startTile.x, 0.38, startTile.z);
-    const p2 = new THREE.Vector3(endTile.x, 0.38, endTile.z);
-    const mid = p1.clone().lerp(p2, 0.5);
-    mid.y += 0.72;
-    return new THREE.CatmullRomCurve3([p1, mid, p2]);
-  }
-
-  private createSnakeCurve(
-    startTile: TileData,
-    endTile: TileData
-  ): THREE.CatmullRomCurve3 {
-    const p1 = new THREE.Vector3(startTile.x, 0.42, startTile.z);
-    const p2 = new THREE.Vector3(endTile.x, 0.36, endTile.z);
-    const dir = new THREE.Vector3().subVectors(p2, p1);
-    const perp = new THREE.Vector3(-dir.z, 0, dir.x).normalize();
-
-    const pts: THREE.Vector3[] = [];
-    const segs = 7;
-    for (let i = 0; i <= segs; i++) {
-      const t = i / segs;
-      const pt = p1.clone().lerp(p2, t);
-      const wiggle = Math.sin(t * Math.PI * 3) * 0.55 * Math.sin(t * Math.PI);
-      pt.addScaledVector(perp, wiggle);
-      pt.y += Math.sin(t * Math.PI) * 0.55;
-      pts.push(pt);
-    }
-
-    return new THREE.CatmullRomCurve3(pts);
-  }
-
-  private build3DLadder(startTile: TileData, endTile: TileData) {
-    const p1 = new THREE.Vector3(startTile.x, 0.38, startTile.z);
-    const p2 = new THREE.Vector3(endTile.x, 0.38, endTile.z);
-    const dir = new THREE.Vector3().subVectors(p2, p1);
-    const len = dir.length();
-    const perp = new THREE.Vector3(-dir.z, 0, dir.x).normalize().multiplyScalar(0.3);
-
-    const railMat = new THREE.MeshStandardMaterial({
-      color: 0xd97706,
-      emissive: 0x78350f,
-      emissiveIntensity: 0.25,
-      roughness: 0.32,
-      metalness: 0.45,
-    });
-    const rungMat = new THREE.MeshStandardMaterial({
-      color: 0xfde047,
-      emissive: 0xb45309,
-      emissiveIntensity: 0.35,
-      roughness: 0.25,
-      metalness: 0.65,
-    });
-    this.boardMaterials.push(railMat, rungMat);
-
-    const archHeight = 0.72;
-    const makeRailCurve = (offset: THREE.Vector3) => {
-      const a = p1.clone().add(offset);
-      const b = p2.clone().add(offset);
-      const mid = a.clone().lerp(b, 0.5);
-      mid.y += archHeight;
-      return new THREE.CatmullRomCurve3([a, mid, b]);
-    };
-
-    const leftCurve = makeRailCurve(perp);
-    const rightCurve = makeRailCurve(perp.clone().negate());
-
-    const leftGeo = new THREE.TubeGeometry(leftCurve, 18, 0.06, 8, false);
-    const rightGeo = new THREE.TubeGeometry(rightCurve, 18, 0.06, 8, false);
-    this.boardGeometries.push(leftGeo, rightGeo);
-
-    this.boardGroup.add(new THREE.Mesh(leftGeo, railMat));
-    this.boardGroup.add(new THREE.Mesh(rightGeo, railMat));
-
-    const rungCount = Math.max(4, Math.floor(len / 1.15));
-    const rungGeo = new THREE.CylinderGeometry(0.048, 0.048, 0.6, 8);
-    this.boardGeometries.push(rungGeo);
-
-    for (let r = 1; r < rungCount; r++) {
-      const t = r / rungCount;
-      const lp = leftCurve.getPoint(t);
-      const rp = rightCurve.getPoint(t);
-      const rung = new THREE.Mesh(rungGeo, rungMat);
-      rung.position.copy(lp).lerp(rp, 0.5);
-      rung.quaternion.setFromUnitVectors(
-        new THREE.Vector3(0, 1, 0),
-        rp.clone().sub(lp).normalize()
-      );
-      this.boardGroup.add(rung);
-    }
-  }
-
-  private build3DSnake(startTile: TileData, endTile: TileData) {
-    const curve = this.createSnakeCurve(startTile, endTile);
-    const p1 = curve.getPoint(0);
-    const lookPt = curve.getPoint(0.14);
-    const bodyGeo = new THREE.TubeGeometry(curve, 36, 0.14, 10, false);
-    const snakeMat = new THREE.MeshPhysicalMaterial({
-      color: 0xa855f7,
-      emissive: 0x581c87,
-      emissiveIntensity: 0.35,
-      roughness: 0.25,
-      metalness: 0.25,
-      clearcoat: 0.85,
-    });
-    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
-    this.boardGeometries.push(bodyGeo);
-    this.boardMaterials.push(snakeMat, eyeMat);
-
-    const snakeBody = new THREE.Mesh(bodyGeo, snakeMat);
-    snakeBody.castShadow = true;
-    this.boardGroup.add(snakeBody);
-
-    const headGroup = new THREE.Group();
-    headGroup.position.copy(p1).add(new THREE.Vector3(0, 0.12, 0));
-    headGroup.lookAt(lookPt);
-
-    const headGeo = new THREE.SphereGeometry(0.24, 14, 12);
-    headGeo.scale(1.1, 0.8, 1.35);
-    const eyeGeo = new THREE.SphereGeometry(0.055, 8, 8);
-    this.boardGeometries.push(headGeo, eyeGeo);
-
-    const headMesh = new THREE.Mesh(headGeo, snakeMat);
-    const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
-    eyeL.position.set(-0.12, 0.1, 0.14);
-    const eyeR = new THREE.Mesh(eyeGeo, eyeMat);
-    eyeR.position.set(0.12, 0.1, 0.14);
-    headGroup.add(headMesh, eyeL, eyeR);
-    this.boardGroup.add(headGroup);
-  }
-
   private rebuildBoardMeshes(tiles: TileData[], theme: LevelTheme) {
     this.clearBoardGroup();
 
@@ -1225,19 +1092,33 @@ export class ArenaEngine {
         roughness: 0.28,
         metalness: 0.55,
       }),
-      ladder: new THREE.MeshStandardMaterial({
+      riddle: new THREE.MeshStandardMaterial({
         color: 0x0d9488,
         emissive: 0x115e59,
-        emissiveIntensity: 0.35,
-        roughness: 0.28,
-        metalness: 0.55,
+        emissiveIntensity: 0.4,
+        roughness: 0.25,
+        metalness: 0.62,
       }),
-      snake: new THREE.MeshStandardMaterial({
-        color: 0x7e22ce,
-        emissive: 0x4c1d95,
-        emissiveIntensity: 0.35,
-        roughness: 0.3,
-        metalness: 0.45,
+      puzzle: new THREE.MeshStandardMaterial({
+        color: 0x4f46e5,
+        emissive: 0x312e81,
+        emissiveIntensity: 0.42,
+        roughness: 0.25,
+        metalness: 0.62,
+      }),
+      minigame: new THREE.MeshStandardMaterial({
+        color: 0xa21caf,
+        emissive: 0x701a75,
+        emissiveIntensity: 0.48,
+        roughness: 0.22,
+        metalness: 0.68,
+      }),
+      risk: new THREE.MeshStandardMaterial({
+        color: 0xb45309,
+        emissive: 0x7c2d12,
+        emissiveIntensity: 0.45,
+        roughness: 0.26,
+        metalness: 0.58,
       }),
       lion: new THREE.MeshStandardMaterial({
         color: 0xc2410c,
@@ -1412,12 +1293,51 @@ export class ArenaEngine {
         this.boardGroup.add(rail);
       }
 
-      if (tile.type === 'ladder' && tile.linkTo) {
-        const dest = tiles[tile.linkTo - 1];
-        if (dest) this.build3DLadder(tile, dest);
-      } else if (tile.type === 'snake' && tile.linkTo) {
-        const dest = tiles[tile.linkTo - 1];
-        if (dest) this.build3DSnake(tile, dest);
+      if (tile.type === 'riddle') {
+        const gemGeo = new THREE.OctahedronGeometry(0.16, 0);
+        const gemMat = new THREE.MeshStandardMaterial({
+          color: 0x5eead4,
+          emissive: 0x14b8a6,
+          emissiveIntensity: 0.9,
+          roughness: 0.18,
+          metalness: 0.72,
+        });
+        this.boardGeometries.push(gemGeo);
+        this.boardMaterials.push(gemMat);
+        const gem = new THREE.Mesh(gemGeo, gemMat);
+        gem.position.set(tile.x + 0.78, 0.58, tile.z - 0.78);
+        this.boardGroup.add(gem);
+      } else if (tile.type === 'puzzle') {
+        const cubeGeo = new THREE.BoxGeometry(0.24, 0.24, 0.24);
+        const cubeMat = new THREE.MeshStandardMaterial({
+          color: 0xa5b4fc,
+          emissive: 0x6366f1,
+          emissiveIntensity: 0.85,
+          roughness: 0.22,
+          metalness: 0.7,
+        });
+        this.boardGeometries.push(cubeGeo);
+        this.boardMaterials.push(cubeMat);
+        const cube = new THREE.Mesh(cubeGeo, cubeMat);
+        cube.position.set(tile.x + 0.78, 0.55, tile.z - 0.78);
+        cube.rotation.set(0.45, 0.7, 0.2);
+        this.boardGroup.add(cube);
+      } else if (tile.type === 'minigame') {
+        const arcadeRing = new THREE.Mesh(portalTorusGeo, chestGoldMat);
+        arcadeRing.scale.setScalar(0.82);
+        arcadeRing.position.set(tile.x, 0.41, tile.z);
+        this.boardGroup.add(arcadeRing);
+        this.portalRings.push(arcadeRing);
+      } else if (tile.type === 'risk') {
+        const corners = [
+          [-0.95, -0.95],
+          [0.95, 0.95],
+        ];
+        corners.forEach(([cx, cz]) => {
+          const beacon = new THREE.Mesh(lionSpikeGeo, chestGoldMat);
+          beacon.position.set(tile.x + cx, 0.42, tile.z + cz);
+          this.boardGroup.add(beacon);
+        });
       } else if (tile.type === 'portal') {
         const portalRing = new THREE.Mesh(portalTorusGeo, portalMat);
         portalRing.position.set(tile.x, 0.42, tile.z);
@@ -1828,215 +1748,32 @@ export class ArenaEngine {
     });
   }
 
-  public async playLadderClimbEffect(
+  public async playTileChallengeOutcomeEffect(
     owner: TurnOwner,
     fromTileNum: number,
     toTileNum: number,
-    onRungStep?: (rungIndex: number) => void
+    won: boolean
   ): Promise<void> {
-    const startIdx = Math.max(0, Math.min(this.tiles.length - 1, fromTileNum - 1));
-    const endIdx = Math.max(0, Math.min(this.tiles.length - 1, toTileNum - 1));
-    const startTile = this.tiles[startIdx];
-    const endTile = this.tiles[endIdx];
-    if (!startTile || !endTile) return;
-
-    const state = owner === 'player' ? this.playerState : this.rivalState;
-    const token = owner === 'player' ? this.playerToken : this.rivalToken;
-    const otherOwner: TurnOwner = owner === 'player' ? 'rival' : 'player';
-    const otherToken = owner === 'player' ? this.rivalToken : this.playerToken;
-    const otherState = owner === 'player' ? this.rivalState : this.playerState;
-
-    this.focusOnTile(fromTileNum, 7.8, 8.4);
-    this.spawnLandingBurst(this.getTileSurfacePos(fromTileNum, owner), 0x2dd4bf);
-    await this.waitMs(950);
+    const burstColor = won ? 0x34d399 : 0xfb7185;
+    const fromPos = this.getTileSurfacePos(fromTileNum, owner);
+    this.focusOnTile(fromTileNum, 8.2, 8.8);
+    this.spawnLandingBurst(fromPos, burstColor);
+    await this.waitMs(380);
     if (this.disposed) return;
 
-    const ladderCurve = this.createLadderCenterCurve(startTile, endTile);
-    const totalRungs = 7;
-    const dir = new THREE.Vector3(endTile.x - startTile.x, 0, endTile.z - startTile.z);
-    const sidePerp = new THREE.Vector3(-dir.z, 0, dir.x);
-    if (sidePerp.lengthSq() > 0.0001) sidePerp.normalize();
-
-    state.currentTile = toTileNum;
-    if (!otherState.isMoving) {
-      otherToken.position.copy(this.getTileSurfacePos(otherState.currentTile, otherOwner));
-    }
-    const finalSurface = this.getTileSurfacePos(toTileNum, owner);
-    const midTileNum = Math.round((fromTileNum + toTileNum) / 2);
-
-    for (let r = 0; r < totalRungs; r++) {
+    const dir = toTileNum >= fromTileNum ? 1 : -1;
+    let curr = fromTileNum;
+    while (curr !== toTileNum) {
       if (this.disposed) return;
-      onRungStep?.(r);
-
-      if (r === 2) {
-        this.focusOnTile(midTileNum, 8.4, 9.0);
-      } else if (r === 5) {
-        this.focusOnTile(toTileNum, 8.2, 8.8);
-      }
-
-      const prevPt = r === 0 ? token.position.clone() : ladderCurve.getPoint(r / totalRungs);
-      const nextPt =
-        r === totalRungs - 1 ? finalSurface.clone() : ladderCurve.getPoint((r + 1) / totalRungs);
-
-      const midPt = prevPt.clone().lerp(nextPt, 0.5);
-      midPt.y += 0.3;
-      midPt.addScaledVector(sidePerp, r % 2 === 0 ? 0.15 : -0.15);
-
-      state.curve = new THREE.CatmullRomCurve3([prevPt, midPt, nextPt]);
-      state.endPos.copy(nextPt);
-      state.progress = 0;
-      state.duration = 0.72;
-      state.isMoving = true;
-
-      this.spawnLandingBurst(nextPt, r % 2 === 0 ? 0x5eead4 : 0xfde047);
-      await this.waitMs(750);
+      curr += dir;
+      await this.animateTokenStep(owner, curr, burstColor, 185);
     }
 
     if (this.disposed) return;
-    this.spawnLandingBurst(finalSurface, 0x5eead4);
-    this.spawnLandingBurst(finalSurface, 0xfacc15);
-    await this.waitMs(850);
-    this.clearCameraFocus();
-  }
-
-  public async playSnakeBiteEffect(
-    owner: TurnOwner,
-    fromTileNum: number,
-    toTileNum: number
-  ): Promise<void> {
-    const startIdx = Math.max(0, Math.min(this.tiles.length - 1, fromTileNum - 1));
-    const endIdx = Math.max(0, Math.min(this.tiles.length - 1, toTileNum - 1));
-    const startTile = this.tiles[startIdx];
-    const endTile = this.tiles[endIdx];
-    if (!startTile || !endTile) return;
-
-    const pos = this.getTileSurfacePos(fromTileNum, owner);
-    const state = owner === 'player' ? this.playerState : this.rivalState;
-    const otherOwner: TurnOwner = owner === 'player' ? 'rival' : 'player';
-    const otherToken = owner === 'player' ? this.rivalToken : this.playerToken;
-    const otherState = owner === 'player' ? this.rivalState : this.playerState;
-
-    this.focusOnTile(fromTileNum, 7.6, 8.2);
-    await this.waitMs(1050);
-    if (this.disposed) return;
-
-    const grp = new THREE.Group();
-    grp.position.set(pos.x, pos.y + 1.05, pos.z);
-    this.effectsGroup.add(grp);
-
-    const snakeHeadGeo = new THREE.ConeGeometry(0.46, 1.05, 6);
-    snakeHeadGeo.rotateX(Math.PI / 2);
-    const snakeHeadMat = new THREE.MeshStandardMaterial({
-      color: 0x7e22ce,
-      emissive: 0x4c1d95,
-      emissiveIntensity: 0.45,
-      roughness: 0.28,
-      metalness: 0.25,
-      transparent: true,
-      opacity: 0.96,
-    });
-    const snakeEyeGeo = new THREE.SphereGeometry(0.09, 8, 6);
-    const snakeEyeMat = new THREE.MeshBasicMaterial({
-      color: 0xfef08a,
-      transparent: true,
-      opacity: 0.98,
-    });
-    const fangGeo = new THREE.ConeGeometry(0.11, 0.58, 8);
-    fangGeo.rotateX(Math.PI);
-    const fangMat = new THREE.MeshStandardMaterial({
-      color: 0xfef9c3,
-      emissive: 0xa855f7,
-      emissiveIntensity: 0.65,
-      roughness: 0.2,
-      transparent: true,
-      opacity: 0.96,
-    });
-    const venomGeo = new THREE.TorusGeometry(1.0, 0.1, 8, 22);
-    venomGeo.rotateX(Math.PI / 2);
-    const venomMat = new THREE.MeshBasicMaterial({
-      color: 0xe879f9,
-      transparent: true,
-      opacity: 0.92,
-      depthWrite: false,
-    });
-
-    const snakeHead = new THREE.Group();
-    const snout = new THREE.Mesh(snakeHeadGeo, snakeHeadMat);
-    snout.scale.set(1.15, 0.65, 1.05);
-    const eyeL = new THREE.Mesh(snakeEyeGeo, snakeEyeMat);
-    eyeL.position.set(-0.24, 0.18, 0.08);
-    const eyeR = new THREE.Mesh(snakeEyeGeo, snakeEyeMat);
-    eyeR.position.set(0.24, 0.18, 0.08);
-    const fangL = new THREE.Mesh(fangGeo, fangMat);
-    fangL.position.set(-0.18, -0.34, 0.28);
-    fangL.rotation.z = 0.12;
-    const fangR = new THREE.Mesh(fangGeo, fangMat);
-    fangR.position.set(0.18, -0.34, 0.28);
-    fangR.rotation.z = -0.12;
-    snakeHead.add(snout, eyeL, eyeR, fangL, fangR);
-    snakeHead.position.set(0, 1.35, -0.65);
-    snakeHead.rotation.x = 0.55;
-
-    const venomRing = new THREE.Mesh(venomGeo, venomMat);
-    venomRing.position.y = -0.85;
-    grp.add(snakeHead, venomRing);
-
-    state.flinchTimer = 2.4;
-    state.flinchDuration = 2.4;
-    this.spawnDizzyStarsFx(pos, 2.6);
-    this.spawnLandingBurst(pos, 0xe879f9);
-    this.spawnLandingBurst(pos, 0xef4444);
-
-    this.tempEffects.push({
-      age: 0,
-      duration: 2.8,
-      onUpdate: (t) => {
-        const strike = t < 0.24 ? t / 0.24 : Math.max(0.25, 1 - (t - 0.24) * 0.45);
-        snakeHead.position.set(0, 1.4 - strike * 1.12, -0.65 + strike * 0.62);
-        snakeHead.rotation.x = 0.35 + strike * 0.42;
-        venomRing.scale.setScalar(0.6 + t * 1.25);
-        const fade = t < 0.72 ? 1 : Math.max(0, (1 - t) / 0.28);
-        snakeHeadMat.opacity = 0.96 * fade;
-        snakeEyeMat.opacity = 0.98 * fade;
-        fangMat.opacity = 0.96 * fade;
-        venomMat.opacity = 0.92 * fade;
-      },
-      onDispose: () => {
-        this.effectsGroup.remove(grp);
-        snakeHeadGeo.dispose();
-        snakeHeadMat.dispose();
-        snakeEyeGeo.dispose();
-        snakeEyeMat.dispose();
-        fangGeo.dispose();
-        fangMat.dispose();
-        venomGeo.dispose();
-        venomMat.dispose();
-      },
-    });
-
-    await this.waitMs(2450);
-    if (this.disposed) return;
-
-    state.currentTile = toTileNum;
-    if (!otherState.isMoving && otherState.submergeMode === 'none') {
-      otherToken.position.copy(this.getTileSurfacePos(otherState.currentTile, otherOwner));
-    }
-    const snakeCurve = this.createSnakeCurve(startTile, endTile);
-    const tailSurface = this.getTileSurfacePos(toTileNum, owner);
-    state.curve = snakeCurve;
-    state.endPos.copy(tailSurface);
-    state.progress = 0;
-    state.duration = 2.9;
-    state.isMoving = true;
-
-    await this.waitMs(1400);
-    if (this.disposed) return;
+    const endPos = this.getTileSurfacePos(toTileNum, owner);
     this.focusOnTile(toTileNum, 8.4, 9.0);
-    await this.waitMs(1550);
-    if (this.disposed) return;
-
-    this.spawnLandingBurst(tailSurface, 0xe879f9);
-    await this.waitMs(650);
+    this.spawnLandingBurst(endPos, won ? 0xfacc15 : 0xf97316);
+    await this.waitMs(420);
     this.clearCameraFocus();
   }
 
@@ -3376,18 +3113,37 @@ export class ArenaEngine {
 
   public playMiniGameBackdropPulse(accentHex = 0xf59e0b) {
     if (this.disposed) return;
-    const centerPos = new THREE.Vector3(0, 0.45, 0);
-    this.spawnLandingBurst(centerPos, accentHex);
-    this.spawnLandingBurst(this.playerToken.position.clone(), 0x38bdf8);
+    _vec3A.set(0, 0.45, 0);
+    this.spawnLandingBurst(_vec3A, accentHex);
+    this.spawnLandingBurst(this.playerToken.position, 0x38bdf8);
+    this.spawnConfettiBurst(_vec3A, 14);
     this.playerState.funnyMode = 'boing_flip';
     this.playerState.funnyDuration = 0.85;
     this.playerState.funnyTimer = 0.85;
   }
 
+  public playMiniGameActionBurst(
+    kind: 'coin' | 'fever' | 'vault' | 'hit',
+    accentHex = 0xf59e0b
+  ) {
+    if (this.disposed) return;
+    if (kind === 'hit') {
+      this.spawnLandingBurst(this.playerToken.position, 0xf43f5e);
+      return;
+    }
+    this.spawnLandingBurst(this.playerToken.position, accentHex);
+    if (kind === 'fever' || kind === 'vault') {
+      this.spawnConfettiBurst(this.playerToken.position, kind === 'fever' ? 16 : 10);
+      this.playerState.funnyMode = 'boing_flip';
+      this.playerState.funnyDuration = 0.55;
+      this.playerState.funnyTimer = 0.55;
+    }
+  }
+
   public playMiniGameSuccessBurst(accentHex = 0xfacc15) {
     if (this.disposed) return;
-    const pos = this.playerToken.position.clone();
-    this.spawnConfettiBurst(pos, 22);
+    const pos = this.playerToken.position;
+    this.spawnConfettiBurst(pos, 26);
     this.spawnLandingBurst(pos, accentHex);
     this.spawnLandingBurst(pos, 0x38bdf8);
     this.playerState.funnyMode = 'happy_dance';

@@ -94,10 +94,10 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
     TOKEN_SKINS.find((t) => t.id === selectedToken) ?? TOKEN_SKINS[0];
 
   return (
-    <div className="fixed inset-0 z-30 flex items-center justify-center bg-[#060a18]/78 p-3 sm:p-6">
-      <div className="w-full max-w-2xl rounded-2xl border border-amber-400/25 bg-[#0b1228]/96 p-5 sm:p-6 shadow-2xl max-h-[92vh] flex flex-col">
+    <div className="fixed inset-0 z-30 flex items-center justify-center bg-[#060a18]/78 p-3 sm:p-4">
+      <div className="w-full max-w-2xl rounded-2xl border border-amber-400/25 bg-[#0b1228]/96 p-3.5 sm:p-4 shadow-2xl max-h-[85vh] flex flex-col overflow-hidden">
         {/* Top Bar inside Menu */}
-        <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-3.5">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-2.5 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             {view !== 'home' && (
               <button
@@ -110,17 +110,17 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
               </button>
             )}
             <div className="min-w-0">
-              <h1 className="font-display text-lg sm:text-2xl font-bold text-white truncate">
+              <h1 className="font-display text-lg sm:text-xl font-black tracking-wide text-white truncate">
                 Board Clash: <span className="text-amber-400">100 Arena</span>
               </h1>
-              <p className="text-[11px] sm:text-xs text-slate-400 truncate">
+              <p className="text-[11px] text-slate-400 truncate">
                 100% Free-to-Play Arcade · Virtual Coins Only
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <div className="flex items-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-500/10 px-2.5 py-1.5 text-xs font-bold text-amber-300 font-mono-num">
+            <div className="flex items-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-500/10 px-2.5 py-1 text-xs font-bold text-amber-300 font-mono-num">
               <Coins className="h-3.5 w-3.5" />
               <span>{coins}</span>
             </div>
@@ -149,14 +149,14 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
           </div>
         </div>
 
-        {/* HOME VIEW */}
+        {/* HOME VIEW — Zero Scrollbars at 100% Zoom */}
         {view === 'home' && (
-          <div className="mt-5 flex flex-col gap-5">
+          <div className="mt-2.5 flex flex-col gap-2.5">
             {/* Progress Strip */}
-            <div className="grid grid-cols-3 gap-2.5 rounded-xl border border-slate-800 bg-slate-900/70 p-3 text-center">
+            <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-800 bg-slate-900/70 p-2 text-center shrink-0">
               <div>
-                <div className="text-[11px] text-slate-400">Next Stage</div>
-                <div className="font-mono-num text-base sm:text-lg font-bold text-cyan-300">
+                <div className="text-[10px] font-semibold text-slate-400">Next Stage</div>
+                <div className="font-mono-num text-sm sm:text-base font-black text-cyan-300">
                   Lv {maxUnlockedLevel}/100
                 </div>
                 <div className="text-[10px] font-semibold text-amber-300/90">
@@ -164,15 +164,15 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
                 </div>
               </div>
               <div>
-                <div className="text-[11px] text-slate-400">Total Score</div>
-                <div className="font-mono-num text-base sm:text-lg font-bold text-white">
+                <div className="text-[10px] font-semibold text-slate-400">Total Score</div>
+                <div className="font-mono-num text-sm sm:text-base font-black text-white">
                   {totalScore}
                 </div>
               </div>
               <div>
-                <div className="text-[11px] text-slate-400">Win Streak</div>
-                <div className="font-mono-num text-base sm:text-lg font-bold text-amber-300 inline-flex items-center justify-center gap-1">
-                  <Flame className="h-4 w-4 text-amber-400" />
+                <div className="text-[10px] font-semibold text-slate-400">Win Streak</div>
+                <div className="font-mono-num text-sm sm:text-base font-black text-amber-300 inline-flex items-center justify-center gap-1">
+                  <Flame className="h-3.5 w-3.5 text-amber-400" />
                   <span>{winStreak}</span>
                 </div>
                 <div className="text-[10px] font-semibold text-slate-400">
@@ -183,56 +183,51 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
             </div>
 
             {/* Game Mode Selector */}
-            <div>
-              <div className="mb-2 text-xs font-semibold text-slate-300">
-                Match Mode
-              </div>
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => onSelectMode('ai')}
-                  className={`flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition-all cursor-pointer ${
-                    mode === 'ai'
-                      ? 'border-cyan-400 bg-cyan-500/15 text-cyan-200'
-                      : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-600'
-                  }`}
-                >
-                  <Bot className="h-4 w-4" />
-                  <span>Vs Smart AI</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onSelectMode('online')}
-                  className={`flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition-all cursor-pointer ${
-                    mode === 'online'
-                      ? 'border-amber-400 bg-amber-500/15 text-amber-200'
-                      : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-600'
-                  }`}
-                >
-                  <Globe className="h-4 w-4" />
-                  <span>Online Match</span>
-                </button>
-              </div>
+            <div className="grid grid-cols-2 gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => onSelectMode('ai')}
+                className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                  mode === 'ai'
+                    ? 'border-cyan-400 bg-cyan-500/15 text-cyan-200'
+                    : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-600'
+                }`}
+              >
+                <Bot className="h-4 w-4" />
+                <span>Vs Smart AI</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onSelectMode('online')}
+                className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                  mode === 'online'
+                    ? 'border-amber-400 bg-amber-500/15 text-amber-200'
+                    : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-600'
+                }`}
+              >
+                <Globe className="h-4 w-4" />
+                <span>Online Match</span>
+              </button>
             </div>
 
             {/* Primary Play CTA + Levels / Tokens Buttons */}
-            <div className="flex flex-col gap-2.5">
+            <div className="flex flex-col gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => onPlayLevel(maxUnlockedLevel)}
-                className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-amber-400 px-6 py-3.5 font-display text-lg font-bold text-slate-950 shadow-lg hover:bg-amber-300 active:scale-[0.98] transition-all cursor-pointer"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 py-2.5 font-display text-sm sm:text-base font-black tracking-wide text-slate-950 shadow-lg hover:bg-amber-300 active:scale-[0.98] transition-all cursor-pointer"
               >
-                <Play className="h-5 w-5 fill-slate-950" />
+                <Play className="h-4 w-4 fill-slate-950" />
                 <span>
                   Play Level {maxUnlockedLevel} · {currentTheme.difficulty}
                 </span>
               </button>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => setView('levels')}
-                  className="flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-800 transition-colors cursor-pointer"
+                  className="flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs sm:text-sm font-bold text-white hover:bg-slate-800 transition-colors cursor-pointer"
                 >
                   <Grid className="h-4 w-4 text-cyan-300" />
                   <span>Levels (1–100)</span>
@@ -241,99 +236,99 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setView('tokens')}
-                  className="flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-800 transition-colors cursor-pointer"
+                  className="flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs sm:text-sm font-bold text-white hover:bg-slate-800 transition-colors cursor-pointer"
                 >
                   <Crown className="h-4 w-4 text-amber-300" />
                   <span className="truncate">Avatars ({equippedSkin.name})</span>
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={onOpenMissions}
-                  className={`flex items-center justify-between rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors cursor-pointer ${
+                  className={`flex items-center justify-between rounded-xl border px-3 py-1.5 text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                     claimableMissionsCount > 0
                       ? 'border-amber-400/60 bg-amber-500/12 text-amber-100 hover:bg-amber-500/20'
                       : 'border-slate-700 bg-slate-900 text-slate-100 hover:bg-slate-800'
                   }`}
                 >
-                  <span className="flex items-center gap-2">
-                    <Target className="h-4 w-4 text-amber-300" />
-                    <span>Daily Missions</span>
+                  <span className="flex items-center gap-1.5 truncate">
+                    <Target className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+                    <span className="truncate">Daily Missions</span>
                   </span>
                   {claimableMissionsCount > 0 ? (
-                    <span className="rounded-md bg-amber-400 px-2 py-0.5 font-mono-num text-[11px] font-bold text-slate-950">
+                    <span className="rounded-md bg-amber-400 px-1.5 py-0.5 font-mono-num text-[10px] font-black text-slate-950 shrink-0">
                       {claimableMissionsCount} Ready!
                     </span>
                   ) : (
-                    <span className="text-xs text-slate-400">3 Goals</span>
+                    <span className="text-[11px] text-slate-400 shrink-0">3 Goals</span>
                   )}
                 </button>
 
                 <button
                   type="button"
                   onClick={onOpenChests}
-                  className={`flex items-center justify-between rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors cursor-pointer ${
+                  className={`flex items-center justify-between rounded-xl border px-3 py-1.5 text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                     unclaimedChestsCount > 0
                       ? 'border-cyan-400/65 bg-cyan-500/12 text-cyan-100 hover:bg-cyan-500/20'
                       : 'border-slate-700 bg-slate-900 text-slate-100 hover:bg-slate-800'
                   }`}
                 >
-                  <span className="flex items-center gap-2">
-                    <PackageOpen className="h-4 w-4 text-amber-300" />
-                    <span>Mystery Chests</span>
+                  <span className="flex items-center gap-1.5 truncate">
+                    <PackageOpen className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+                    <span className="truncate">Mystery Chests</span>
                   </span>
                   {unclaimedChestsCount > 0 ? (
-                    <span className="rounded-md bg-amber-400 px-2 py-0.5 font-mono-num text-[11px] font-bold text-slate-950">
+                    <span className="rounded-md bg-amber-400 px-1.5 py-0.5 font-mono-num text-[10px] font-black text-slate-950 shrink-0">
                       {unclaimedChestsCount} Open!
                     </span>
                   ) : (
-                    <span className="text-xs text-slate-400">Rewards</span>
+                    <span className="text-[11px] text-slate-400 shrink-0">Rewards</span>
                   )}
                 </button>
 
                 <button
                   type="button"
                   onClick={onOpenSpin}
-                  className={`flex items-center justify-between rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors cursor-pointer ${
+                  className={`flex items-center justify-between rounded-xl border px-3 py-1.5 text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                     availableSpinsCount > 0
                       ? 'border-amber-400/65 bg-amber-500/12 text-amber-100 hover:bg-amber-500/20'
                       : 'border-slate-700 bg-slate-900 text-slate-100 hover:bg-slate-800'
                   }`}
                 >
-                  <span className="flex items-center gap-2">
-                    <Disc className="h-4 w-4 text-amber-300" />
-                    <span>Lucky Spin</span>
+                  <span className="flex items-center gap-1.5 truncate">
+                    <Disc className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+                    <span className="truncate">Lucky Spin</span>
                   </span>
                   {availableSpinsCount > 0 ? (
-                    <span className="rounded-md bg-amber-400 px-2 py-0.5 font-mono-num text-[11px] font-bold text-slate-950">
+                    <span className="rounded-md bg-amber-400 px-1.5 py-0.5 font-mono-num text-[10px] font-black text-slate-950 shrink-0">
                       {availableSpinsCount} Free!
                     </span>
                   ) : (
-                    <span className="text-xs text-slate-400">Daily Wheel</span>
+                    <span className="text-[11px] text-slate-400 shrink-0">Wheel</span>
                   )}
                 </button>
 
                 <button
                   type="button"
                   onClick={onOpenLoginRewards}
-                  className={`flex items-center justify-between rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors cursor-pointer ${
+                  className={`flex items-center justify-between rounded-xl border px-3 py-1.5 text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                     loginRewardReady
                       ? 'border-emerald-400/65 bg-emerald-500/12 text-emerald-100 hover:bg-emerald-500/20'
                       : 'border-slate-700 bg-slate-900 text-slate-100 hover:bg-slate-800'
                   }`}
                 >
-                  <span className="flex items-center gap-2">
-                    <CalendarCheck2 className="h-4 w-4 text-emerald-300" />
-                    <span>7-Day Rewards</span>
+                  <span className="flex items-center gap-1.5 truncate">
+                    <CalendarCheck2 className="h-3.5 w-3.5 text-emerald-300 shrink-0" />
+                    <span className="truncate">7-Day Rewards</span>
                   </span>
                   {loginRewardReady ? (
-                    <span className="rounded-md bg-emerald-400 px-2 py-0.5 text-[11px] font-bold text-slate-950">
+                    <span className="rounded-md bg-emerald-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950 shrink-0">
                       Claim!
                     </span>
                   ) : (
-                    <span className="text-xs text-slate-400">Calendar</span>
+                    <span className="text-[11px] text-slate-400 shrink-0">Calendar</span>
                   )}
                 </button>
               </div>
@@ -341,14 +336,14 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
               <button
                 type="button"
                 onClick={onOpenMiniGames}
-                className="flex w-full items-center justify-between rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm font-semibold text-slate-100 hover:bg-slate-800 transition-colors cursor-pointer"
+                className="flex w-full items-center justify-between rounded-xl border border-cyan-400/55 bg-cyan-500/12 px-3.5 py-2 text-xs sm:text-sm font-black text-cyan-100 hover:bg-cyan-500/22 transition-colors cursor-pointer"
               >
                 <span className="flex items-center gap-2">
                   <Gamepad2 className="h-4 w-4 text-cyan-300" />
                   <span>Mystery Mini-Games</span>
                 </span>
-                <span className="font-mono-num text-xs font-bold text-cyan-300">
-                  {unlockedMiniGamesCount}/8 Unlocked
+                <span className="font-mono-num text-xs font-black text-cyan-300">
+                  {unlockedMiniGamesCount}/4 Unlocked · Lv 5–100
                 </span>
               </button>
             </div>
