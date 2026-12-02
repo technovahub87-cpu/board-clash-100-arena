@@ -139,3 +139,45 @@
 @media(prefers-reduced-motion:reduce){
  .astra-cosmic-splash *, .menu-panel *{animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
+
+/* ASTRA ROLL — fantasy world art + premium jewel interface */
+.menu-world{
+  background-image:linear-gradient(180deg,rgba(5,8,30,.28),rgba(5,8,30,.74)),url('/assets/astra-roll-cosmic-world.svg');
+  background-size:cover;background-position:center 48%;background-repeat:no-repeat;
+}
+.menu-panel.astra-menu-shell{
+  width:min(1160px,100%);max-width:1160px;
+  background:linear-gradient(145deg,rgba(8,17,48,.78),rgba(10,13,42,.83) 58%,rgba(26,13,54,.8));
+  backdrop-filter:blur(13px) saturate(1.22);
+  border:1px solid rgba(255,211,122,.62);
+  box-shadow:0 28px 100px rgba(0,0,0,.62),0 0 55px rgba(53,156,255,.24),inset 0 1px rgba(255,255,255,.22);
+}
+.menu-panel.astra-menu-shell:after{
+  content:"";position:absolute;inset:8px;border:1px solid rgba(115,211,255,.17);
+  border-radius:22px;pointer-events:none;z-index:-1;
+}
+.menu-panel .menu-play-cta.astra-play-gate{
+  min-height:64px;border:2px solid #fff1b5;border-radius:18px;
+  background:linear-gradient(110deg,#b66b1d,#ffeaa0 25%,#f2b638 52%,#fff0b1 76%,#a65d1d);
+  box-shadow:0 0 0 4px rgba(244,188,76,.12),0 12px 34px rgba(242,173,47,.35),inset 0 2px 0 rgba(255,255,255,.8),inset 0 -5px 12px rgba(117,55,9,.25);
+  font-size:clamp(15px,2vw,20px);letter-spacing:.12em;
+}
+.menu-brand-mark.astra-brand-gem{border-radius:13px 20px 13px 20px;transform:rotate(45deg);background:linear-gradient(145deg,#e8ffff,#37bfff 42%,#3536a6 72%,#f4c66a);box-shadow:0 0 32px rgba(65,211,255,.55),0 0 24px rgba(255,195,78,.3),inset 0 2px 7px #fff}
+.menu-brand-mark.astra-brand-gem svg{transform:rotate(-45deg);color:#fff5c4}
+.astra-splash-wordmark strong{display:flex;align-items:center;gap:.015em}
+.astra-splash-wordmark .splash-die-o{
+ display:inline-grid;place-items:center;width:.78em;height:.78em;margin:0 .015em;
+ border:3px solid #fff4c4;border-radius:.19em;transform:rotate(45deg);
+ color:#efffff;font-family:var(--font-mono);font-size:.67em;line-height:1;
+ background:linear-gradient(145deg,#8ceeff,#3479e7 55%,#22246f);
+ -webkit-text-fill-color:#efffff;text-shadow:0 1px 0 #10265d;
+ box-shadow:0 3px 0 #15265b,0 0 18px rgba(71,205,255,.65),inset 0 1px 5px #fff;
+}
+.astra-splash-wordmark .splash-die-o::first-letter{transform:rotate(-45deg)}
+.splash-crown-mark{width:min(240px,48vw);height:auto;margin-bottom:6px;filter:drop-shadow(0 0 18px rgba(75,202,255,.5)) drop-shadow(0 7px 7px rgba(0,0,0,.55));animation:emblemFloat 3.2s ease-in-out infinite}
+.splash-ribbon{margin-top:12px;padding:7px 22px;color:#fff1bd;font-size:10px;font-weight:1000;letter-spacing:.22em;background:linear-gradient(90deg,#671a26,#c23c32 22%,#8d202c 50%,#c23c32 78%,#671a26);border:1px solid #f3c76d;box-shadow:0 4px 0 #4d1720,0 0 22px rgba(247,80,72,.24);clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,6% 50%)}
+@media(max-width:640px){
+ .menu-world{padding:8px;background-position:center;background-attachment:scroll}
+ .menu-panel.astra-menu-shell{max-height:97dvh;background:rgba(7,13,39,.91);backdrop-filter:blur(10px)}
+ .menu-panel.astra-menu-shell:after{inset:5px;border-radius:17px}
+}
