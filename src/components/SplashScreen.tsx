@@ -15,19 +15,19 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ visible, onSkip }) =
       <div className="splash-emblem" aria-hidden="true">
         <div className="splash-emblem-inner">
           <Sparkles className="splash-emblem-spark" />
-          <svg viewBox="0 0 120 120" role="presentation">
+          <svg viewBox="0 0 160 160" role="presentation" aria-hidden="true">
             <defs>
-              <linearGradient id="mythicGold" x1="18" y1="12" x2="100" y2="108" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#fff2b2" /><stop offset=".48" stopColor="#f7bd45" /><stop offset="1" stopColor="#9b4b12" />
-              </linearGradient>
-              <linearGradient id="mythicCrystal" x1="35" y1="20" x2="85" y2="100" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#e8fdff" /><stop offset=".42" stopColor="#63e5ff" /><stop offset="1" stopColor="#3154c8" />
-              </linearGradient>
+              <linearGradient id="astraGold" x1="20" y1="10" x2="140" y2="150" gradientUnits="userSpaceOnUse"><stop stopColor="#fff8c9"/><stop offset=".32" stopColor="#ffd15d"/><stop offset=".68" stopColor="#c87519"/><stop offset="1" stopColor="#fff0a5"/></linearGradient>
+              <linearGradient id="astraBlue" x1="35" y1="20" x2="120" y2="140" gradientUnits="userSpaceOnUse"><stop stopColor="#efffff"/><stop offset=".38" stopColor="#65eaff"/><stop offset=".72" stopColor="#5279ff"/><stop offset="1" stopColor="#a77aff"/></linearGradient>
+              <filter id="astraGlow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
             </defs>
-            <path d="M60 7 103 25v31c0 27-17 47-43 58C34 103 17 83 17 56V25L60 7Z" fill="#101b45" stroke="url(#mythicGold)" strokeWidth="4"/>
-            <path d="m60 23 22 13v27L60 83 38 63V36l22-13Z" fill="url(#mythicCrystal)" stroke="#e6fbff" strokeWidth="2"/>
-            <path d="m60 23 0 60M38 36l44 27M82 36 38 63" stroke="#fff" strokeOpacity=".72" strokeWidth="2"/>
-            <path d="m60 12 5 9-5 9-5-9 5-9Z" fill="#fff4bd"/><circle cx="60" cy="54" r="5" fill="#fff"/>
+            <ellipse cx="80" cy="80" rx="69" ry="27" fill="none" stroke="url(#astraGold)" strokeWidth="5" transform="rotate(-28 80 80)" opacity=".95"/>
+            <ellipse cx="80" cy="80" rx="61" ry="23" fill="none" stroke="url(#astraBlue)" strokeWidth="2.5" transform="rotate(35 80 80)" opacity=".9"/>
+            <path d="M80 12 91 43 123 29 108 60 143 72 110 88 125 122 91 108 80 146 67 109 34 124 49 89 17 73 51 60 36 29 68 43Z" fill="#111a43" stroke="url(#astraGold)" strokeWidth="3" filter="url(#astraGlow)"/>
+            <path d="m80 34 29 17v36l-29 20-29-20V51l29-17Z" fill="url(#astraBlue)" stroke="#f5ffff" strokeWidth="3"/>
+            <path d="m80 34 0 73M51 51l58 36M109 51 51 87" stroke="#fff" strokeWidth="2" opacity=".7"/>
+            <circle cx="68" cy="62" r="4.5" fill="#10204b"/><circle cx="92" cy="62" r="4.5" fill="#10204b"/><circle cx="80" cy="74" r="4.5" fill="#10204b"/><circle cx="68" cy="86" r="4.5" fill="#10204b"/><circle cx="92" cy="86" r="4.5" fill="#10204b"/>
+            <path d="m80 5 5 9-5 9-5-9 5-9Z" fill="#fff4bd"/><circle cx="139" cy="39" r="4" fill="#fff1a4"/><circle cx="22" cy="111" r="3" fill="#75eaff"/>
           </svg>
         </div>
       </div>
