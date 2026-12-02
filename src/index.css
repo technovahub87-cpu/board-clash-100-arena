@@ -720,3 +720,31 @@
     background:radial-gradient(ellipse at 50% 40%,rgba(0,113,255,.15),rgba(1,5,19,.35) 100%)!important;
   }
 }
+
+
+/* ASTRA ROLL — portrait arena HUD and full-board camera framing */
+@media (max-width: 640px) {
+  .astra-game-status-panel { display: none !important; }
+  .astra-roll-dice-pod {
+    left: 50% !important;
+    right: auto !important;
+    bottom: max(8px, env(safe-area-inset-bottom)) !important;
+    top: auto !important;
+    transform: translateX(-50%) !important;
+    width: min(224px, calc(100vw - 24px)) !important;
+    padding: 7px !important;
+    gap: 6px !important;
+    border-radius: 16px !important;
+    background: linear-gradient(145deg, rgba(5,18,44,.96), rgba(13,18,48,.96)) !important;
+    box-shadow: 0 8px 28px rgba(0,0,0,.55), 0 0 18px rgba(50,170,255,.16) !important;
+  }
+  .astra-roll-dice-pod > button:first-of-type {
+    min-height: 42px !important;
+    padding: 8px 10px !important;
+    font-size: 12px !important;
+  }
+  .astra-roll-dice-pod > button:nth-of-type(2) {
+    min-height: 30px !important;
+    padding: 5px 8px !important;
+  }
+}
