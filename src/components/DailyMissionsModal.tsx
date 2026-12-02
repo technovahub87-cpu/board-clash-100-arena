@@ -54,8 +54,8 @@ export const DailyMissionsModal: React.FC<DailyMissionsModalProps> = ({
   const claimedCount = missionsState.missions.filter((m) => m.claimed).length;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#060918]/84 p-3 sm:p-5">
-      <AstraCosmosBackground />
+    <div className="astra-cosmos-modal fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5">
+      <AstraCosmosBackground variant="starfield" />
       <div className="astra-cosmos-modal-shade" aria-hidden="true" />
       <div className="w-full max-w-lg rounded-2xl border border-amber-400/30 bg-[#0b1228]/98 p-5 sm:p-6 shadow-2xl flex flex-col max-h-[90vh] relative z-10 astra-cosmos-panel">
         {/* Header */}
