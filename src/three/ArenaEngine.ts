@@ -1013,10 +1013,55 @@ export class ArenaEngine {
     this.scene.fog = new THREE.FogExp2(atmo.fogHex, atmo.fogDensity);
 
     if (this.skyMat.map) this.skyMat.map.dispose();
-    this.skyMat.map = createSkyDomeTexture(theme, levelNum);
-    this.skyMat.needsUpdate = true;
 
-    // The full 3D Ancient Sky Kingdom environment is built around the board below.
+    // Levels 1–10 use the eight uploaded environment artworks as real image backdrops.
+    // The two remaining opening levels reuse the closest matching scenes.
+    const openingBackdropImages = [
+      '/assets/aistudio/LEVEL%201%20background%20image.jpg',
+      '/assets/aistudio/back%20imag.jpg',
+      '/assets/aistudio/img%20level.jpg',
+      '/assets/aistudio/level%202%20background%20image.jpg',
+      '/assets/aistudio/level%203%20back%20image.jpg',
+      '/assets/aistudio/level%20back%20image.jpg',
+      '/assets/aistudio/level%20image%20back.jpg',
+      '/assets/aistudio/level%20img%20back.jpg',
+      '/assets/aistudio/img%20level.jpg',
+      '/assets/aistudio/level%202%20background%20image.jpg',
+    ];
+    if (levelNum >= 1 && levelNum <= 10) {
+      const backdropUrl = openingBackdropImages[levelNum - 1];
+      const loader = new THREE.TextureLoader();
+      loader.load(
+        backdropUrl,
+        (texture) => {
+          if (this.disposed || !this.currentTheme || this.currentTheme.id !== theme.id) {
+            texture.dispose();
+            return;
+          }
+          texture.colorSpace = THREE.SRGBColorSpace;
+          texture.wrapS = THREE.ClampToEdgeWrapping;
+          texture.wrapT = THREE.ClampToEdgeWrapping;
+          texture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+          texture.needsUpdate = true;
+          if (this.skyMat.map) this.skyMat.map.dispose();
+          this.skyMat.map = texture;
+          this.skyMat.color.setHex(0xffffff);
+          this.skyMat.needsUpdate = true;
+        },
+        undefined,
+        () => {
+          if (this.disposed) return;
+          this.skyMat.map = createSkyDomeTexture(theme, levelNum);
+          this.skyMat.needsUpdate = true;
+        }
+      );
+    } else {
+      this.skyMat.map = createSkyDomeTexture(theme, levelNum);
+      this.skyMat.color.setHex(0xffffff);
+      this.skyMat.needsUpdate = true;
+    }
+
+    // The image backdrop supplies the distant world; the 3D board and scenery stay interactive.
 
     const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
     if (this.arenaFloorMat.map) this.arenaFloorMat.map.dispose();
@@ -1071,9 +1116,11 @@ export class ArenaEngine {
 
     const slabMats: Record<string, THREE.MeshStandardMaterial> = {
       normal: new THREE.MeshStandardMaterial({
-        color: theme.tileBaseHex,
-        roughness: 0.38,
-        metalness: 0.4,
+        color: theme.id >= 1 && theme.id <= 10 && theme.sceneryStyle === 'arcade'
+          ? 0x777064
+          : theme.tileBaseHex,
+        roughness: 0.76,
+        metalness: 0.16,
       }),
       start: new THREE.MeshStandardMaterial({
         color: 0x0284c7,
