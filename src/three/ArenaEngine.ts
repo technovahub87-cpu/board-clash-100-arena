@@ -292,7 +292,7 @@ export class ArenaEngine {
     pmrem.dispose();
 
     this.camera = new THREE.PerspectiveCamera(42, width / height, 0.2, 420);
-    this.camera.position.set(0, 0, 58);
+    this.camera.position.set(0, 0, width < height ? 105 : 58);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = false;
@@ -3810,7 +3810,7 @@ export class ArenaEngine {
   }
 
   private updateCameraFollow(delta: number) {
-    this.camera.position.set(0, 0, 58);
+    this.camera.position.set(0, 0, this.camera.aspect < 1 ? 105 : 58);
     this.camera.lookAt(0, 0, 0);
     this.controls.enabled = false;
     return;
@@ -3994,9 +3994,9 @@ export class ArenaEngine {
 
     this.camera.aspect = width / height;
     if (width < height) {
-      this.camera.position.set(0, 0, 58);
-      this.controls.minDistance = 58;
-      this.controls.maxDistance = 58;
+      this.camera.position.set(0, 0, 105);
+      this.controls.minDistance = 105;
+      this.controls.maxDistance = 105;
     } else {
       this.camera.position.set(0, 0, 58);
       this.controls.minDistance = 58;
