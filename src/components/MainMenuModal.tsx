@@ -98,26 +98,76 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
 
   if (view === 'home') {
     return (
-      <main className="astra-menu-screen" aria-label="Astra Roll main menu">
-        <div className="astra-menu-art-stage">
-          <picture className="astra-menu-picture">
-            <source media="(max-width: 640px)" srcSet="/assets/aistudio/Astra Roll Fantasy Game Menu-2.png" />
-            <img src="/assets/aistudio/Astra Roll Fantasy Game Menu-1.png" alt="Astra Roll fantasy game menu" draggable={false} />
-          </picture>
-          <button className="astra-menu-hotspot astra-hotspot-settings" type="button" aria-label="Settings" onClick={onOpenSoundSettings} />
-          <button className="astra-menu-hotspot astra-hotspot-missions" type="button" aria-label="Daily Missions" onClick={onOpenMissions} />
-          <button className="astra-menu-hotspot astra-hotspot-chests" type="button" aria-label="Mystery Chests" onClick={onOpenChests} />
-          <button className="astra-menu-hotspot astra-hotspot-left-spin" type="button" aria-label="Lucky Spin" onClick={onOpenSpin} />
-          <button className="astra-menu-hotspot astra-hotspot-play" type="button" aria-label="Play current level" onClick={() => onPlayLevel(maxUnlockedLevel)} />
-          <button className="astra-menu-hotspot astra-hotspot-mini" type="button" aria-label="Mini Games" onClick={onOpenMiniGames} />
-          <button className="astra-menu-hotspot astra-hotspot-boss" type="button" aria-label="Challenges" onClick={onOpenMiniGames} />
-          <button className="astra-menu-hotspot astra-hotspot-levels" type="button" aria-label="Levels 1 to 100" onClick={() => setView('levels')} />
-          <button className="astra-menu-hotspot astra-hotspot-shop" type="button" aria-label="Avatars and skins" onClick={() => setView('tokens')} />
-          <button className="astra-menu-hotspot astra-hotspot-bottom-spin" type="button" aria-label="Spin rewards" onClick={onOpenSpin} />
-          <button className="astra-menu-hotspot astra-hotspot-rewards" type="button" aria-label="7 day rewards" onClick={onOpenLoginRewards} />
-          <button className="astra-menu-hotspot astra-hotspot-speaker" type="button" aria-label="Toggle sound" onClick={onToggleMute} />
-          <span className="astra-menu-live-level">LV {maxUnlockedLevel}/100</span>
-          <span className="astra-menu-live-coins">{coins.toLocaleString()}</span>
+      <main className="astra-menu-screen astra-portrait-menu" aria-label="Astra Roll main menu">
+        <div className="astra-home-shell">
+          <header className="astra-home-top">
+            <div className="astra-player-chip">
+              <span className="astra-player-avatar"><Crown size={22} /></span>
+              <span className="astra-player-copy">
+                <strong>PLAYER</strong>
+                <small>LEVEL {maxUnlockedLevel} · {getRankTierForLevel(maxUnlockedLevel).label.toUpperCase()} TIER</small>
+              </span>
+            </div>
+            <div className="astra-home-wallet">
+              <span><Coins size={16} /> {coins.toLocaleString()}</span>
+              <button type="button" aria-label={muted ? 'Unmute sound' : 'Mute sound'} onClick={onToggleMute}>
+                {muted ? <VolumeX size={19}/> : <Volume2 size={19}/>}
+              </button>
+              <button type="button" aria-label="Sound settings" onClick={onOpenSoundSettings}><SlidersHorizontal size={19}/></button>
+            </div>
+          </header>
+
+          <section className="astra-home-hero" aria-label="Astra Roll fantasy world">
+            <img src="/assets/aistudio/294551.png" alt="" draggable={false}/>
+            <div className="astra-hero-shade"/>
+            <div className="astra-hero-caption">
+              <span className="astra-hero-kicker">THE FANTASY BOARD ADVENTURE</span>
+              <span className="astra-hero-tagline">ROLL <i>·</i> MOVE <i>·</i> CONQUER</span>
+            </div>
+          </section>
+
+          <section className="astra-home-progress">
+            <div><small>YOUR JOURNEY</small><strong>LEVEL {maxUnlockedLevel}<em> / 100</em></strong></div>
+            <div className="astra-progress-track"><span style={{width: `${Math.max(1,Math.min(100,maxUnlockedLevel))}%`}}/></div>
+            <div className="astra-progress-meta"><span>{getRankTierForLevel(maxUnlockedLevel).label} Tier</span><span>{totalScore.toLocaleString()} SCORE</span></div>
+          </section>
+
+          <button type="button" className="astra-home-play" onClick={() => onPlayLevel(maxUnlockedLevel)}>
+            <span className="astra-play-die">⚄</span>
+            <span><strong>PLAY</strong><small>CONTINUE YOUR QUEST · LEVEL {maxUnlockedLevel}</small></span>
+            <span className="astra-play-arrow">›</span>
+          </button>
+
+          <div className="astra-home-mode">
+            <button type="button" className={mode === 'ai' ? 'active' : ''} onClick={() => onSelectMode('ai')}><Bot size={17}/> VS SMART AI</button>
+            <button type="button" className={mode === 'online' ? 'active' : ''} onClick={() => onSelectMode('online')}><Globe size={17}/> ONLINE MATCH</button>
+          </div>
+
+          <section className="astra-home-shortcuts" aria-label="Game features">
+            <button type="button" onClick={onOpenMissions} className="astra-shortcut mission">
+              <span className="astra-shortcut-icon"><Target size={21}/></span><span><strong>MISSIONS</strong><small>{claimableMissionsCount > 0 ? `${claimableMissionsCount} READY TO CLAIM` : 'DAILY CHALLENGES'}</small></span>{claimableMissionsCount > 0 && <b>{claimableMissionsCount}</b>}
+            </button>
+            <button type="button" onClick={onOpenChests} className="astra-shortcut chest">
+              <span className="astra-shortcut-icon"><PackageOpen size={21}/></span><span><strong>MYSTERY CHESTS</strong><small>{unclaimedChestsCount > 0 ? `${unclaimedChestsCount} WAITING` : 'EARN EPIC REWARDS'}</small></span>{unclaimedChestsCount > 0 && <b>{unclaimedChestsCount}</b>}
+            </button>
+            <button type="button" onClick={onOpenSpin} className="astra-shortcut spin">
+              <span className="astra-shortcut-icon"><Disc size={21}/></span><span><strong>LUCKY SPIN</strong><small>{availableSpinsCount > 0 ? 'FREE SPIN AVAILABLE' : 'TRY YOUR LUCK'}</small></span>
+            </button>
+            <button type="button" onClick={onOpenMiniGames} className="astra-shortcut arcade">
+              <span className="astra-shortcut-icon"><Gamepad2 size={21}/></span><span><strong>ARCADE</strong><small>{unlockedMiniGamesCount}/4 MINI-GAMES UNLOCKED</small></span>
+            </button>
+            <button type="button" onClick={() => setView('levels')} className="astra-shortcut levels">
+              <span className="astra-shortcut-icon"><Grid size={21}/></span><span><strong>100 LEVELS</strong><small>EXPLORE THE MAP</small></span>
+            </button>
+            <button type="button" onClick={() => setView('tokens')} className="astra-shortcut avatars">
+              <span className="astra-shortcut-icon"><Crown size={21}/></span><span><strong>AVATARS</strong><small>{equippedSkin.name.toUpperCase()} EQUIPPED</small></span>
+            </button>
+          </section>
+
+          <button type="button" className="astra-home-rewards" onClick={onOpenLoginRewards}>
+            <CalendarCheck2 size={18}/><span><strong>7-DAY LOGIN REWARDS</strong><small>{loginRewardReady ? 'YOUR DAILY REWARD IS READY!' : 'COME BACK DAILY FOR BONUS LOOT'}</small></span><span className="astra-reward-arrow">›</span>
+          </button>
+          <footer className="astra-home-footer">ASTRA ROLL <span>•</span> YOUR NEXT ADVENTURE AWAITS</footer>
         </div>
       </main>
     );
