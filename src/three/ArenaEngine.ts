@@ -1418,6 +1418,85 @@ export class ArenaEngine {
         this.boardGroup.add(arch);
       }
     }
+
+    // Ancient Sky Kingdom royal board frame: engraved gold rails, sapphire
+    // energy inlays and four sculpted corner pylons. This is art-only; tile
+    // coordinates, tile data and all movement/game rules remain untouched.
+    if (theme.name === 'Ancient Sky Kingdom') {
+      const goldFrameMat = new THREE.MeshStandardMaterial({
+        color: 0xe8c878,
+        emissive: 0x8a5a18,
+        emissiveIntensity: 0.28,
+        roughness: 0.24,
+        metalness: 0.88,
+      });
+      const blueInlayMat = new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x0284c7,
+        emissiveIntensity: 1.15,
+        roughness: 0.18,
+        metalness: 0.48,
+      });
+      const railGeo = new THREE.BoxGeometry(30.0, 0.32, 0.34);
+      const inlayGeo = new THREE.BoxGeometry(29.5, 0.075, 0.09);
+      const pillarBaseGeo = new THREE.CylinderGeometry(0.92, 1.08, 0.34, 8);
+      const pillarGeo = new THREE.BoxGeometry(0.72, 1.75, 0.72);
+      const pillarCapGeo = new THREE.BoxGeometry(1.08, 0.28, 1.08);
+      const crystalGeo = new THREE.OctahedronGeometry(0.52, 1);
+      const crystalMat = new THREE.MeshStandardMaterial({
+        color: 0x7dd3fc,
+        emissive: 0x0ea5e9,
+        emissiveIntensity: 1.25,
+        roughness: 0.12,
+        metalness: 0.28,
+      });
+      this.boardGeometries.push(
+        railGeo,
+        inlayGeo,
+        pillarBaseGeo,
+        pillarGeo,
+        pillarCapGeo,
+        crystalGeo
+      );
+      this.boardMaterials.push(goldFrameMat, blueInlayMat, crystalMat);
+
+      for (const z of [-14.82, 14.82]) {
+        const rail = new THREE.Mesh(railGeo, goldFrameMat);
+        rail.position.set(0, 0.36, z);
+        rail.castShadow = true;
+        this.boardGroup.add(rail);
+        const inlay = new THREE.Mesh(inlayGeo, blueInlayMat);
+        inlay.position.set(0, 0.55, z);
+        this.boardGroup.add(inlay);
+      }
+      for (const x of [-14.82, 14.82]) {
+        const rail = new THREE.Mesh(railGeo, goldFrameMat);
+        rail.rotation.y = Math.PI / 2;
+        rail.position.set(x, 0.36, 0);
+        rail.castShadow = true;
+        this.boardGroup.add(rail);
+        const inlay = new THREE.Mesh(inlayGeo, blueInlayMat);
+        inlay.rotation.y = Math.PI / 2;
+        inlay.position.set(x, 0.55, 0);
+        this.boardGroup.add(inlay);
+      }
+
+      for (const x of [-14.45, 14.45]) {
+        for (const z of [-14.45, 14.45]) {
+          const base = new THREE.Mesh(pillarBaseGeo, goldFrameMat);
+          base.position.set(x, 0.56, z);
+          const shaft = new THREE.Mesh(pillarGeo, goldFrameMat);
+          shaft.position.set(x, 1.52, z);
+          shaft.castShadow = true;
+          const cap = new THREE.Mesh(pillarCapGeo, goldFrameMat);
+          cap.position.set(x, 2.48, z);
+          const crystal = new THREE.Mesh(crystalGeo, crystalMat);
+          crystal.position.set(x, 3.15, z);
+          crystal.rotation.set(0.18, Math.PI / 4, 0.18);
+          this.boardGroup.add(base, shaft, cap, crystal);
+        }
+      }
+    }
   }
 
   private clearSceneryGroup() {
