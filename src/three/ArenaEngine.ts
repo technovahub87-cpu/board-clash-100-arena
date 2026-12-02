@@ -140,6 +140,8 @@ export class ArenaEngine {
 
   private skyDome!: THREE.Mesh;
   private skyMat!: THREE.MeshBasicMaterial;
+  private backdropMesh!: THREE.Mesh;
+  private backdropMat!: THREE.MeshBasicMaterial;
   private arenaFloor!: THREE.Mesh;
   private arenaFloorMat!: THREE.MeshStandardMaterial;
   private deckMesh!: THREE.Mesh;
@@ -290,13 +292,13 @@ export class ArenaEngine {
     pmrem.dispose();
 
     this.camera = new THREE.PerspectiveCamera(42, width / height, 0.2, 420);
-    this.camera.position.set(0, width < height ? 64.0 : 32.0, width < height ? 41.0 : 20.5);
+    this.camera.position.set(0, width < height ? 72.0 : 32.0, width < height ? 47.0 : 20.5);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = !this.isSoftwareGl;
     this.controls.dampingFactor = 0.08;
-    this.controls.minDistance = 8;
-    this.controls.maxDistance = 110;
+    this.controls.minDistance = width < height ? 82 : 24;
+    this.controls.maxDistance = width < height ? 112 : 72;
     this.controls.minPolarAngle = 0.12;
     this.controls.maxPolarAngle = Math.PI / 2.25;
     this.controls.screenSpacePanning = false;
@@ -372,6 +374,17 @@ export class ArenaEngine {
     this.skyMat = new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false });
     this.skyDome = new THREE.Mesh(skyGeo, this.skyMat);
     this.scene.add(this.skyDome);
+
+    // Uploaded level art is landscape concept art, not a 360-degree panorama.
+    // Display it on a large vertical scenic wall behind the playable arena.
+    const backdropGeo = new THREE.PlaneGeometry(190, 116);
+    this.backdropMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false });
+    this.backdropMesh = new THREE.Mesh(backdropGeo, this.backdropMat);
+    this.backdropMesh.position.set(0, 31, -78);
+    this.backdropMesh.renderOrder = -5;
+    this.backdropMesh.frustumCulled = false;
+    this.backdropMesh.visible = false;
+    this.scene.add(this.backdropMesh);
 
     const floorGeo = new THREE.PlaneGeometry(340, 340);
     floorGeo.rotateX(-Math.PI / 2);
@@ -1048,25 +1061,32 @@ export class ArenaEngine {
           texture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
           texture.needsUpdate = true;
           if (this.skyMat.map) this.skyMat.map.dispose();
-          this.skyMat.map = texture;
-          this.skyMat.color.setHex(0xffffff);
-          this.skyMat.needsUpdate = true;
+          this.backdropMat.map = texture;
+          this.backdropMat.color.setHex(0xffffff);
+          this.backdropMat.needsUpdate = true;
+          this.backdropMesh.visible = true;
+          this.skyDome.visible = false;
         },
         undefined,
         () => {
           if (this.disposed || !this.currentTheme || this.currentTheme !== theme) return;
           console.warn(`[ASTRA ROLL] Backdrop image failed to load: ${backdropUrl}`);
-          this.skyMat.map = createSkyDomeTexture(theme, levelNum);
-          this.skyMat.needsUpdate = true;
+          const fallbackTexture = createSkyDomeTexture(theme, levelNum);
+          this.backdropMat.map = fallbackTexture;
+          this.backdropMat.needsUpdate = true;
+          this.backdropMesh.visible = true;
+          this.skyDome.visible = false;
         }
       );
     } else {
+      this.backdropMesh.visible = false;
+      this.skyDome.visible = true;
       this.skyMat.map = createSkyDomeTexture(theme, levelNum);
       this.skyMat.color.setHex(0xffffff);
       this.skyMat.needsUpdate = true;
     }
 
-    // The image backdrop supplies the distant world; the 3D board and scenery stay interactive.
+    // The scenic wall now displays the uploaded artwork behind the 3D board and scenery.
 
     const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
     if (this.arenaFloorMat.map) this.arenaFloorMat.map.dispose();
@@ -3961,9 +3981,13 @@ export class ArenaEngine {
 
     this.camera.aspect = width / height;
     if (width < height) {
-      this.camera.position.set(0, 64.0, 41.0);
+      this.camera.position.set(0, 72.0, 47.0);
+      this.controls.minDistance = 82;
+      this.controls.maxDistance = 112;
     } else {
       this.camera.position.set(0, 32.0, 20.5);
+      this.controls.minDistance = 24;
+      this.controls.maxDistance = 72;
     }
     this.controls.target.set(0, 0.3, 0.4);
     this.controls.update();
@@ -3988,6 +4012,9 @@ export class ArenaEngine {
     this.clearGroupChildren(this.rivalVisual);
     this.contactShadowTex.dispose();
     if (this.skyMat.map) this.skyMat.map.dispose();
+    if (this.backdropMat.map) this.backdropMat.map.dispose();
+    this.backdropMesh.geometry.dispose();
+    this.backdropMat.dispose();
     if (this.arenaFloorMat.map) this.arenaFloorMat.map.dispose();
 
     this.renderer.dispose();
