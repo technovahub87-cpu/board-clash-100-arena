@@ -640,3 +640,36 @@
 .astra-portrait-menu .astra-home-play{z-index:4;box-shadow:0 0 0 4px rgba(244,188,76,.16),0 11px 30px rgba(234,160,47,.5),0 6px 16px #0008,inset 0 2px #fff9df!important}
 .astra-portrait-menu .astra-home-footer{color:#b7c9e8!important;text-shadow:0 2px 6px #000}
 @media(max-width:699px){.astra-portrait-menu .astra-home-hero{height:clamp(155px,23vh,205px)!important;min-height:155px}.astra-portrait-menu .astra-home-hero .astra-menu-three-canvas{position:absolute!important}.astra-portrait-menu .astra-home-mode button{min-height:44px;font-size:10px}.astra-portrait-menu .astra-shortcut{min-height:62px!important}}
+
+
+/* Shared 3D Astra universe behind every feature modal and the 1–100 level view */
+.astra-cosmos-modal{
+  isolation:isolate;position:fixed;inset:0;overflow:hidden;
+  background:#030511;
+}
+.astra-cosmos-modal>.astra-menu-three-canvas{
+  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+  z-index:0!important;display:block;pointer-events:none;
+}
+.astra-cosmos-modal-shade{
+  position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 42%,rgba(7,17,49,.34),rgba(3,5,17,.68) 78%),
+    linear-gradient(135deg,rgba(2,5,18,.26),rgba(13,7,31,.38));
+}
+.astra-cosmos-modal> :not(.astra-menu-three-canvas):not(.astra-cosmos-modal-shade){position:relative;z-index:10}
+.astra-levels-world{background:transparent!important}
+.astra-levels-world .astra-menu-shell{
+  background:linear-gradient(145deg,rgba(7,15,39,.91),rgba(9,10,31,.93) 56%,rgba(24,12,45,.92))!important;
+  backdrop-filter:blur(14px) saturate(1.25);
+}
+.menu-brand-mark.astra-brand-gem{
+  position:relative;overflow:hidden;transform:none!important;
+  background:radial-gradient(circle at 35% 25%,#244b86,#090e29 72%)!important;
+}
+.astra-brand-dice-canvas{
+  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+  display:block;pointer-events:none;
+}
+@media(max-width:640px){
+  .astra-cosmos-modal-shade{background:radial-gradient(ellipse at 50% 42%,rgba(7,17,49,.42),rgba(3,5,17,.72) 80%)}
+}
