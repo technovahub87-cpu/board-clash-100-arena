@@ -1080,7 +1080,7 @@ export function buildAdventureScenery(ctx: SceneryBuildContext): AdventureBiomeI
       crownCrystal,
       crownHalo
     );
-    citadel.position.set(0, 0.1, -36);
+    citadel.position.set(0, 8.5, -29);
     citadel.lookAt(0, 0.1, 0);
     sceneryGroup.add(citadel);
     floatingProps.push({
@@ -1106,20 +1106,20 @@ export function buildAdventureScenery(ctx: SceneryBuildContext): AdventureBiomeI
     flowingTextures.push({ texture: waterfallTexture, speedU: 0, speedV: -1.5 });
     const waterfallMaterial = trackMat(new THREE.MeshStandardMaterial({
       map: waterfallTexture,
-      color: 0xdaf6ff,
-      emissive: 0x38bdf8,
-      emissiveIntensity: 0.48,
+      color: 0xf5fbff,
+      emissive: 0x67d8ff,
+      emissiveIntensity: 0.82,
       roughness: 0.16,
       metalness: 0.12,
       transparent: true,
-      opacity: 0.86,
+      opacity: 0.94,
       side: THREE.DoubleSide,
       depthWrite: false,
     }));
-    const waterfallGeo = trackGeo(new THREE.PlaneGeometry(2.7, 10.5));
+    const waterfallGeo = trackGeo(new THREE.PlaneGeometry(4.2, 17.5));
     for (const x of [-4.15, 4.15]) {
       const fall = new THREE.Mesh(waterfallGeo, waterfallMaterial);
-      fall.position.set(x, -2.45, -31.7);
+      fall.position.set(x, 2.0, -26.8);
       sceneryGroup.add(fall);
     }
 
