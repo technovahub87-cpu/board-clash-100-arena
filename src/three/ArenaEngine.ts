@@ -297,13 +297,13 @@ export class ArenaEngine {
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = !this.isSoftwareGl;
     this.controls.dampingFactor = 0.08;
-    this.controls.minDistance = width < height ? 82 : 24;
-    this.controls.maxDistance = width < height ? 112 : 72;
+    this.controls.minDistance = width < height ? 84 : 37;
+    this.controls.maxDistance = width < height ? 90 : 42;
     this.controls.minPolarAngle = 0.12;
     this.controls.maxPolarAngle = Math.PI / 2.25;
     this.controls.screenSpacePanning = false;
     this.controls.panSpeed = 0.95;
-    this.controls.zoomSpeed = 1.1;
+    this.controls.zoomSpeed = 0.45;
     this.controls.rotateSpeed = 0.7;
     this.controls.mouseButtons = {
       LEFT: THREE.MOUSE.PAN,
@@ -375,18 +375,18 @@ export class ArenaEngine {
     this.skyDome = new THREE.Mesh(skyGeo, this.skyMat);
     this.scene.add(this.skyDome);
 
-    // Uploaded level art is landscape concept art, not a 360-degree panorama.
-    // Display it on a large vertical scenic wall behind the playable arena.
-    const backdropGeo = new THREE.PlaneGeometry(190, 116);
+    // Uploaded level art is applied to the horizontal arena surface below the board.
+    // Keep the old wall mesh hidden: scenic artwork must never stand in front of the board.
+    const backdropGeo = new THREE.PlaneGeometry(1, 1);
     this.backdropMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false });
     this.backdropMesh = new THREE.Mesh(backdropGeo, this.backdropMat);
-    this.backdropMesh.position.set(0, 31, -78);
+    this.backdropMesh.position.set(0, -5, -78);
     this.backdropMesh.renderOrder = -5;
     this.backdropMesh.frustumCulled = false;
     this.backdropMesh.visible = false;
     this.scene.add(this.backdropMesh);
 
-    const floorGeo = new THREE.PlaneGeometry(340, 340);
+    const floorGeo = new THREE.PlaneGeometry(120, 68);
     floorGeo.rotateX(-Math.PI / 2);
     this.arenaFloorMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
@@ -1061,21 +1061,25 @@ export class ArenaEngine {
           texture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
           texture.needsUpdate = true;
           if (this.skyMat.map) this.skyMat.map.dispose();
-          this.backdropMat.map = texture;
-          this.backdropMat.color.setHex(0xffffff);
-          this.backdropMat.needsUpdate = true;
-          this.backdropMesh.visible = true;
-          this.skyDome.visible = false;
+          if (this.arenaFloorMat.map) this.arenaFloorMat.map.dispose();
+          this.arenaFloorMat.map = texture;
+          this.arenaFloorMat.color.setHex(0xffffff);
+          this.arenaFloorMat.roughness = 0.72;
+          this.arenaFloorMat.metalness = 0.12;
+          this.arenaFloorMat.needsUpdate = true;
+          this.backdropMesh.visible = false;
+          this.skyDome.visible = true;
         },
         undefined,
         () => {
           if (this.disposed || !this.currentTheme || this.currentTheme !== theme) return;
           console.warn(`[ASTRA ROLL] Backdrop image failed to load: ${backdropUrl}`);
           const fallbackTexture = createSkyDomeTexture(theme, levelNum);
-          this.backdropMat.map = fallbackTexture;
-          this.backdropMat.needsUpdate = true;
-          this.backdropMesh.visible = true;
-          this.skyDome.visible = false;
+          if (this.arenaFloorMat.map) this.arenaFloorMat.map.dispose();
+          this.arenaFloorMat.map = fallbackTexture;
+          this.arenaFloorMat.needsUpdate = true;
+          this.backdropMesh.visible = false;
+          this.skyDome.visible = true;
         }
       );
     } else {
@@ -1086,7 +1090,7 @@ export class ArenaEngine {
       this.skyMat.needsUpdate = true;
     }
 
-    // The scenic wall now displays the uploaded artwork behind the 3D board and scenery.
+    // Scenic artwork is loaded directly onto the horizontal floor surface above, under the board/deck.
 
     const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
     if (this.arenaFloorMat.map) this.arenaFloorMat.map.dispose();
@@ -3982,12 +3986,12 @@ export class ArenaEngine {
     this.camera.aspect = width / height;
     if (width < height) {
       this.camera.position.set(0, 72.0, 47.0);
-      this.controls.minDistance = 82;
-      this.controls.maxDistance = 112;
+      this.controls.minDistance = 84;
+      this.controls.maxDistance = 90;
     } else {
       this.camera.position.set(0, 32.0, 20.5);
-      this.controls.minDistance = 24;
-      this.controls.maxDistance = 72;
+      this.controls.minDistance = 37;
+      this.controls.maxDistance = 42;
     }
     this.controls.target.set(0, 0.3, 0.4);
     this.controls.update();
