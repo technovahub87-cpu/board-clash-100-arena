@@ -1016,32 +1016,7 @@ export class ArenaEngine {
     this.skyMat.map = createSkyDomeTexture(theme, levelNum);
     this.skyMat.needsUpdate = true;
 
-    // Levels 1–10 use one shared illustrated Ancient Sky Kingdom backdrop.
-    // The 3D board, dice and tokens remain fully interactive above this image.
-    if (levelNum >= 1 && levelNum <= 10) {
-      new THREE.TextureLoader().load(
-        '/assets/astra-roll-cosmic-world.svg',
-        (imageTexture) => {
-          if (this.disposed || !this.currentTheme || this.currentTheme.id > 10) {
-            imageTexture.dispose();
-            return;
-          }
-          imageTexture.colorSpace = THREE.SRGBColorSpace;
-          imageTexture.wrapS = THREE.ClampToEdgeWrapping;
-          imageTexture.wrapT = THREE.ClampToEdgeWrapping;
-          const previousTexture = this.skyMat.map;
-          this.skyMat.map = imageTexture;
-          this.skyMat.needsUpdate = true;
-          if (previousTexture && previousTexture !== imageTexture) {
-            previousTexture.dispose();
-          }
-        },
-        undefined,
-        () => {
-          // Keep the generated sky texture as a safe fallback if the image fails.
-        }
-      );
-    }
+    // The full 3D Ancient Sky Kingdom environment is built around the board below.
 
     const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
     if (this.arenaFloorMat.map) this.arenaFloorMat.map.dispose();
@@ -1595,12 +1570,7 @@ export class ArenaEngine {
   private rebuildAdventureScenery(theme: LevelTheme, levelNum = 1) {
     this.clearSceneryGroup();
 
-    // Levels 1–10 use the illustrated Ancient Sky Kingdom image as their
-    // environment. Keep the board, dice and tokens in 3D, but skip extra
-    // decorative GLB/procedural scenery so the arena stays clean and fast.
-    if (levelNum >= 1 && levelNum <= 10) {
-      return;
-    }
+    // Build the full Ancient Sky Kingdom scenery for the opening levels too.
 
     const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => {
       this.sceneryGeometries.push(g);
