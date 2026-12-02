@@ -49,3 +49,93 @@
 @keyframes radarSweep{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
 .animate-radar-sweep{animation:radarSweep 1.2s linear infinite}
 @media(max-width:640px){.menu-panel{padding:13px;border-radius:22px}.menu-brand-mark{width:38px;height:38px;border-radius:12px}.menu-brand-subtitle{font-size:8px;letter-spacing:.13em}.menu-world{align-items:flex-start}}
+
+
+/* ASTRA ROLL — cosmic metallic visual pass */
+.astra-cosmic-splash{
+  background:
+    radial-gradient(ellipse at 50% 44%,rgba(21,91,190,.28),transparent 28%),
+    radial-gradient(ellipse at 50% 50%,rgba(127,42,206,.22),transparent 48%),
+    radial-gradient(ellipse at 15% 18%,rgba(0,213,255,.13),transparent 28%),
+    radial-gradient(ellipse at 88% 78%,rgba(255,166,37,.13),transparent 30%),
+    #02030d;
+}
+.astra-cosmic-splash:before{
+  width:min(88vw,820px);border:1px solid rgba(76,201,255,.2);
+  background:repeating-conic-gradient(from 0deg,transparent 0deg 14deg,rgba(84,177,255,.035) 14.2deg 14.6deg);
+  box-shadow:0 0 110px rgba(29,125,255,.18),inset 0 0 90px rgba(126,61,255,.13);
+}
+.astra-cosmic-splash:after{
+  width:min(125vw,1120px);border:1px solid rgba(255,194,81,.24);
+  box-shadow:0 0 65px rgba(255,174,47,.09),inset 0 0 70px rgba(255,174,47,.06);
+}
+.astra-cosmic-splash .splash-orbit-one{border-color:rgba(75,210,255,.3);box-shadow:0 0 55px rgba(55,175,255,.18)}
+.astra-cosmic-splash .splash-orbit-two{border-color:rgba(255,191,74,.25);box-shadow:0 0 65px rgba(255,171,47,.1)}
+.astra-cosmic-splash .splash-emblem{
+  width:clamp(112px,19vw,158px);height:clamp(112px,19vw,158px);border-radius:38px;
+  background:linear-gradient(135deg,#fff3b0 0%,#e5a52e 24%,#6e39c8 53%,#32d8ff 78%,#fff1ae);
+  box-shadow:0 0 30px rgba(255,190,66,.4),0 0 90px rgba(64,157,255,.28),0 22px 65px #000;
+}
+.astra-cosmic-splash .splash-emblem-inner{border-radius:31px;background:radial-gradient(circle at 35% 20%,#1d3977,#07091e 68%);box-shadow:inset 0 0 28px rgba(68,176,255,.22)}
+.astra-cosmic-splash .splash-emblem-inner svg{filter:drop-shadow(0 0 16px rgba(68,209,255,.8)) drop-shadow(0 3px 10px rgba(255,185,61,.5))}
+.astra-cosmic-splash .splash-kicker{color:#71eaff;text-shadow:0 0 16px rgba(61,210,255,.7)}
+.astra-splash-wordmark{display:flex;flex-direction:column;gap:0;align-items:center;font-size:clamp(42px,9vw,78px);line-height:.92;letter-spacing:.09em}
+.astra-splash-wordmark span{color:#fff1bd;background:linear-gradient(180deg,#fff9d7 0%,#ffd76c 34%,#d58a22 70%,#fff0a6 100%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 5px 0 #60340d) drop-shadow(0 0 25px rgba(255,183,57,.42))}
+.astra-splash-wordmark strong{font:inherit;font-weight:900;color:#a7f2ff;background:linear-gradient(180deg,#f4ffff,#69e5ff 38%,#3384ff 72%,#c7aaff);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 5px 0 #152e71) drop-shadow(0 0 26px rgba(71,180,255,.52))}
+.astra-cosmic-splash .splash-title-rule{color:#ffe3a0;letter-spacing:.24em;text-shadow:0 0 16px rgba(255,190,80,.42)}
+.astra-cosmic-splash .splash-tagline{color:#c4d8ff;letter-spacing:.23em}
+.astra-cosmic-splash .splash-loading{height:5px;background:rgba(104,132,196,.22);box-shadow:0 0 18px rgba(64,160,255,.18)}
+.astra-cosmic-splash .splash-loading-fill{background:linear-gradient(90deg,#27dfff,#7565ff,#ffc34e,#fff3b0);box-shadow:0 0 20px rgba(76,206,255,.9)}
+.astra-cosmic-splash .splash-enter{border:1px solid #e9bd62;color:#fff0bd;background:linear-gradient(135deg,rgba(22,43,91,.92),rgba(73,34,115,.88));box-shadow:0 0 22px rgba(255,183,65,.18),inset 0 1px rgba(255,255,255,.2)}
+.astra-cosmic-splash .splash-enter:hover{box-shadow:0 0 35px rgba(255,190,70,.35),0 0 30px rgba(62,178,255,.22)}
+.menu-world{
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(36,100,196,.35),transparent 48%),
+    radial-gradient(ellipse at 8% 85%,rgba(0,210,231,.15),transparent 34%),
+    radial-gradient(ellipse at 92% 82%,rgba(148,55,226,.19),transparent 36%),
+    linear-gradient(145deg,#030511 0%,#080d24 52%,#10091e 100%);
+}
+.menu-panel.astra-menu-shell{
+  max-width:980px;border:1px solid rgba(255,202,104,.5);
+  background:linear-gradient(145deg,rgba(7,15,39,.97),rgba(9,10,31,.97) 56%,rgba(24,12,45,.97));
+  box-shadow:0 28px 100px rgba(0,0,0,.72),0 0 48px rgba(46,132,255,.16),0 0 0 1px rgba(78,190,255,.12),inset 0 1px rgba(255,255,255,.16);
+}
+.menu-panel.astra-menu-shell:before{height:3px;background:linear-gradient(90deg,transparent,#34dfff,#fff0a8,#ffb43c,#9b65ff,#34dfff,transparent)}
+.menu-brand-mark.astra-brand-gem{
+  border-radius:17px;transform:rotate(45deg);color:#fff0a9;
+  background:linear-gradient(145deg,#193f85,#25104d 62%,#0a1a3c);
+  border:1px solid rgba(255,211,113,.85);
+  box-shadow:0 0 25px rgba(46,196,255,.3),0 0 24px rgba(255,185,61,.18),inset 0 1px rgba(255,255,255,.45);
+}
+.menu-brand-mark.astra-brand-gem svg{transform:rotate(-45deg);filter:drop-shadow(0 0 7px #65dcff)}
+.menu-brand-title{color:#fff0c0;text-shadow:0 2px 18px rgba(255,184,65,.3)}
+.menu-brand-title span{color:#72e9ff;text-shadow:0 0 15px rgba(65,196,255,.45)}
+.menu-brand-subtitle{color:#a9c9ef}
+.menu-stats.astra-stat-relics{
+  border:1px solid rgba(255,199,91,.34);
+  background:linear-gradient(110deg,rgba(22,38,82,.9),rgba(24,14,57,.88));
+  box-shadow:inset 0 1px rgba(255,255,255,.12),0 0 22px rgba(49,139,255,.1);
+}
+.menu-panel button{border-radius:14px}
+.menu-panel button:not(.menu-play-cta){
+  border-color:rgba(104,181,255,.3);
+  background-image:linear-gradient(135deg,rgba(20,43,87,.78),rgba(15,17,49,.92));
+  box-shadow:inset 0 1px rgba(255,255,255,.08),0 5px 16px rgba(0,0,0,.18);
+}
+.menu-panel button:not(.menu-play-cta):hover{border-color:rgba(255,208,105,.75);box-shadow:0 0 22px rgba(57,174,255,.18),inset 0 1px rgba(255,255,255,.15)}
+.menu-panel .astra-play-gate{
+  min-height:58px;border:1px solid #fff0ad;color:#11162e;
+  background:linear-gradient(105deg,#f6bd4d 0%,#fff0ae 30%,#e9a52d 62%,#ffe8a0 100%);
+  box-shadow:0 9px 30px rgba(231,161,46,.3),0 0 25px rgba(255,192,70,.18),inset 0 2px rgba(255,255,255,.8);
+  text-shadow:0 1px rgba(255,255,255,.35);letter-spacing:.09em;
+}
+.menu-panel .astra-play-gate:hover{box-shadow:0 12px 38px rgba(231,161,46,.42),0 0 32px rgba(255,203,91,.25)}
+@media(max-width:640px){
+ .menu-panel.astra-menu-shell{width:100%;max-height:96dvh;padding:12px;border-radius:22px}
+ .astra-splash-wordmark{font-size:clamp(39px,13vw,60px)}
+ .astra-cosmic-splash .splash-emblem{margin-bottom:20px}
+ .menu-brand-title{font-size:clamp(14px,4vw,19px)}
+}
+@media(prefers-reduced-motion:reduce){
+ .astra-cosmic-splash *, .menu-panel *{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
