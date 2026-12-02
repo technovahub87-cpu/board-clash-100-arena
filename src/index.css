@@ -724,7 +724,6 @@
 
 /* ASTRA ROLL — portrait arena HUD and full-board camera framing */
 @media (max-width: 640px) {
-  .astra-game-status-panel { display: none !important; }
   .astra-roll-dice-pod {
     left: 50% !important;
     right: auto !important;
