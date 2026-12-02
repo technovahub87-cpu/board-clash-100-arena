@@ -16,7 +16,7 @@ export function createTileTopTexture(
 
   let bgTop = `#${theme.tileBaseHex.toString(16).padStart(6, '0')}`;
   let bgBot = `#${theme.tileAltHex.toString(16).padStart(6, '0')}`;
-  let borderCol = `#${theme.tileBorderHex.toString(16).padStart(6, '0')}`;
+  let borderCol = tileType === 'normal' ? '#d6b66a' : `#${theme.tileBorderHex.toString(16).padStart(6, '0')}`;
   let numColor = theme.tileTextHex;
   let badgeText = '';
   let badgeColor = '#cbd5e1';
@@ -146,6 +146,37 @@ export function createTileTopTexture(
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
 
+  // Royal stone surface: subtle mineral grain and fine marble veins.
+  // Kept on the existing 256px atlas to preserve mobile GPU memory.
+  for (let i = 0; i < 150; i++) {
+    const x = ((i * 73) % 251) + 2;
+    const y = ((i * 139) % 251) + 2;
+    const alpha = 0.025 + ((i * 17) % 5) * 0.008;
+    ctx.fillStyle = i % 3 === 0
+      ? `rgba(255,255,255,${alpha})`
+      : `rgba(8,18,34,${alpha})`;
+    ctx.fillRect(x, y, 1 + (i % 2), 1 + (i % 2));
+  }
+  ctx.save();
+  ctx.globalAlpha = 0.16;
+  ctx.strokeStyle = '#f8e7b2';
+  ctx.lineWidth = 1.4;
+  for (let vein = 0; vein < 4; vein++) {
+    const y = 28 + vein * 57;
+    ctx.beginPath();
+    ctx.moveTo(-8, y + 12);
+    ctx.bezierCurveTo(54, y - 18, 118, y + 26, 264, y - 10);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Soft central sheen gives the tile a polished carved-stone finish.
+  const sheen = ctx.createRadialGradient(size * 0.34, size * 0.24, 4, size * 0.5, size * 0.5, 190);
+  sheen.addColorStop(0, 'rgba(255,255,255,0.13)');
+  sheen.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(0, 0, size, size);
+
   if (tileType !== 'normal') {
     ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
     ctx.beginPath();
@@ -154,6 +185,16 @@ export function createTileTopTexture(
     ctx.lineTo(0, size * 0.72);
     ctx.closePath();
     ctx.fill();
+  }
+
+  // Double royal-gold inlay around the stone slab.
+  if (tileType === 'normal') {
+    ctx.strokeStyle = 'rgba(255,226,157,0.82)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(17, 17, size - 34, size - 34);
+    ctx.strokeStyle = 'rgba(20,34,55,0.65)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(23, 23, size - 46, size - 46);
   }
 
   // Crisp inner border
