@@ -575,3 +575,43 @@
  .astra-shortcut strong{font-size:8px!important}
 }
 @media(prefers-reduced-motion:reduce){.astra-three-splash *, .astra-home-hero *{animation:none!important}}
+
+
+/* ASTRA ROLL — shared cinematic Three.js universe on the home menu */
+.astra-portrait-menu{isolation:isolate;overflow-x:hidden!important;background:radial-gradient(ellipse at 50% 35%,#102c65 0%,#07132f 52%,#020611 100%)!important}
+.astra-portrait-menu::before{display:none!important;content:none!important}
+.astra-menu-three-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none}
+.astra-portrait-menu .astra-home-shell{position:relative;z-index:2}
+.astra-portrait-menu .astra-home-hero{background:transparent!important;border:0!important;box-shadow:none!important}
+.astra-portrait-menu .astra-home-hero::before{background:radial-gradient(ellipse at 50% 48%,rgba(42,119,224,.12),transparent 64%)!important}
+.astra-portrait-menu .astra-hero-caption{ text-shadow:0 2px 12px #020611 }
+.astra-portrait-menu .astra-home-top,
+.astra-portrait-menu .astra-home-progress,
+.astra-portrait-menu .astra-home-mode button,
+.astra-portrait-menu .astra-shortcut,
+.astra-portrait-menu .astra-home-rewards{
+  background:transparent!important;
+  backdrop-filter:none!important;
+  box-shadow:none!important;
+}
+.astra-portrait-menu .astra-home-top{border:1px solid rgba(255,222,157,.42)!important}
+.astra-portrait-menu .astra-home-progress{border:1px solid rgba(111,190,255,.38)!important}
+.astra-portrait-menu .astra-home-mode button,
+.astra-portrait-menu .astra-shortcut{border:1px solid rgba(255,220,151,.55)!important}
+.astra-portrait-menu .astra-home-rewards{border:1px solid rgba(91,239,199,.62)!important}
+.astra-portrait-menu .astra-home-play{position:relative;z-index:3}
+.astra-portrait-menu .astra-home-top,
+.astra-portrait-menu .astra-home-progress,
+.astra-portrait-menu .astra-home-mode,
+.astra-portrait-menu .astra-home-shortcuts,
+.astra-portrait-menu .astra-home-rewards{position:relative;z-index:2}
+.astra-portrait-menu .astra-player-copy strong,
+.astra-portrait-menu .astra-home-progress strong,
+.astra-portrait-menu .astra-shortcut strong,
+.astra-portrait-menu .astra-home-rewards strong{ text-shadow:0 2px 8px #000 }
+@media(max-width:699px){
+ .astra-menu-three-canvas{position:absolute;inset:0;height:100%;min-height:100%}
+ .astra-portrait-menu .astra-home-shell{gap:9px!important}
+ .astra-portrait-menu .astra-home-hero{height:clamp(126px,19vh,164px)!important}
+ .astra-portrait-menu .astra-shortcut{background:rgba(5,12,34,.10)!important}
+}
