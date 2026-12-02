@@ -107,7 +107,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
   onOpenMissions,
   onPause,
 }) => {
-  const [statusOpen, setStatusOpen] = useState(() => window.matchMedia('(min-width: 641px)').matches);
+  const [statusOpen, setStatusOpen] = useState(true);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const canPlayerAct = turn === 'player' && !isBusy && !isPaused;
