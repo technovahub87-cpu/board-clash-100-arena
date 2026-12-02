@@ -747,3 +747,29 @@
     padding: 5px 8px !important;
   }
 }
+
+
+/* ASTRA ROLL — vertical showcase board: keep the roll action below the frame */
+.astra-roll-dice-pod{
+  left:50%!important;
+  right:auto!important;
+  top:auto!important;
+  bottom:max(10px,env(safe-area-inset-bottom))!important;
+  transform:translateX(-50%)!important;
+  width:min(210px,56vw)!important;
+  z-index:40!important;
+  padding:8px!important;
+  gap:6px!important;
+  border:1px solid rgba(255,211,119,.86)!important;
+  border-radius:18px!important;
+  background:linear-gradient(145deg,rgba(7,20,48,.97),rgba(17,19,55,.97))!important;
+  box-shadow:0 10px 30px rgba(0,0,0,.58),0 0 24px rgba(65,173,255,.22),inset 0 1px rgba(255,255,255,.18)!important;
+}
+.astra-roll-dice-pod>button:first-of-type{min-height:42px!important}
+@media(max-width:640px){
+  .astra-roll-dice-pod{
+    left:50%!important;right:auto!important;bottom:max(8px,env(safe-area-inset-bottom))!important;
+    transform:translateX(-50%)!important;width:min(190px,54vw)!important;
+    padding:7px!important;gap:5px!important;
+  }
+}
