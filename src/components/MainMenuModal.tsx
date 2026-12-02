@@ -97,10 +97,10 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
     TOKEN_SKINS.find((t) => t.id === selectedToken) ?? TOKEN_SKINS[0];
 
   return (
-    <div className="fixed inset-0 z-30 flex items-center justify-center bg-[#060a18]/78 p-3 sm:p-4">
-      <div className="w-full max-w-2xl rounded-2xl border border-amber-400/25 bg-[#0b1228]/96 p-3.5 sm:p-4 shadow-2xl max-h-[85vh] flex flex-col overflow-hidden">
+    <div className="menu-world fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-5">
+      <div className="menu-panel relative w-full max-w-4xl rounded-[1.65rem] border p-4 sm:p-6 shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
         {/* Top Bar inside Menu */}
-        <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-2.5 shrink-0">
+        <div className="menu-topbar flex items-center justify-between gap-3 pb-3 sm:pb-4 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             {view !== 'home' && (
               <button
@@ -112,13 +112,10 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
                 <ArrowLeft className="h-4 w-4" />
               </button>
             )}
+            <div className="menu-brand-mark" aria-hidden="true"><Sparkles className="h-6 w-6 sm:h-7 sm:w-7" /></div>
             <div className="min-w-0">
-              <h1 className="font-display text-lg sm:text-xl font-black tracking-wide text-white truncate">
-                Board Clash: <span className="text-amber-400">100 Arena</span>
-              </h1>
-              <p className="text-[11px] text-slate-400 truncate">
-                100% Free-to-Play Arcade · Virtual Coins Only
-              </p>
+              <h1 className="menu-brand-title truncate">BOARD CLASH <span>100 ARENA</span></h1>
+              <p className="menu-brand-subtitle truncate">THE MYTHIC RACE TO TILE 100</p>
             </div>
           </div>
 
@@ -163,9 +160,9 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
 
         {/* HOME VIEW — Zero Scrollbars at 100% Zoom */}
         {view === 'home' && (
-          <div className="mt-2.5 flex flex-col gap-2.5">
+          <div className="mt-3 flex flex-col gap-3 sm:gap-3.5">
             {/* Progress Strip */}
-            <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-800 bg-slate-900/70 p-2 text-center shrink-0">
+            <div className="menu-stats grid grid-cols-3 gap-2 rounded-2xl p-3 sm:p-4 text-center shrink-0">
               <div>
                 <div className="text-[10px] font-semibold text-slate-400">Next Stage</div>
                 <div className="font-mono-num text-sm sm:text-base font-black text-cyan-300">
@@ -227,7 +224,7 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
               <button
                 type="button"
                 onClick={() => onPlayLevel(maxUnlockedLevel)}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 py-2.5 font-display text-sm sm:text-base font-black tracking-wide text-slate-950 shadow-lg hover:bg-amber-300 active:scale-[0.98] transition-all cursor-pointer"
+                className="menu-play-cta flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3.5 font-display text-sm sm:text-base font-black tracking-wide shadow-lg active:scale-[0.98] transition-all cursor-pointer"
               >
                 <Play className="h-4 w-4 fill-slate-950" />
                 <span>
