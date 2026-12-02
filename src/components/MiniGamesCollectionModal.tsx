@@ -73,8 +73,8 @@ export const MiniGamesCollectionModal: React.FC<MiniGamesCollectionModalProps> =
     : progress.unlockedIds.length;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#060918]/88 p-2.5 sm:p-4">
-      <AstraCosmosBackground />
+    <div className="astra-cosmos-modal fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4">
+      <AstraCosmosBackground variant="starfield" />
       <div className="astra-cosmos-modal-shade" aria-hidden="true" />
       <div className="w-full max-w-4xl max-h-[85vh] rounded-2xl border-2 border-amber-400/50 bg-[#0b1228] shadow-2xl flex flex-col overflow-hidden relative z-10 astra-cosmos-panel">
         {/* Compact Header */}
