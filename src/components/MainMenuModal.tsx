@@ -24,6 +24,7 @@ import {
 import { getRankTierForLevel, getThemeForLevel, TOKEN_SKINS } from '../constants/themes';
 import { GameMode, TokenStyleId, VoiceLanguage } from '../types/game';
 import { LevelTierGrid } from './LevelTierGrid';
+import { AstraCosmosBackground } from './AstraCosmosBackground';
 
 interface MainMenuModalProps {
   visible: boolean;
@@ -99,6 +100,7 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
   if (view === 'home') {
     return (
       <main className="astra-menu-screen astra-portrait-menu" aria-label="Astra Roll main menu">
+        <AstraCosmosBackground />
         <div className="astra-home-shell">
           <header className="astra-home-top">
             <div className="astra-player-chip">
