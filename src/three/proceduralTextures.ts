@@ -992,7 +992,7 @@ export function createArenaFloorTexture(
   } else if (biome === 'glacier_aurora') {
     ctx.fillStyle = '#bae6fd';
   } else if (biome === 'sky_sanctuary') {
-    ctx.fillStyle = '#1e3a8a';
+    ctx.fillStyle = '#355b43';
   } else {
     ctx.fillStyle = '#1c1010';
   }
@@ -1006,7 +1006,7 @@ export function createArenaFloorTexture(
     aztec_canyon: ['#b45309', '#7c2d12', '#c2410c', '#ea580c'],
     pirate_lagoon: ['#0369a1', '#0ea5e9', '#14b8a6', '#38bdf8'],
     glacier_aurora: ['#e0f2fe', '#7dd3fc', '#f0f9ff', '#38bdf8'],
-    sky_sanctuary: ['#1d4ed8', '#312e81', '#0f766e', '#60a5fa'],
+    sky_sanctuary: ['#496b45', '#6b7f4a', '#8b7650', '#315b49'],
     volcanic_caldera: ['#291515', '#450a0a', '#ea580c', '#f97316'],
   };
 
