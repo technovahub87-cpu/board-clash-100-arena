@@ -12,28 +12,22 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ visible, onSkip }) =
     <div className="mythic-splash astra-cosmic-splash fixed inset-0 z-50 flex flex-col items-center justify-center px-6 text-center">
       <div className="splash-orbit splash-orbit-one" aria-hidden="true" />
       <div className="splash-orbit splash-orbit-two" aria-hidden="true" />
-      <div className="splash-emblem" aria-hidden="true">
-        <div className="splash-emblem-inner">
-          <Sparkles className="splash-emblem-spark" />
-          <svg viewBox="0 0 160 160" role="presentation" aria-hidden="true">
-            <defs>
-              <linearGradient id="astraGold" x1="20" y1="10" x2="140" y2="150" gradientUnits="userSpaceOnUse"><stop stopColor="#fff8c9"/><stop offset=".32" stopColor="#ffd15d"/><stop offset=".68" stopColor="#c87519"/><stop offset="1" stopColor="#fff0a5"/></linearGradient>
-              <linearGradient id="astraBlue" x1="35" y1="20" x2="120" y2="140" gradientUnits="userSpaceOnUse"><stop stopColor="#efffff"/><stop offset=".38" stopColor="#65eaff"/><stop offset=".72" stopColor="#5279ff"/><stop offset="1" stopColor="#a77aff"/></linearGradient>
-              <filter id="astraGlow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-            </defs>
-            <ellipse cx="80" cy="80" rx="69" ry="27" fill="none" stroke="url(#astraGold)" strokeWidth="5" transform="rotate(-28 80 80)" opacity=".95"/>
-            <ellipse cx="80" cy="80" rx="61" ry="23" fill="none" stroke="url(#astraBlue)" strokeWidth="2.5" transform="rotate(35 80 80)" opacity=".9"/>
-            <path d="M80 12 91 43 123 29 108 60 143 72 110 88 125 122 91 108 80 146 67 109 34 124 49 89 17 73 51 60 36 29 68 43Z" fill="#111a43" stroke="url(#astraGold)" strokeWidth="3" filter="url(#astraGlow)"/>
-            <path d="m80 34 29 17v36l-29 20-29-20V51l29-17Z" fill="url(#astraBlue)" stroke="#f5ffff" strokeWidth="3"/>
-            <path d="m80 34 0 73M51 51l58 36M109 51 51 87" stroke="#fff" strokeWidth="2" opacity=".7"/>
-            <circle cx="68" cy="62" r="4.5" fill="#10204b"/><circle cx="92" cy="62" r="4.5" fill="#10204b"/><circle cx="80" cy="74" r="4.5" fill="#10204b"/><circle cx="68" cy="86" r="4.5" fill="#10204b"/><circle cx="92" cy="86" r="4.5" fill="#10204b"/>
-            <path d="m80 5 5 9-5 9-5-9 5-9Z" fill="#fff4bd"/><circle cx="139" cy="39" r="4" fill="#fff1a4"/><circle cx="22" cy="111" r="3" fill="#75eaff"/>
-          </svg>
-        </div>
-      </div>
+      <svg className="splash-crown-mark" viewBox="0 0 300 176" role="presentation" aria-hidden="true">
+        <defs>
+          <linearGradient id="crownGold" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#fffbd4"/><stop offset=".3" stopColor="#ffdc70"/><stop offset=".7" stopColor="#bd741f"/><stop offset="1" stopColor="#fff0a9"/></linearGradient>
+          <linearGradient id="crownBlue" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#f3ffff"/><stop offset=".35" stopColor="#73eaff"/><stop offset=".72" stopColor="#3474e8"/><stop offset="1" stopColor="#272a80"/></linearGradient>
+          <filter id="crownGlow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <path d="M42 122 24 42 91 82 150 15 209 82 276 42 258 122 42 122Z" fill="url(#crownGold)" stroke="#fff3b7" strokeWidth="7" strokeLinejoin="round" filter="url(#crownGlow)"/>
+        <path d="M42 122h216l-13 32H55z" fill="url(#crownGold)" stroke="#8a4b19" strokeWidth="5"/>
+        <path d="m150 15 23 42-23 23-23-23z" fill="url(#crownBlue)" stroke="#fff" strokeWidth="4"/>
+        <path d="m24 42 36 31-18 49zM276 42l-36 31 18 49z" fill="url(#crownBlue)" stroke="#fff0b2" strokeWidth="3"/>
+        <path d="m150 80 19 26-19 25-19-25z" fill="url(#crownBlue)" stroke="#fff" strokeWidth="3"/>
+        <g fill="#fff6c9"><circle cx="24" cy="39" r="8"/><circle cx="150" cy="13" r="9"/><circle cx="276" cy="39" r="8"/></g>
+      </svg>
       <p className="splash-kicker">A NEW COSMIC ADVENTURE</p>
-      <h1 className="splash-title astra-splash-wordmark"><span>ASTRA</span><strong>ROLL</strong></h1>
-      <div className="splash-title-rule"><span>ROLL · MOVE · CONQUER</span></div>
+      <h1 className="splash-title astra-splash-wordmark"><span>ASTRA</span><strong>R<span className="splash-die-o">●</span>LL</strong></h1>
+      <div className="splash-ribbon">ROLL · MOVE · WIN</div>
       <p className="splash-tagline">A UNIVERSE OF DESTINY AWAITS</p>
       <div className="splash-loading" role="status" aria-label="Loading arena"><div className="splash-loading-fill" /></div>
       <p className="splash-loading-label">THE STARS ARE ALIGNING</p>
