@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#070b2b"/><stop offset=".48" stop-color="#25135b"/><stop offset="1" stop-color="#071b43"/></linearGradient>
+ <radialGradient id="neb"><stop stop-color="#5b46c9" stop-opacity=".75"/><stop offset="1" stop-color="#12133e" stop-opacity="0"/></radialGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff5b8"/><stop offset=".4" stop-color="#e8ae45"/><stop offset="1" stop-color="#75401b"/></linearGradient>
+ <linearGradient id="stone" x2=".8" y2="1"><stop stop-color="#78dfff"/><stop offset=".45" stop-color="#3453b2"/><stop offset="1" stop-color="#111b53"/></linearGradient>
+ <linearGradient id="water" x2="0" y2="1"><stop stop-color="#c5fbff"/><stop offset=".4" stop-color="#32bfff" stop-opacity=".9"/><stop offset="1" stop-color="#5d5bff" stop-opacity="0"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="18"/></filter>
+ <filter id="soft"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<ellipse cx="820" cy="280" rx="700" ry="430" fill="url(#neb)"/>
+<g fill="#fff3be"><circle cx="120" cy="110" r="2"/><circle cx="250" cy="250" r="2"/><circle cx="420" cy="90" r="3"/><circle cx="560" cy="190" r="2"/><circle cx="740" cy="80" r="2"/><circle cx="940" cy="155" r="3"/><circle cx="1110" cy="75" r="2"/><circle cx="1320" cy="185" r="2"/><circle cx="1490" cy="90" r="3"/><circle cx="1440" cy="350" r="2"/><circle cx="90" cy="430" r="2"/><circle cx="300" cy="520" r="3"/><circle cx="1250" cy="480" r="2"/></g>
+<g fill="none" stroke="#7edfff" opacity=".22"><path d="M-40 360 Q300 80 620 310T1250 270T1660 190"/><path d="M-30 390 Q300 110 620 340T1250 300T1660 220"/></g>
+<!-- distant floating islands -->
+<g opacity=".75"><path d="M65 430l90-65 170 14 65 70-70 55-190-8z" fill="#18285e" stroke="#6bc9ef" stroke-width="4"/><path d="M100 500l75 30-25 95-38 12z" fill="#111943"/><path d="M1360 380l100-70 150 28 40 65-85 45-165-8z" fill="#1a2862" stroke="#7bdcff" stroke-width="4"/><path d="M1410 445l65 20-20 90-35 12z" fill="#10183f"/></g>
+<!-- main floating island -->
+<ellipse cx="850" cy="660" rx="590" ry="90" fill="#4a36b8" opacity=".3" filter="url(#glow)"/>
+<path d="M280 535 Q390 450 520 485 L650 430 850 455 1030 420 1200 485 1380 540 1280 660 1160 735 1040 790 780 840 590 780 420 680z" fill="#15235d" stroke="#7bceff" stroke-width="8"/>
+<path d="M330 540 Q510 470 650 480 L850 450 1050 445 1280 535 1180 610 970 660 740 650 520 625z" fill="url(#stone)" stroke="#e4bd65" stroke-width="6"/>
+<path d="M440 620 Q470 740 510 900h75l-18-220M1110 610q-8 130 10 290h70l-18-270" fill="url(#water)" opacity=".85" filter="url(#soft)"/>
+<path d="M475 600q-10 130 22 300M1140 600q-20 130 12 300" fill="none" stroke="#b5f8ff" stroke-width="12" opacity=".6"/>
+<!-- castle -->
+<g stroke="#f4d58a" stroke-width="7" stroke-linejoin="round">
+ <path d="M650 445V290h90v155M850 445V230h110v215M1050 450V300h85v150" fill="#243c8b"/>
+ <path d="M630 300l65-90 65 90zM825 245l80-125 80 125zM1035 310l58-88 58 88z" fill="#bd4c7f"/>
+ <path d="M745 445V350h105v95M960 445V350h95v95" fill="#3854aa"/>
+ <path d="M720 355l78-65 80 65zM940 355l60-60 70 60z" fill="#e6b45a"/>
+ <path d="M860 445V350h90v95" fill="#101a51"/><path d="M870 445v-65q35-45 70 0v65" fill="#0a1239"/>
+ <path d="M880 350V300h60v50" fill="#3155a6"/>
+</g>
+<g fill="#a9f5ff" filter="url(#soft)"><circle cx="695" cy="330" r="12"/><circle cx="905" cy="280" r="16"/><circle cx="1090" cy="340" r="12"/></g>
+<!-- winding board path -->
+<path d="M240 650 C370 565 470 710 600 650 S800 550 930 640 1130 730 1280 610" fill="none" stroke="#10183d" stroke-width="94" stroke-linecap="round"/>
+<path d="M240 650 C370 565 470 710 600 650 S800 550 930 640 1130 730 1280 610" fill="none" stroke="url(#gold)" stroke-width="78" stroke-linecap="round"/>
+<path d="M240 650 C370 565 470 710 600 650 S800 550 930 640 1130 730 1280 610" fill="none" stroke="#4d6dd5" stroke-width="62" stroke-linecap="round" stroke-dasharray="5 12"/>
+<g fill="#fff0a7" stroke="#8b551f" stroke-width="5"><circle cx="300" cy="625" r="28"/><circle cx="430" cy="640" r="28"/><circle cx="570" cy="665" r="28"/><circle cx="710" cy="615" r="28"/><circle cx="855" cy="602" r="28"/><circle cx="1000" cy="675" r="28"/><circle cx="1150" cy="675" r="28"/></g>
+<!-- crystals -->
+<g fill="#56eaff" stroke="#d6fbff" stroke-width="4" filter="url(#soft)"><path d="M180 610l32-90 38 90-35 45z"/><path d="M1330 570l35-100 40 100-38 48z"/><path d="M520 400l24-68 30 68-27 35z"/></g>
+<g fill="#ffe7a0"><path d="M205 485l5 17 17 5-17 5-5 17-5-17-17-5 17-5z"/><path d="M1280 280l5 17 17 5-17 5-5 17-5-17-17-5 17-5z"/><path d="M780 95l6 20 20 6-20 6-6 20-6-20-20-6 20-6z"/></g>
+</svg>
