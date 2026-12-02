@@ -175,8 +175,10 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
     );
   }
   return (
-    <div className="menu-world astra-full-bleed-menu fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-5">
-      <div className="menu-panel astra-menu-shell astra-menu-content relative w-full max-w-5xl rounded-[1.65rem] border p-4 sm:p-6 shadow-2xl max-h-[94dvh] flex flex-col overflow-y-auto overflow-x-hidden">
+    <div className="astra-cosmos-modal astra-levels-world fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-5">
+      <AstraCosmosBackground />
+      <div className="astra-cosmos-modal-shade" aria-hidden="true" />
+      <div className="menu-panel astra-menu-shell astra-menu-content relative z-10 w-full max-w-5xl rounded-[1.65rem] border p-4 sm:p-6 shadow-2xl max-h-[94dvh] flex flex-col overflow-y-auto overflow-x-hidden">
         {/* Top Bar inside Menu */}
         <div className="menu-topbar flex items-center justify-between gap-3 pb-3 sm:pb-4 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -190,7 +192,7 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
                 <ArrowLeft className="h-4 w-4" />
               </button>
             )}
-            <div className="menu-brand-mark astra-brand-gem" aria-hidden="true"><Sparkles className="h-6 w-6 sm:h-7 sm:w-7" /></div>
+            <div className="menu-brand-mark astra-brand-gem" aria-hidden="true"><AstraCosmosBackground variant="emblem" /></div>
             <div className="min-w-0">
               <h1 className="menu-brand-title truncate">ASTRA <span>ROLL</span></h1>
               <p className="menu-brand-subtitle truncate">ROLL · MOVE · CONQUER</p>
