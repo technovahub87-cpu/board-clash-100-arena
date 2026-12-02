@@ -431,3 +431,5 @@
  .astra-home-shell{gap:8px}.astra-home-hero{height:clamp(115px,19vh,155px)}.astra-home-top{min-height:50px}.astra-home-progress{padding:8px 11px}.astra-home-play{min-height:58px}.astra-shortcut{min-height:53px}.astra-home-mode button{height:38px}
 }
 @media(prefers-reduced-motion:reduce){.astra-portrait-splash *, .astra-portrait-menu *{animation:none!important;transition:none!important}}
+
+.astra-home-wallet .astra-language-toggle{width:auto;min-width:42px;display:flex;align-items:center;justify-content:center;gap:3px;padding:0 6px;color:#9feaff;font-size:8px;font-weight:1000;letter-spacing:.04em}
