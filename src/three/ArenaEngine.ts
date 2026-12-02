@@ -1333,8 +1333,35 @@ export class ArenaEngine {
       tileTrimMesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
       tileTrimMesh.frustumCulled = false;
     }
+    // Small raised brass corner studs make each tile read as a carved,
+    // hand-built stone plate instead of a flat square with a printed border.
+    const cornerStudGeo = useAncientTileTrim
+      ? new THREE.IcosahedronGeometry(0.075, 1)
+      : null;
+    const cornerStudMat = useAncientTileTrim
+      ? new THREE.MeshStandardMaterial({
+          color: 0xd6ad58,
+          emissive: 0x5c3b12,
+          emissiveIntensity: 0.12,
+          roughness: 0.3,
+          metalness: 0.9,
+        })
+      : null;
+    if (cornerStudGeo && cornerStudMat) {
+      this.boardGeometries.push(cornerStudGeo);
+      this.boardMaterials.push(cornerStudMat);
+    }
+    const cornerStudMesh =
+      cornerStudGeo && cornerStudMat
+        ? new THREE.InstancedMesh(cornerStudGeo, cornerStudMat, tiles.length * 4)
+        : null;
+    if (cornerStudMesh) {
+      cornerStudMesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+      cornerStudMesh.frustumCulled = false;
+    }
     const trimTransform = new THREE.Object3D();
     let trimInstance = 0;
+    let studInstance = 0;
 
     for (let i = 0; i < tiles.length; i++) {
       const tile = tiles[i];
@@ -1355,8 +1382,8 @@ export class ArenaEngine {
       this.boardTextures.push(tex);
       const topMat = new THREE.MeshStandardMaterial({
         map: tex,
-        roughness: 0.3,
-        metalness: 0.18,
+        roughness: useAncientTileTrim ? 0.72 : 0.3,
+        metalness: useAncientTileTrim ? 0.12 : 0.18,
         polygonOffset: true,
         polygonOffsetFactor: -1,
         polygonOffsetUnits: -1,
@@ -1381,6 +1408,18 @@ export class ArenaEngine {
         addTrimInstance(tile.x, tile.z + edgeOffset, 0);
         addTrimInstance(tile.x - edgeOffset, tile.z, Math.PI / 2);
         addTrimInstance(tile.x + edgeOffset, tile.z, Math.PI / 2);
+        if (cornerStudMesh) {
+          for (const cx of [-0.91, 0.91]) {
+            for (const cz of [-0.91, 0.91]) {
+              trimTransform.position.set(tile.x + cx, 0.405, tile.z + cz);
+              trimTransform.rotation.set(0.22, Math.PI / 4, 0.18);
+              trimTransform.scale.set(1, 0.82, 1);
+              trimTransform.updateMatrix();
+              cornerStudMesh.setMatrixAt(studInstance++, trimTransform.matrix);
+            }
+          }
+          trimTransform.scale.set(1, 1, 1);
+        }
       }
 
       if (i < tiles.length - 1) {
@@ -1518,6 +1557,11 @@ export class ArenaEngine {
       tileTrimMesh.count = trimInstance;
       tileTrimMesh.computeBoundingSphere();
       this.boardGroup.add(tileTrimMesh);
+    }
+    if (cornerStudMesh) {
+      cornerStudMesh.count = studInstance;
+      cornerStudMesh.computeBoundingSphere();
+      this.boardGroup.add(cornerStudMesh);
     }
 
     // Ancient Sky Kingdom royal board frame: engraved gold rails, sapphire
