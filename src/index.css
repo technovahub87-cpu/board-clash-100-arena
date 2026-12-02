@@ -673,3 +673,16 @@
 @media(max-width:640px){
   .astra-cosmos-modal-shade{background:radial-gradient(ellipse at 50% 42%,rgba(7,17,49,.42),rgba(3,5,17,.72) 80%)}
 }
+
+
+/* Glass panels let the shared 3D universe remain visible without sacrificing text contrast */
+.astra-cosmos-panel{
+  background:linear-gradient(145deg,rgba(8,18,46,.82),rgba(8,12,34,.78) 58%,rgba(24,12,48,.82))!important;
+  backdrop-filter:blur(15px) saturate(1.22);
+  -webkit-backdrop-filter:blur(15px) saturate(1.22);
+  border-color:rgba(255,205,112,.55)!important;
+  box-shadow:0 24px 80px rgba(0,0,0,.58),0 0 35px rgba(49,151,255,.13),inset 0 1px rgba(255,255,255,.13)!important;
+}
+.astra-cosmos-modal .astra-menu-shell{
+  background:linear-gradient(145deg,rgba(7,15,39,.83),rgba(9,10,31,.84) 56%,rgba(24,12,45,.84))!important;
+}
