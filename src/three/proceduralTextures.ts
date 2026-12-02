@@ -14,10 +14,17 @@ export function createTileTopTexture(
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
 
-  let bgTop = `#${theme.tileBaseHex.toString(16).padStart(6, '0')}`;
-  let bgBot = `#${theme.tileAltHex.toString(16).padStart(6, '0')}`;
-  let borderCol = tileType === 'normal' ? '#d6b66a' : `#${theme.tileBorderHex.toString(16).padStart(6, '0')}`;
-  let numColor = theme.tileTextHex;
+  const ancientStoneBoard = theme.id >= 1 && theme.id <= 10 && theme.sceneryStyle === 'arcade';
+  let bgTop = ancientStoneBoard && tileType === 'normal'
+    ? '#a59b86'
+    : `#${theme.tileBaseHex.toString(16).padStart(6, '0')}`;
+  let bgBot = ancientStoneBoard && tileType === 'normal'
+    ? '#5d584d'
+    : `#${theme.tileAltHex.toString(16).padStart(6, '0')}`;
+  let borderCol = tileType === 'normal'
+    ? (ancientStoneBoard ? '#e5c77d' : '#d6b66a')
+    : `#${theme.tileBorderHex.toString(16).padStart(6, '0')}`;
+  let numColor = ancientStoneBoard && tileType === 'normal' ? '#fff3d0' : theme.tileTextHex;
   let badgeText = '';
   let badgeColor = '#cbd5e1';
 
