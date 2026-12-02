@@ -686,3 +686,37 @@
 .astra-cosmos-modal .astra-menu-shell{
   background:linear-gradient(145deg,rgba(7,15,39,.83),rgba(9,10,31,.84) 56%,rgba(24,12,45,.84))!important;
 }
+
+
+/* Pure deep-space starfield for feature screens: no die, no orbit rings, no board bleed-through */
+.astra-cosmos-modal{
+  background:#03091d!important;
+  isolation:isolate;
+}
+.astra-cosmos-modal>.astra-starfield-canvas{
+  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+  z-index:0!important;display:block;pointer-events:none;
+}
+.astra-cosmos-modal-shade{
+  background:
+    radial-gradient(ellipse at 18% 22%,rgba(0,133,255,.20),transparent 42%),
+    radial-gradient(ellipse at 82% 76%,rgba(40,75,255,.18),transparent 44%),
+    radial-gradient(ellipse at 52% 48%,rgba(5,18,54,.08),rgba(1,5,19,.28) 100%)!important;
+}
+.astra-cosmos-modal .astra-cosmos-panel{
+  background:linear-gradient(145deg,rgba(5,19,48,.88),rgba(5,13,38,.84) 58%,rgba(8,17,49,.88))!important;
+  border-color:rgba(76,177,255,.58)!important;
+  box-shadow:0 24px 80px rgba(0,0,0,.62),0 0 30px rgba(0,139,255,.16),inset 0 1px rgba(220,242,255,.12)!important;
+}
+.astra-cosmos-modal .astra-menu-shell{
+  background:linear-gradient(145deg,rgba(5,19,48,.88),rgba(5,13,38,.86) 58%,rgba(8,17,49,.90))!important;
+  border-color:rgba(76,177,255,.58)!important;
+}
+.astra-cosmos-modal .astra-cosmos-panel h2,
+.astra-cosmos-modal .astra-menu-shell h1{ text-shadow:0 0 18px rgba(51,164,255,.25); }
+@media(max-width:640px){
+  .astra-cosmos-modal>.astra-starfield-canvas{width:100%!important;height:100%!important}
+  .astra-cosmos-modal-shade{
+    background:radial-gradient(ellipse at 50% 40%,rgba(0,113,255,.15),rgba(1,5,19,.35) 100%)!important;
+  }
+}
