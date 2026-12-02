@@ -290,13 +290,13 @@ export class ArenaEngine {
     pmrem.dispose();
 
     this.camera = new THREE.PerspectiveCamera(42, width / height, 0.2, 420);
-    this.camera.position.set(0, 32.0, 20.5);
+    this.camera.position.set(0, width < height ? 64.0 : 32.0, width < height ? 41.0 : 20.5);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = !this.isSoftwareGl;
     this.controls.dampingFactor = 0.08;
     this.controls.minDistance = 8;
-    this.controls.maxDistance = 66;
+    this.controls.maxDistance = 110;
     this.controls.minPolarAngle = 0.12;
     this.controls.maxPolarAngle = Math.PI / 2.25;
     this.controls.screenSpacePanning = false;
@@ -1034,11 +1034,15 @@ export class ArenaEngine {
       loader.load(
         backdropUrl,
         (texture) => {
-          if (this.disposed || !this.currentTheme || this.currentTheme.id !== theme.id) {
+          if (this.disposed || !this.currentTheme || this.currentTheme.id !== theme.id || this.currentTheme !== theme) {
             texture.dispose();
             return;
           }
           texture.colorSpace = THREE.SRGBColorSpace;
+          texture.mapping = THREE.UVMapping;
+          texture.generateMipmaps = true;
+          texture.minFilter = THREE.LinearMipmapLinearFilter;
+          texture.magFilter = THREE.LinearFilter;
           texture.wrapS = THREE.ClampToEdgeWrapping;
           texture.wrapT = THREE.ClampToEdgeWrapping;
           texture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
@@ -1050,7 +1054,8 @@ export class ArenaEngine {
         },
         undefined,
         () => {
-          if (this.disposed) return;
+          if (this.disposed || !this.currentTheme || this.currentTheme !== theme) return;
+          console.warn(`[ASTRA ROLL] Backdrop image failed to load: ${backdropUrl}`);
           this.skyMat.map = createSkyDomeTexture(theme, levelNum);
           this.skyMat.needsUpdate = true;
         }
@@ -1569,11 +1574,11 @@ export class ArenaEngine {
     // coordinates, tile data and all movement/game rules remain untouched.
     if (theme.id >= 1 && theme.id <= 10 && theme.sceneryStyle === 'arcade') {
       const goldFrameMat = new THREE.MeshStandardMaterial({
-        color: 0xe8c878,
-        emissive: 0x8a5a18,
-        emissiveIntensity: 0.28,
-        roughness: 0.24,
-        metalness: 0.88,
+        color: 0xf3c65e,
+        emissive: 0x9b6417,
+        emissiveIntensity: 0.18,
+        roughness: 0.18,
+        metalness: 1.0,
       });
       const blueInlayMat = new THREE.MeshStandardMaterial({
         color: 0x38bdf8,
@@ -1585,7 +1590,15 @@ export class ArenaEngine {
       const frameRailGeo = new THREE.BoxGeometry(28.4, 0.48, 0.52);
       const frameInlayGeo = new THREE.BoxGeometry(27.9, 0.12, 0.16);
       const pillarBaseGeo = new THREE.CylinderGeometry(0.92, 1.08, 0.34, 8);
-      const pillarGeo = new THREE.BoxGeometry(0.72, 1.75, 0.72);
+      const pillarGeo = new THREE.BoxGeometry(0.78, 1.75, 0.78);
+      const pillarBandGeo = new THREE.CylinderGeometry(0.58, 0.58, 0.13, 8);
+      const pillarBlueMat = new THREE.MeshStandardMaterial({
+        color: 0x1557a6,
+        emissive: 0x063b83,
+        emissiveIntensity: 0.28,
+        roughness: 0.2,
+        metalness: 0.94,
+      });
       const pillarCapGeo = new THREE.BoxGeometry(1.08, 0.28, 1.08);
       const crystalGeo = new THREE.OctahedronGeometry(0.52, 1);
       const crystalMat = new THREE.MeshStandardMaterial({
@@ -1601,9 +1614,10 @@ export class ArenaEngine {
         pillarBaseGeo,
         pillarGeo,
         pillarCapGeo,
+        pillarBandGeo,
         crystalGeo
       );
-      this.boardMaterials.push(goldFrameMat, blueInlayMat, crystalMat);
+      this.boardMaterials.push(goldFrameMat, blueInlayMat, pillarBlueMat, crystalMat);
 
       for (const z of [-13.95, 13.95]) {
         const rail = new THREE.Mesh(frameRailGeo, goldFrameMat);
@@ -1630,15 +1644,19 @@ export class ArenaEngine {
         for (const z of [-13.65, 13.65]) {
           const base = new THREE.Mesh(pillarBaseGeo, goldFrameMat);
           base.position.set(x, 0.72, z);
-          const shaft = new THREE.Mesh(pillarGeo, goldFrameMat);
+          const shaft = new THREE.Mesh(pillarGeo, pillarBlueMat);
           shaft.position.set(x, 1.82, z);
+          const lowerBand = new THREE.Mesh(pillarBandGeo, goldFrameMat);
+          lowerBand.position.set(x, 1.02, z);
+          const upperBand = new THREE.Mesh(pillarBandGeo, goldFrameMat);
+          upperBand.position.set(x, 2.62, z);
           shaft.castShadow = true;
           const cap = new THREE.Mesh(pillarCapGeo, goldFrameMat);
           cap.position.set(x, 2.82, z);
           const crystal = new THREE.Mesh(crystalGeo, crystalMat);
           crystal.position.set(x, 3.55, z);
           crystal.rotation.set(0.18, Math.PI / 4, 0.18);
-          this.boardGroup.add(base, shaft, cap, crystal);
+          this.boardGroup.add(base, shaft, lowerBand, upperBand, cap, crystal);
         }
       }
     }
@@ -3942,6 +3960,13 @@ export class ArenaEngine {
     if (width <= 0 || height <= 0) return;
 
     this.camera.aspect = width / height;
+    if (width < height) {
+      this.camera.position.set(0, 64.0, 41.0);
+    } else {
+      this.camera.position.set(0, 32.0, 20.5);
+    }
+    this.controls.target.set(0, 0.3, 0.4);
+    this.controls.update();
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height);
     this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
