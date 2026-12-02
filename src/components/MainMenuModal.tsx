@@ -97,8 +97,8 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
     TOKEN_SKINS.find((t) => t.id === selectedToken) ?? TOKEN_SKINS[0];
 
   return (
-    <div className="menu-world fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-5">
-      <div className="menu-panel astra-menu-shell relative w-full max-w-5xl rounded-[1.65rem] border p-4 sm:p-6 shadow-2xl max-h-[94dvh] flex flex-col overflow-y-auto overflow-x-hidden">
+    <div className="menu-world astra-full-bleed-menu fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-5">
+      <div className="menu-panel astra-menu-shell astra-menu-content relative w-full max-w-5xl rounded-[1.65rem] border p-4 sm:p-6 shadow-2xl max-h-[94dvh] flex flex-col overflow-y-auto overflow-x-hidden">
         {/* Top Bar inside Menu */}
         <div className="menu-topbar flex items-center justify-between gap-3 pb-3 sm:pb-4 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
