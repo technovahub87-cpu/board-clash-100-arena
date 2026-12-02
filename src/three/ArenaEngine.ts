@@ -1256,6 +1256,37 @@ export class ArenaEngine {
       chestLidGeo
     );
 
+    // Levels 1–10: add a premium, instanced gold inlay around every stone tile.
+    // Instancing keeps the decorative upgrade to a single draw call on mobile.
+    const useAncientTileTrim =
+      theme.id >= 1 && theme.id <= 10 && theme.sceneryStyle === 'arcade';
+    const tileTrimGeo = useAncientTileTrim
+      ? new THREE.BoxGeometry(2.04, 0.045, 0.045)
+      : null;
+    const tileTrimMat = useAncientTileTrim
+      ? new THREE.MeshStandardMaterial({
+          color: 0xe8c878,
+          emissive: 0x8a5a18,
+          emissiveIntensity: 0.22,
+          roughness: 0.24,
+          metalness: 0.92,
+        })
+      : null;
+    if (tileTrimGeo && tileTrimMat) {
+      this.boardGeometries.push(tileTrimGeo);
+      this.boardMaterials.push(tileTrimMat);
+    }
+    const tileTrimMesh =
+      tileTrimGeo && tileTrimMat
+        ? new THREE.InstancedMesh(tileTrimGeo, tileTrimMat, tiles.length * 4)
+        : null;
+    if (tileTrimMesh) {
+      tileTrimMesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+      tileTrimMesh.frustumCulled = false;
+    }
+    const trimTransform = new THREE.Object3D();
+    let trimInstance = 0;
+
     for (let i = 0; i < tiles.length; i++) {
       const tile = tiles[i];
 
@@ -1287,6 +1318,21 @@ export class ArenaEngine {
       topDecal.position.set(tile.x, 0.325, tile.z);
       topDecal.receiveShadow = true;
       this.boardGroup.add(topDecal);
+
+      if (tileTrimMesh) {
+        const edgeOffset = 1.04;
+        const edgeY = 0.37;
+        const addTrimInstance = (x: number, z: number, rotationY: number) => {
+          trimTransform.position.set(x, edgeY, z);
+          trimTransform.rotation.set(0, rotationY, 0);
+          trimTransform.updateMatrix();
+          tileTrimMesh.setMatrixAt(trimInstance++, trimTransform.matrix);
+        };
+        addTrimInstance(tile.x, tile.z - edgeOffset, 0);
+        addTrimInstance(tile.x, tile.z + edgeOffset, 0);
+        addTrimInstance(tile.x - edgeOffset, tile.z, Math.PI / 2);
+        addTrimInstance(tile.x + edgeOffset, tile.z, Math.PI / 2);
+      }
 
       if (i < tiles.length - 1) {
         const next = tiles[i + 1];
@@ -1417,6 +1463,12 @@ export class ArenaEngine {
         arch.position.set(tile.x, 0.32, tile.z - 0.55);
         this.boardGroup.add(arch);
       }
+    }
+
+    if (tileTrimMesh) {
+      tileTrimMesh.count = trimInstance;
+      tileTrimMesh.computeBoundingSphere();
+      this.boardGroup.add(tileTrimMesh);
     }
 
     // Ancient Sky Kingdom royal board frame: engraved gold rails, sapphire
