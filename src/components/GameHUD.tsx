@@ -107,7 +107,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
   onOpenMissions,
   onPause,
 }) => {
-  const [statusOpen, setStatusOpen] = useState(true);
+  const [statusOpen, setStatusOpen] = useState(() => window.matchMedia('(min-width: 641px)').matches);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const canPlayerAct = turn === 'player' && !isBusy && !isPaused;
@@ -121,7 +121,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
   return (
     <div className="pointer-events-none fixed inset-0 z-20 p-2.5 sm:p-3.5">
       {/* Left-Side Collapsible Status Panel */}
-      <aside className="pointer-events-auto fixed left-2.5 top-2.5 sm:left-3.5 sm:top-3.5 z-30">
+      <aside className="astra-game-status-panel pointer-events-auto fixed left-2.5 top-2.5 sm:left-3.5 sm:top-3.5 z-30">
         {statusOpen ? (
           <div className="w-44 sm:w-52 rounded-2xl border border-slate-700/85 bg-[#0a1024]/94 p-2.5 shadow-2xl flex flex-col gap-2">
             {/* Level Header + Hide Button */}
@@ -371,7 +371,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
 
       {/* Side ROLL DICE Action Pod (Right edge so Tiles 1-20 remain clear) */}
       <aside
-        className={`pointer-events-auto fixed right-2.5 bottom-2.5 sm:right-4 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 w-44 sm:w-48 rounded-2xl border bg-[#0a1024]/95 p-2.5 shadow-2xl flex flex-col gap-2 transition-colors ${
+        className={`astra-roll-dice-pod pointer-events-auto fixed right-2.5 bottom-2.5 sm:right-4 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 w-44 sm:w-48 rounded-2xl border bg-[#0a1024]/95 p-2.5 shadow-2xl flex flex-col gap-2 transition-colors ${
           isFinalStretch ? 'border-rose-400/80' : 'border-slate-700/90'
         }`}
       >
