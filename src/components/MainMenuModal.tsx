@@ -121,11 +121,6 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
           </header>
 
           <section className="astra-home-hero" aria-label="Astra Roll fantasy world">
-            <div className="astra-menu-cosmos" aria-hidden="true">
-              <span className="astra-cosmos-orbit orbit-one"/><span className="astra-cosmos-orbit orbit-two"/>
-              <span className="astra-cosmos-star star-one"/><span className="astra-cosmos-star star-two"/><span className="astra-cosmos-star star-three"/>
-              <span className="astra-cosmos-die">⚄</span>
-            </div>
             <div className="astra-hero-caption">
               <span className="astra-hero-kicker">THE FANTASY BOARD ADVENTURE</span>
               <strong className="astra-menu-wordmark">ASTRA <em>ROLL</em></strong>
