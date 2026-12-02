@@ -519,7 +519,7 @@ export default function App() {
     if (phase !== 'splash') return;
     const timer = window.setTimeout(() => {
       setPhase('menu');
-    }, 2500);
+    }, 4200);
     return () => window.clearTimeout(timer);
   }, [phase]);
 
