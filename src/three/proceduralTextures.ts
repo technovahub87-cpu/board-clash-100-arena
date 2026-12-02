@@ -737,11 +737,12 @@ export function createSkyDomeTexture(
     skyGrad.addColorStop(0.82, '#38bdf8');
     skyGrad.addColorStop(1, '#082f49');
   } else if (biome === 'sky_sanctuary') {
-    skyGrad.addColorStop(0, '#0f172a');
-    skyGrad.addColorStop(0.3, '#1d4ed8');
-    skyGrad.addColorStop(0.56, '#60a5fa');
-    skyGrad.addColorStop(0.8, '#fef08a');
-    skyGrad.addColorStop(1, '#1e3a8a');
+    skyGrad.addColorStop(0, '#071b3d');
+    skyGrad.addColorStop(0.24, '#174ea6');
+    skyGrad.addColorStop(0.48, '#3b82c4');
+    skyGrad.addColorStop(0.72, '#f4c66a');
+    skyGrad.addColorStop(0.88, '#fff0bd');
+    skyGrad.addColorStop(1, '#315b83');
   } else {
     skyGrad.addColorStop(0, '#120305');
     skyGrad.addColorStop(0.34, '#450a0a');
