@@ -309,3 +309,10 @@
 .astra-menu-live-level,.astra-menu-live-coins{position:absolute;z-index:2;color:#fff4b5;font-weight:1000;text-shadow:0 2px 5px #000;pointer-events:none;font-family:var(--font-mono);font-size:clamp(8px,1.1vw,15px)}
 .astra-menu-live-level{left:10%;top:9.3%}.astra-menu-live-coins{right:20%;top:3.5%}
 @media(max-width:640px){.astra-splash-screen{gap:10px;padding-left:7px;padding-right:7px}.astra-splash-art-frame{height:calc(100dvh - 82px)}.astra-splash-start{min-height:44px;padding:0 24px;font-size:11px}.astra-menu-art-stage{width:100vw;max-height:none}.astra-menu-hotspot{border-radius:8px!important}}
+
+.astra-menu-screen::before{
+  content:"";position:absolute;inset:-18px;z-index:0;
+  background:url('/assets/aistudio/294552.png') center/cover no-repeat;
+  filter:blur(15px) brightness(.42) saturate(1.25);transform:scale(1.04);
+}
+.astra-menu-art-stage{z-index:1}
