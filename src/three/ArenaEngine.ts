@@ -1016,6 +1016,33 @@ export class ArenaEngine {
     this.skyMat.map = createSkyDomeTexture(theme, levelNum);
     this.skyMat.needsUpdate = true;
 
+    // Levels 1–10 use one shared illustrated Ancient Sky Kingdom backdrop.
+    // The 3D board, dice and tokens remain fully interactive above this image.
+    if (levelNum >= 1 && levelNum <= 10) {
+      new THREE.TextureLoader().load(
+        '/assets/astra-roll-cosmic-world.svg',
+        (imageTexture) => {
+          if (this.disposed || !this.currentTheme || this.currentTheme.id > 10) {
+            imageTexture.dispose();
+            return;
+          }
+          imageTexture.colorSpace = THREE.SRGBColorSpace;
+          imageTexture.wrapS = THREE.ClampToEdgeWrapping;
+          imageTexture.wrapT = THREE.ClampToEdgeWrapping;
+          const previousTexture = this.skyMat.map;
+          this.skyMat.map = imageTexture;
+          this.skyMat.needsUpdate = true;
+          if (previousTexture && previousTexture !== imageTexture) {
+            previousTexture.dispose();
+          }
+        },
+        undefined,
+        () => {
+          // Keep the generated sky texture as a safe fallback if the image fails.
+        }
+      );
+    }
+
     const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
     if (this.arenaFloorMat.map) this.arenaFloorMat.map.dispose();
     this.arenaFloorMat.map = createArenaFloorTexture(theme, maxAniso, levelNum);
