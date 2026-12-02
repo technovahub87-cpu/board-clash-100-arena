@@ -316,3 +316,118 @@
   filter:blur(15px) brightness(.42) saturate(1.25);transform:scale(1.04);
 }
 .astra-menu-art-stage{z-index:1}
+
+
+/* ASTRA ROLL — mobile-first portrait launch and home experience */
+.astra-portrait-splash{
+  position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;justify-content:space-between;
+  gap:0;padding:env(safe-area-inset-top) 0 max(18px,env(safe-area-inset-bottom));
+  overflow:hidden;background:radial-gradient(ellipse at 50% 38%,#183c83 0%,#091633 48%,#030714 100%);
+}
+.astra-portrait-splash:before{
+  content:"";position:absolute;inset:-20%;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 45%,rgba(54,151,255,.24),transparent 48%),radial-gradient(ellipse at 78% 75%,rgba(157,72,255,.18),transparent 34%);
+}
+.astra-portrait-splash .astra-splash-art-frame{
+  position:absolute;inset:0;width:100%;height:100%;max-width:none;z-index:0;
+}
+.astra-portrait-splash .astra-splash-art{
+  width:100%;height:100%;object-fit:cover;object-position:center 43%;
+  filter:saturate(1.12) contrast(1.04);
+}
+.astra-portrait-splash:after{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(2,6,21,.08) 0%,rgba(2,6,21,.02) 42%,rgba(2,6,21,.42) 65%,#030817 100%);
+}
+.astra-splash-bottom{
+  position:relative;z-index:2;width:min(520px,100%);margin:auto auto 0;padding:0 24px;
+  display:flex;flex-direction:column;align-items:center;text-align:center;
+}
+.astra-splash-brand{font-size:10px;font-weight:900;letter-spacing:.28em;color:#d4e6ff;text-shadow:0 2px 10px #000}
+.astra-splash-brand strong{color:#ffe19a}
+.astra-splash-progress{width:min(270px,76vw);height:5px;margin-top:17px;border-radius:20px;background:#ffffff30;overflow:hidden;box-shadow:0 0 18px #42bfff55}
+.astra-splash-progress span{display:block;width:100%;height:100%;transform-origin:left;background:linear-gradient(90deg,#35dfff,#806dff,#ffd16c);animation:splashBarLoad 3.8s ease-out both}
+.astra-splash-loading-copy{margin-top:9px;color:#c5d8fa;font-size:9px;font-weight:800;letter-spacing:.2em}
+.astra-portrait-splash .astra-splash-start{
+  width:min(340px,100%);min-height:58px;margin-top:22px;padding:0 26px;
+  display:flex;align-items:center;justify-content:center;gap:14px;
+  border:1px solid #fff0b2;border-radius:18px;color:#21142c;
+  background:linear-gradient(110deg,#f3b84b,#fff0b4 48%,#e6a32f);
+  box-shadow:0 8px 30px #e5a02c55,inset 0 2px #fff9df;
+  font-size:13px;font-weight:1000;letter-spacing:.18em;
+}
+.astra-splash-version{margin-top:15px;color:#8da7d1;font-size:8px;font-weight:800;letter-spacing:.2em}
+.astra-splash-version i{color:#f5c45b;font-style:normal;margin:0 5px}
+
+.astra-portrait-menu{
+  position:fixed;inset:0;z-index:30;display:block;overflow-x:hidden;overflow-y:auto;
+  padding: max(10px,env(safe-area-inset-top)) 13px max(18px,env(safe-area-inset-bottom));
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(45,113,220,.34),transparent 44%),
+    radial-gradient(ellipse at 0% 65%,rgba(0,195,230,.13),transparent 34%),
+    radial-gradient(ellipse at 100% 80%,rgba(143,66,223,.16),transparent 36%),
+    linear-gradient(180deg,#07132e 0%,#080d22 54%,#030714 100%);
+  scrollbar-width:none;
+}
+.astra-portrait-menu::-webkit-scrollbar{display:none}
+.astra-home-shell{width:min(100%,590px);min-height:100%;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.astra-home-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:58px;padding:7px 9px 7px 11px;border:1px solid #eac46b55;border-radius:17px;background:linear-gradient(110deg,#0b1c40ed,#101538e8);box-shadow:0 8px 24px #0005,inset 0 1px #ffffff20}
+.astra-player-chip{display:flex;align-items:center;gap:9px;min-width:0}
+.astra-player-avatar{width:39px;height:39px;display:grid;place-items:center;flex:0 0 auto;border-radius:13px;color:#ffe7a1;background:linear-gradient(145deg,#315aa1,#171d50);border:1px solid #ffda85aa;box-shadow:0 0 16px #4ebfff44}
+.astra-player-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.astra-player-copy strong{font-family:var(--font-display);font-size:12px;letter-spacing:.08em;color:#fff0c4}
+.astra-player-copy small{font-size:9px;font-weight:800;letter-spacing:.07em;color:#9fc4ed;white-space:nowrap}
+.astra-home-wallet{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.astra-home-wallet>span{height:34px;display:flex;align-items:center;gap:5px;padding:0 9px;border-radius:11px;color:#ffe39a;background:#392b20;border:1px solid #f3c55a66;font-size:11px;font-weight:900}
+.astra-home-wallet button{width:34px;height:34px;display:grid;place-items:center;border:1px solid #79bde966;border-radius:11px;color:#d7edff;background:#13264b}
+.astra-home-hero{position:relative;height:clamp(155px,25vh,225px);overflow:hidden;border:1px solid #7ecfff55;border-radius:20px;background:#091633;box-shadow:0 12px 34px #0007,0 0 25px #267bdb22}
+.astra-home-hero img{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;object-position:center 43%;filter:saturate(1.15)}
+.astra-hero-shade{position:absolute;inset:0;background:linear-gradient(180deg,#06102a05 35%,#06102a55 68%,#06102ad9 100%)}
+.astra-hero-caption{position:absolute;left:0;right:0;bottom:13px;display:flex;flex-direction:column;align-items:center;gap:5px;text-shadow:0 2px 9px #000}
+.astra-hero-kicker{font-size:8px;font-weight:1000;letter-spacing:.24em;color:#d8edff}
+.astra-hero-tagline{font-family:var(--font-display);font-size:12px;font-weight:900;letter-spacing:.2em;color:#ffe5a0}
+.astra-hero-tagline i{color:#64e5ff;font-style:normal}
+.astra-home-progress{padding:10px 13px;border:1px solid #e9c46c55;border-radius:15px;background:linear-gradient(110deg,#10234aeb,#141338e8);box-shadow:inset 0 1px #ffffff15}
+.astra-home-progress>div:first-child,.astra-progress-meta{display:flex;align-items:center;justify-content:space-between}
+.astra-home-progress small{font-size:8px;font-weight:900;letter-spacing:.2em;color:#91b7e3}
+.astra-home-progress strong{font-family:var(--font-display);font-size:12px;color:#fff0bd}
+.astra-home-progress strong em{font-style:normal;color:#91b7e3;font-size:10px}
+.astra-progress-track{height:6px;margin-top:8px;border-radius:10px;background:#ffffff1c;overflow:hidden}
+.astra-progress-track span{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#25d9ef,#6579ff,#ffc65c);box-shadow:0 0 12px #42caff88}
+.astra-progress-meta{margin-top:6px;color:#a7bad9;font-size:8px;font-weight:900;letter-spacing:.08em}
+.astra-home-play{width:100%;min-height:66px;display:flex;align-items:center;justify-content:center;gap:13px;padding:8px 17px;border:2px solid #fff0b2;border-radius:18px;color:#241707;background:linear-gradient(110deg,#b66a1b,#ffeaa0 25%,#f4bd43 53%,#fff0b4 78%,#a65d1d);box-shadow:0 0 0 4px #f4bc4c1c,0 11px 30px #eaa02f55,inset 0 2px #fff9df;transition:transform .16s ease,filter .16s ease}
+.astra-home-play:active{transform:scale(.985);filter:brightness(1.08)}
+.astra-play-die{font-size:29px;line-height:1;color:#fff9d9;text-shadow:0 2px 0 #7a4614,0 0 12px #8b4c0c}
+.astra-home-play>span:nth-child(2){display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.astra-home-play strong{font-family:var(--font-display);font-size:22px;line-height:1;font-weight:1000;letter-spacing:.16em}
+.astra-home-play small{font-size:8px;font-weight:1000;letter-spacing:.09em}
+.astra-play-arrow{font-size:32px;font-weight:300}
+.astra-home-mode{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.astra-home-mode button{height:42px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #8abde955;border-radius:13px;color:#b9cbe7;background:#0e1b39;font-size:10px;font-weight:1000;letter-spacing:.07em}
+.astra-home-mode button.active{border-color:#53e4ff;background:linear-gradient(110deg,#123e68,#192858);color:#e8fbff;box-shadow:0 0 18px #30cfff2b,inset 0 1px #ffffff25}
+.astra-home-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.astra-shortcut{position:relative;min-width:0;min-height:60px;display:flex;align-items:center;gap:9px;padding:8px 9px;border:1px solid #80bce955;border-radius:14px;text-align:left;color:#fff;background:linear-gradient(125deg,#12254a,#0b1532);box-shadow:0 5px 14px #0004,inset 0 1px #ffffff16}
+.astra-shortcut:active{transform:scale(.985)}
+.astra-shortcut-icon{width:37px;height:37px;display:grid;place-items:center;flex:0 0 auto;border-radius:11px;color:#ffe19a;background:linear-gradient(145deg,#3b376c,#17244b);border:1px solid #f2cb7855}
+.astra-shortcut>span:nth-child(2){display:flex;flex-direction:column;gap:4px;min-width:0}
+.astra-shortcut strong{font-family:var(--font-display);font-size:10px;line-height:1.15;letter-spacing:.035em;color:#fff0c4}
+.astra-shortcut small{font-size:7px;line-height:1.25;font-weight:900;letter-spacing:.035em;color:#9db9df;white-space:normal}
+.astra-shortcut b{position:absolute;right:7px;top:6px;min-width:17px;height:17px;display:grid;place-items:center;border-radius:20px;color:#1a1420;background:#ffd36a;font-size:9px}
+.astra-shortcut.mission .astra-shortcut-icon{color:#ffe36d}.astra-shortcut.chest .astra-shortcut-icon{color:#ffb968}.astra-shortcut.spin .astra-shortcut-icon{color:#79eaff}.astra-shortcut.arcade .astra-shortcut-icon{color:#b8a1ff}.astra-shortcut.levels .astra-shortcut-icon{color:#8beaff}.astra-shortcut.avatars .astra-shortcut-icon{color:#ffdb8b}
+.astra-home-rewards{min-height:48px;display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid #3bd9b577;border-radius:13px;color:#c7ffe9;background:linear-gradient(110deg,#0d3b3a,#102c3b)}
+.astra-home-rewards>span:nth-child(2){display:flex;flex:1;flex-direction:column;gap:3px;text-align:left}
+.astra-home-rewards strong{font-size:9px;font-weight:1000;letter-spacing:.08em}
+.astra-home-rewards small{font-size:7px;font-weight:800;color:#9ddacb;letter-spacing:.06em}
+.astra-reward-arrow{font-size:24px}
+.astra-home-footer{padding:2px 0 4px;text-align:center;color:#7189b1;font-size:7px;font-weight:900;letter-spacing:.2em}
+.astra-home-footer span{color:#f4c45e;margin:0 5px}
+@media(min-width:700px){
+ .astra-portrait-menu{display:flex;align-items:center;justify-content:center;padding:24px}
+ .astra-home-shell{min-height:0;display:grid;grid-template-columns:1.05fr .95fr;grid-template-areas:"top top" "hero progress" "hero play" "hero mode" "shortcuts shortcuts" "rewards rewards" "footer footer";gap:14px;align-content:center;width:min(100%,1040px);padding:20px;border:1px solid #eac46b66;border-radius:26px;background:#08132bd9;box-shadow:0 25px 90px #0009,0 0 50px #388eff22;backdrop-filter:blur(12px)}
+ .astra-home-top{grid-area:top}.astra-home-hero{grid-area:hero;height:100%;min-height:330px}.astra-home-progress{grid-area:progress;align-self:end}.astra-home-play{grid-area:play}.astra-home-mode{grid-area:mode}.astra-home-shortcuts{grid-area:shortcuts;grid-template-columns:repeat(3,1fr)}.astra-home-rewards{grid-area:rewards}.astra-home-footer{grid-area:footer}
+ .astra-home-shortcuts .astra-shortcut{min-height:68px}
+}
+@media(max-height:720px) and (max-width:699px){
+ .astra-home-shell{gap:8px}.astra-home-hero{height:clamp(115px,19vh,155px)}.astra-home-top{min-height:50px}.astra-home-progress{padding:8px 11px}.astra-home-play{min-height:58px}.astra-shortcut{min-height:53px}.astra-home-mode button{height:38px}
+}
+@media(prefers-reduced-motion:reduce){.astra-portrait-splash *, .astra-portrait-menu *{animation:none!important;transition:none!important}}
