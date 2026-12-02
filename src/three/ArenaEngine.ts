@@ -1595,6 +1595,13 @@ export class ArenaEngine {
   private rebuildAdventureScenery(theme: LevelTheme, levelNum = 1) {
     this.clearSceneryGroup();
 
+    // Levels 1–10 use the illustrated Ancient Sky Kingdom image as their
+    // environment. Keep the board, dice and tokens in 3D, but skip extra
+    // decorative GLB/procedural scenery so the arena stays clean and fast.
+    if (levelNum >= 1 && levelNum <= 10) {
+      return;
+    }
+
     const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => {
       this.sceneryGeometries.push(g);
       return g;
