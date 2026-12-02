@@ -176,7 +176,7 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
   }
   return (
     <div className="astra-cosmos-modal astra-levels-world fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-5">
-      <AstraCosmosBackground />
+      <AstraCosmosBackground variant="starfield" />
       <div className="astra-cosmos-modal-shade" aria-hidden="true" />
       <div className="menu-panel astra-menu-shell astra-menu-content relative z-10 w-full max-w-5xl rounded-[1.65rem] border p-4 sm:p-6 shadow-2xl max-h-[94dvh] flex flex-col overflow-y-auto overflow-x-hidden">
         {/* Top Bar inside Menu */}
