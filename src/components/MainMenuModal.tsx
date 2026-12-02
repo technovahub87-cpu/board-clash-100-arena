@@ -96,6 +96,32 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
   const equippedSkin =
     TOKEN_SKINS.find((t) => t.id === selectedToken) ?? TOKEN_SKINS[0];
 
+  if (view === 'home') {
+    return (
+      <main className="astra-menu-screen" aria-label="Astra Roll main menu">
+        <div className="astra-menu-art-stage">
+          <picture className="astra-menu-picture">
+            <source media="(max-width: 640px)" srcSet="/assets/aistudio/Astra Roll Fantasy Game Menu-2.png" />
+            <img src="/assets/aistudio/Astra Roll Fantasy Game Menu-1.png" alt="Astra Roll fantasy game menu" draggable={false} />
+          </picture>
+          <button className="astra-menu-hotspot astra-hotspot-settings" type="button" aria-label="Settings" onClick={onOpenSoundSettings} />
+          <button className="astra-menu-hotspot astra-hotspot-missions" type="button" aria-label="Daily Missions" onClick={onOpenMissions} />
+          <button className="astra-menu-hotspot astra-hotspot-chests" type="button" aria-label="Mystery Chests" onClick={onOpenChests} />
+          <button className="astra-menu-hotspot astra-hotspot-left-spin" type="button" aria-label="Lucky Spin" onClick={onOpenSpin} />
+          <button className="astra-menu-hotspot astra-hotspot-play" type="button" aria-label="Play current level" onClick={() => onPlayLevel(maxUnlockedLevel)} />
+          <button className="astra-menu-hotspot astra-hotspot-mini" type="button" aria-label="Mini Games" onClick={onOpenMiniGames} />
+          <button className="astra-menu-hotspot astra-hotspot-boss" type="button" aria-label="Challenges" onClick={onOpenMiniGames} />
+          <button className="astra-menu-hotspot astra-hotspot-levels" type="button" aria-label="Levels 1 to 100" onClick={() => setView('levels')} />
+          <button className="astra-menu-hotspot astra-hotspot-shop" type="button" aria-label="Avatars and skins" onClick={() => setView('tokens')} />
+          <button className="astra-menu-hotspot astra-hotspot-bottom-spin" type="button" aria-label="Spin rewards" onClick={onOpenSpin} />
+          <button className="astra-menu-hotspot astra-hotspot-rewards" type="button" aria-label="7 day rewards" onClick={onOpenLoginRewards} />
+          <button className="astra-menu-hotspot astra-hotspot-speaker" type="button" aria-label="Toggle sound" onClick={onToggleMute} />
+          <span className="astra-menu-live-level">LV {maxUnlockedLevel}/100</span>
+          <span className="astra-menu-live-coins">{coins.toLocaleString()}</span>
+        </div>
+      </main>
+    );
+  }
   return (
     <div className="menu-world astra-full-bleed-menu fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-5">
       <div className="menu-panel astra-menu-shell astra-menu-content relative w-full max-w-5xl rounded-[1.65rem] border p-4 sm:p-6 shadow-2xl max-h-[94dvh] flex flex-col overflow-y-auto overflow-x-hidden">
