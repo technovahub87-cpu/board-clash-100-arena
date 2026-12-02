@@ -100,7 +100,6 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
   if (view === 'home') {
     return (
       <main className="astra-menu-screen astra-portrait-menu" aria-label="Astra Roll main menu">
-        <AstraCosmosBackground />
         <div className="astra-home-shell">
           <header className="astra-home-top">
             <div className="astra-player-chip">
@@ -121,6 +120,7 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
           </header>
 
           <section className="astra-home-hero" aria-label="Astra Roll fantasy world">
+            <AstraCosmosBackground />
             <div className="astra-hero-caption">
               <span className="astra-hero-kicker">THE FANTASY BOARD ADVENTURE</span>
               <strong className="astra-menu-wordmark">ASTRA <em>ROLL</em></strong>
