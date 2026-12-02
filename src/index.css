@@ -522,3 +522,56 @@
   .astra-shortcut{min-height:47px}
   .astra-home-rewards{min-height:39px}
 }
+
+
+/* ASTRA ROLL — original Three.js splash and guaranteed mobile home controls */
+.astra-three-splash{isolation:isolate;justify-content:space-between;background:radial-gradient(ellipse at 50% 45%,#153b7d 0%,#08152f 48%,#020611 100%)}
+.astra-three-splash:after{display:none}
+.astra-splash-nebula{position:absolute;inset:-15%;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 22% 25%,#1b8bd544,transparent 32%),radial-gradient(ellipse at 80% 66%,#813bd944,transparent 34%),radial-gradient(ellipse at 50% 90%,#d18a2d22,transparent 35%);filter:blur(24px);animation:astraNebulaDrift 9s ease-in-out infinite alternate}
+.astra-three-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1;display:block}
+.astra-three-brand{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;padding:clamp(32px,8vh,76px) 14px 0;pointer-events:none}
+.astra-three-eyebrow{font-size:clamp(8px,2.5vw,11px);font-weight:900;letter-spacing:.28em;color:#b8d8ff;text-shadow:0 2px 12px #000}
+.astra-three-brand h1{display:flex;flex-direction:column;align-items:center;margin:8px 0 0;line-height:.78;letter-spacing:.04em;font-family:var(--font-display,Georgia,serif);font-size:clamp(42px,13vw,76px);font-weight:1000;text-shadow:0 4px 0 #381a57,0 8px 22px #000c,0 0 28px #3daeff88}
+.astra-three-brand h1 span{color:#ffe6a1;-webkit-text-stroke:1px #8a4c19}
+.astra-three-brand h1 strong{color:#74dfff;-webkit-text-stroke:1px #174c9b}
+.astra-three-tagline{margin-top:13px;color:#ffe3a0;font-size:clamp(9px,2.7vw,12px);font-weight:1000;letter-spacing:.24em;text-shadow:0 2px 10px #000}
+.astra-three-tagline i{font-style:normal;color:#53eaff;margin:0 4px}
+.astra-three-promise{font-size:8px;font-weight:900;letter-spacing:.2em;color:#afc9ef;text-align:center}
+.astra-three-splash .astra-splash-bottom{padding-bottom:clamp(8px,2vh,20px)}
+.astra-three-splash .astra-splash-start{min-height:58px;border-radius:17px;color:#241707;background:linear-gradient(110deg,#bd7929,#fff0b5 48%,#d99b35);box-shadow:0 0 0 4px #f2c45a20,0 10px 34px #e6a52e55,inset 0 2px #fff9df}
+@keyframes astraNebulaDrift{from{transform:translate3d(-2%,0,0) scale(1)}to{transform:translate3d(2%,-2%,0) scale(1.08)}}
+
+.astra-home-hero{isolation:isolate;background:radial-gradient(ellipse at 50% 40%,#234f9b 0%,#101c50 48%,#080d27 100%)}
+.astra-home-hero:before{content:"";position:absolute;inset:0;z-index:0;background:radial-gradient(circle at 18% 25%,#3ee5ff66 0 1px,transparent 2px),radial-gradient(circle at 78% 22%,#fff4c466 0 1px,transparent 2px),radial-gradient(circle at 65% 72%,#9b7bff88 0 1px,transparent 2px),radial-gradient(ellipse at center,transparent 35%,#02081799 100%);background-size:75px 75px,93px 93px,110px 110px,100% 100%}
+.astra-home-hero img,.astra-hero-shade{display:none!important}
+.astra-menu-cosmos{position:absolute;inset:0;z-index:1;display:grid;place-items:center;overflow:hidden}
+.astra-cosmos-orbit{position:absolute;width:68%;height:70%;border:1px solid #62dfff88;border-radius:50%;box-shadow:0 0 22px #30bfff22,inset 0 0 22px #30bfff18;transform:rotate(-18deg)}
+.astra-cosmos-orbit.orbit-two{width:86%;height:45%;border-color:#ffcf6b77;transform:rotate(22deg)}
+.astra-cosmos-die{position:relative;z-index:2;font-size:clamp(70px,18vw,112px);line-height:1;color:#ffe39a;text-shadow:0 4px 0 #8a4a19,0 0 25px #54dfff,0 0 55px #8668ff;animation:astraDieFloat 4s ease-in-out infinite}
+.astra-cosmos-star{position:absolute;width:5px;height:5px;border-radius:50%;background:#fff4b8;box-shadow:0 0 14px 4px #63dfff;animation:astraStarPulse 2.8s ease-in-out infinite}
+.astra-cosmos-star.star-one{left:18%;top:24%}.astra-cosmos-star.star-two{right:20%;top:30%;animation-delay:.8s}.astra-cosmos-star.star-three{left:28%;bottom:18%;animation-delay:1.5s}
+@keyframes astraDieFloat{0%,100%{transform:translateY(2px) rotate(-5deg)}50%{transform:translateY(-9px) rotate(5deg)}}
+@keyframes astraStarPulse{0%,100%{opacity:.35;transform:scale(.7)}50%{opacity:1;transform:scale(1.5)}}
+.astra-hero-caption{z-index:3;bottom:12px}
+.astra-menu-wordmark{font-family:var(--font-display,Georgia,serif);font-size:clamp(23px,7vw,38px);font-weight:1000;line-height:1;color:#ffe7a6;letter-spacing:.04em;text-shadow:0 3px 0 #673b19,0 0 16px #ffce64}
+.astra-menu-wordmark em{font-style:normal;color:#77dcff;text-shadow:0 3px 0 #173d86,0 0 16px #48caff}
+@media(max-width:699px){
+ .astra-portrait-menu{display:block!important;overflow-y:auto!important;min-height:100dvh;height:auto!important;padding: max(8px,env(safe-area-inset-top)) 10px max(16px,env(safe-area-inset-bottom))!important}
+ .astra-home-shell{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:8px!important;width:100%!important;min-height:0!important;height:auto!important;margin:0 auto!important;padding:0 0 8px!important}
+ .astra-home-top,.astra-home-hero,.astra-home-progress,.astra-home-play,.astra-home-mode,.astra-home-shortcuts,.astra-home-rewards,.astra-home-footer{position:relative!important;display:flex!important;visibility:visible!important;opacity:1!important;flex-shrink:0!important}
+ .astra-home-hero{display:block!important;height:clamp(112px,16vh,142px)!important}
+ .astra-home-progress{display:block!important}
+ .astra-home-play{display:flex!important;min-height:58px!important}
+ .astra-home-mode{display:grid!important;grid-template-columns:1fr 1fr!important}
+ .astra-home-shortcuts{display:grid!important;grid-template-columns:1fr 1fr!important}
+ .astra-shortcut{display:flex!important;min-height:50px!important}
+ .astra-home-rewards{display:flex!important;min-height:42px!important}
+ .astra-home-footer{display:block!important}
+}
+@media(max-width:370px){
+ .astra-home-wallet button{width:26px!important}
+ .astra-home-wallet .astra-language-toggle{min-width:27px!important}
+ .astra-player-copy small{font-size:6px!important}
+ .astra-shortcut strong{font-size:8px!important}
+}
+@media(prefers-reduced-motion:reduce){.astra-three-splash *, .astra-home-hero *{animation:none!important}}
