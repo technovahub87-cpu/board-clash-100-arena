@@ -76,7 +76,7 @@ export const MiniGamesCollectionModal: React.FC<MiniGamesCollectionModalProps> =
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#060918]/88 p-2.5 sm:p-4">
       <AstraCosmosBackground />
       <div className="astra-cosmos-modal-shade" aria-hidden="true" />
-      <div className="w-full max-w-4xl max-h-[85vh] rounded-2xl border-2 border-amber-400/50 bg-[#0b1228] shadow-2xl flex flex-col overflow-hidden relative z-10">
+      <div className="w-full max-w-4xl max-h-[85vh] rounded-2xl border-2 border-amber-400/50 bg-[#0b1228] shadow-2xl flex flex-col overflow-hidden relative z-10 astra-cosmos-panel">
         {/* Compact Header */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-4 py-2.5 shrink-0 bg-[#0e1733]">
           <div className="flex items-center gap-2.5 min-w-0">
