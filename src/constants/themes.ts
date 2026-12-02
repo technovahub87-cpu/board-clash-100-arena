@@ -324,15 +324,26 @@ export function getTurnLimitForLevel(level: number): number {
 }
 
 export function getThemeForLevel(level: number): LevelTheme {
-  const index = (Math.max(1, level) - 1) % LEVEL_THEMES.length;
-  const base = LEVEL_THEMES[index];
+  const safeLevel = Math.max(1, level);
   const difficulty = getDifficultyForLevel(level);
-  const cycle = Math.floor((Math.max(1, level) - 1) / 6);
+
+  // Levels 1–10 are one cohesive world: the Ancient Sky Kingdom.
+  // Later level visuals retain the existing six-theme rotation until their
+  // own arena art is approved and implemented.
+  const isAncientSkyKingdom = safeLevel <= 10;
+  const index = isAncientSkyKingdom
+    ? 4
+    : (safeLevel - 1) % LEVEL_THEMES.length;
+  const base = LEVEL_THEMES[index];
+  const cycle = Math.floor((safeLevel - 1) / 6);
 
   let worldName = base.name;
   let worldSub = base.subtitle;
 
-  if (base.sceneryStyle === 'savanna') {
+  if (isAncientSkyKingdom) {
+    worldName = 'Ancient Sky Kingdom';
+    worldSub = 'Floating Citadels · Celestial Waterfalls';
+  } else if (base.sceneryStyle === 'savanna') {
     if (cycle % 2 === 0) {
       worldName = 'Jungle Canopy Falls';
       worldSub = 'Banyan Ruins · Cascading Waterfall';
@@ -364,6 +375,30 @@ export function getThemeForLevel(level: number): LevelTheme {
 
   return {
     ...base,
+    ...(isAncientSkyKingdom
+      ? {
+          skyTop: '#123b75',
+          skyBottom: '#f4c978',
+          bgHex: 0x1d4ed8,
+          fogHex: 0x60a5fa,
+          fogDensity: 0.0042,
+          deckHex: 0x172554,
+          deckRimHex: 0xeabf62,
+          gridLineHex: 0x38bdf8,
+          groundHex: 0x183b64,
+          tileBaseHex: 0x173b68,
+          tileAltHex: 0x24558a,
+          tileBorderHex: 0xe8c878,
+          tileTextHex: '#f8fbff',
+          keyLightHex: 0xfff1c2,
+          keyLightIntensity: 2.55,
+          hemiSkyHex: 0xb9dcff,
+          hemiGroundHex: 0x142b4b,
+          rimLightHex: 0x38c9f4,
+          particleHex: 0xd8f4ff,
+          accentCss: '#38bdf8',
+        }
+      : {}),
     id: level,
     name: worldName,
     subtitle: worldSub,
