@@ -9,7 +9,7 @@ interface SplashScreenProps {
 export const SplashScreen: React.FC<SplashScreenProps> = ({ visible, onSkip }) => {
   if (!visible) return null;
   return (
-    <div className="mythic-splash fixed inset-0 z-50 flex flex-col items-center justify-center px-6 text-center">
+    <div className="mythic-splash astra-cosmic-splash fixed inset-0 z-50 flex flex-col items-center justify-center px-6 text-center">
       <div className="splash-orbit splash-orbit-one" aria-hidden="true" />
       <div className="splash-orbit splash-orbit-two" aria-hidden="true" />
       <div className="splash-emblem" aria-hidden="true">
@@ -31,13 +31,13 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ visible, onSkip }) =
           </svg>
         </div>
       </div>
-      <p className="splash-kicker">ENTER THE REALMS</p>
-      <h1 className="splash-title">BOARD CLASH</h1>
-      <div className="splash-title-rule"><span>100 ARENA</span></div>
-      <p className="splash-tagline">ROLL THE DICE. RULE THE REALM.</p>
+      <p className="splash-kicker">A NEW COSMIC ADVENTURE</p>
+      <h1 className="splash-title astra-splash-wordmark"><span>ASTRA</span><strong>ROLL</strong></h1>
+      <div className="splash-title-rule"><span>ROLL · MOVE · CONQUER</span></div>
+      <p className="splash-tagline">A UNIVERSE OF DESTINY AWAITS</p>
       <div className="splash-loading" role="status" aria-label="Loading arena"><div className="splash-loading-fill" /></div>
-      <p className="splash-loading-label">THE ARENA IS AWAKENING</p>
-      <button type="button" onClick={onSkip} className="splash-enter">ENTER ARENA <span aria-hidden="true">→</span></button>
+      <p className="splash-loading-label">THE STARS ARE ALIGNING</p>
+      <button type="button" onClick={onSkip} className="splash-enter">BEGIN YOUR QUEST <span aria-hidden="true">→</span></button>
     </div>
   );
 };
