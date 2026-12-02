@@ -91,8 +91,8 @@ export const LuckySpinModal: React.FC<LuckySpinModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#060918]/86 p-3 sm:p-5">
-      <AstraCosmosBackground />
+    <div className="astra-cosmos-modal fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5">
+      <AstraCosmosBackground variant="starfield" />
       <div className="astra-cosmos-modal-shade" aria-hidden="true" />
       <div className="w-full max-w-md rounded-2xl border border-amber-400/35 bg-[#0b1228]/98 p-5 sm:p-6 shadow-2xl flex flex-col max-h-[92vh] relative z-10 astra-cosmos-panel">
         {/* Header */}
