@@ -31,10 +31,10 @@
 </g>
 <g fill="#a9f5ff" filter="url(#soft)"><circle cx="695" cy="330" r="12"/><circle cx="905" cy="280" r="16"/><circle cx="1090" cy="340" r="12"/></g>
 <!-- winding board path -->
-<path d="M240 650 C370 565 470 710 600 650 S800 550 930 640 1130 730 1280 610" fill="none" stroke="#10183d" stroke-width="94" stroke-linecap="round"/>
-<path d="M240 650 C370 565 470 710 600 650 S800 550 930 640 1130 730 1280 610" fill="none" stroke="url(#gold)" stroke-width="78" stroke-linecap="round"/>
-<path d="M240 650 C370 565 470 710 600 650 S800 550 930 640 1130 730 1280 610" fill="none" stroke="#4d6dd5" stroke-width="62" stroke-linecap="round" stroke-dasharray="5 12"/>
-<g fill="#fff0a7" stroke="#8b551f" stroke-width="5"><circle cx="300" cy="625" r="28"/><circle cx="430" cy="640" r="28"/><circle cx="570" cy="665" r="28"/><circle cx="710" cy="615" r="28"/><circle cx="855" cy="602" r="28"/><circle cx="1000" cy="675" r="28"/><circle cx="1150" cy="675" r="28"/></g>
+
+
+
+
 <!-- crystals -->
 <g fill="#56eaff" stroke="#d6fbff" stroke-width="4" filter="url(#soft)"><path d="M180 610l32-90 38 90-35 45z"/><path d="M1330 570l35-100 40 100-38 48z"/><path d="M520 400l24-68 30 68-27 35z"/></g>
 <g fill="#ffe7a0"><path d="M205 485l5 17 17 5-17 5-5 17-5-17-17-5 17-5z"/><path d="M1280 280l5 17 17 5-17 5-5 17-5-17-17-5 17-5z"/><path d="M780 95l6 20 20 6-20 6-6 20-6-20-20-6 20-6z"/></g>
