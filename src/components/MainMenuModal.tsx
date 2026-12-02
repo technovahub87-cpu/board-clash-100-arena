@@ -110,6 +110,7 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
             </div>
             <div className="astra-home-wallet">
               <span><Coins size={16} /> {coins.toLocaleString()}</span>
+              <button type="button" aria-label="Switch voice language" onClick={onToggleVoiceLang} className="astra-language-toggle"><Languages size={16}/>{voiceLang.toUpperCase()}</button>
               <button type="button" aria-label={muted ? 'Unmute sound' : 'Mute sound'} onClick={onToggleMute}>
                 {muted ? <VolumeX size={19}/> : <Volume2 size={19}/>}
               </button>
