@@ -292,10 +292,11 @@ export class ArenaEngine {
     pmrem.dispose();
 
     this.camera = new THREE.PerspectiveCamera(42, width / height, 0.2, 420);
-    this.camera.position.set(0, width < height ? 72.0 : 32.0, width < height ? 47.0 : 20.5);
+    this.camera.position.set(0, 0, 58);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-    this.controls.enableDamping = !this.isSoftwareGl;
+    this.controls.enableDamping = false;
+    this.controls.enabled = false;
     this.controls.dampingFactor = 0.08;
     this.controls.minDistance = width < height ? 84 : 37;
     this.controls.maxDistance = width < height ? 90 : 42;
@@ -325,7 +326,9 @@ export class ArenaEngine {
 
     this.setupLights();
     this.setupBaseEnvironment();
+    this.boardGroup.rotation.x = Math.PI / 2;
     this.scene.add(this.boardGroup);
+    this.sceneryGroup.visible = false;
     this.scene.add(this.sceneryGroup);
     this.scene.add(this.effectsGroup);
 
@@ -377,13 +380,13 @@ export class ArenaEngine {
 
     // Uploaded level art is applied to the horizontal arena surface below the board.
     // Keep the old wall mesh hidden: scenic artwork must never stand in front of the board.
-    const backdropGeo = new THREE.PlaneGeometry(1, 1);
+    const backdropGeo = new THREE.PlaneGeometry(110, 110);
     this.backdropMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false });
     this.backdropMesh = new THREE.Mesh(backdropGeo, this.backdropMat);
-    this.backdropMesh.position.set(0, -5, -78);
+    this.backdropMesh.position.set(0, 0, -24);
     this.backdropMesh.renderOrder = -5;
     this.backdropMesh.frustumCulled = false;
-    this.backdropMesh.visible = false;
+    this.backdropMesh.visible = true;
     this.scene.add(this.backdropMesh);
 
     const floorGeo = new THREE.PlaneGeometry(120, 68);
@@ -395,6 +398,7 @@ export class ArenaEngine {
     });
     this.arenaFloor = new THREE.Mesh(floorGeo, this.arenaFloorMat);
     this.arenaFloor.position.y = -0.68;
+    this.arenaFloor.visible = false;
     this.arenaFloor.receiveShadow = true;
     this.scene.add(this.arenaFloor);
 
@@ -414,6 +418,7 @@ export class ArenaEngine {
     });
     this.deckMesh = new THREE.Mesh(deckGeo, this.deckMat);
     this.deckMesh.position.y = -0.07;
+    this.deckMesh.visible = false;
     this.deckMesh.receiveShadow = true;
     this.scene.add(this.deckMesh);
 
@@ -435,6 +440,7 @@ export class ArenaEngine {
     });
     this.deckRimMesh = new THREE.Mesh(rimGeo, this.deckRimMat);
     this.deckRimMesh.position.y = -0.4;
+    this.deckRimMesh.visible = false;
     this.scene.add(this.deckRimMesh);
   }
 
@@ -1022,8 +1028,8 @@ export class ArenaEngine {
 
   private applyTheme(theme: LevelTheme, levelNum = 1) {
     const atmo = getBiomeAtmosphere(theme, levelNum);
-    this.scene.background = new THREE.Color(atmo.bgHex);
-    this.scene.fog = new THREE.FogExp2(atmo.fogHex, atmo.fogDensity);
+    this.scene.background = new THREE.Color(0x03091d);
+    this.scene.fog = null;
 
     if (this.skyMat.map) this.skyMat.map.dispose();
 
@@ -1062,24 +1068,22 @@ export class ArenaEngine {
           texture.needsUpdate = true;
           if (this.skyMat.map) this.skyMat.map.dispose();
           if (this.arenaFloorMat.map) this.arenaFloorMat.map.dispose();
-          this.arenaFloorMat.map = texture;
-          this.arenaFloorMat.color.setHex(0xffffff);
-          this.arenaFloorMat.roughness = 0.72;
-          this.arenaFloorMat.metalness = 0.12;
-          this.arenaFloorMat.needsUpdate = true;
-          this.backdropMesh.visible = false;
-          this.skyDome.visible = true;
+          this.backdropMat.map = texture;
+          this.backdropMat.color.setHex(0xffffff);
+          this.backdropMat.needsUpdate = true;
+          this.backdropMesh.visible = true;
+          this.skyDome.visible = false;
         },
         undefined,
         () => {
           if (this.disposed || !this.currentTheme || this.currentTheme !== theme) return;
           console.warn(`[ASTRA ROLL] Backdrop image failed to load: ${backdropUrl}`);
           const fallbackTexture = createSkyDomeTexture(theme, levelNum);
-          if (this.arenaFloorMat.map) this.arenaFloorMat.map.dispose();
-          this.arenaFloorMat.map = fallbackTexture;
-          this.arenaFloorMat.needsUpdate = true;
-          this.backdropMesh.visible = false;
-          this.skyDome.visible = true;
+          if (this.backdropMat.map) this.backdropMat.map.dispose();
+          this.backdropMat.map = fallbackTexture;
+          this.backdropMat.needsUpdate = true;
+          this.backdropMesh.visible = true;
+          this.skyDome.visible = false;
         }
       );
     } else {
@@ -1095,6 +1099,7 @@ export class ArenaEngine {
     const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
     if (this.arenaFloorMat.map) this.arenaFloorMat.map.dispose();
     this.arenaFloorMat.map = createArenaFloorTexture(theme, maxAniso, levelNum);
+    this.arenaFloor.visible = false;
     this.arenaFloorMat.color.setHex(0xffffff);
     this.arenaFloorMat.needsUpdate = true;
 
@@ -1738,7 +1743,7 @@ export class ArenaEngine {
 
     const sameTile = this.playerState.currentTile === this.rivalState.currentTile;
     const offset = sameTile ? (owner === 'player' ? -0.48 : 0.48) : 0;
-    return new THREE.Vector3(tile.x + offset, 0.32, tile.z);
+    return new THREE.Vector3(tile.x + offset, -tile.z, 0.48);
   }
 
   public resetTokenPositions() {
@@ -3805,6 +3810,10 @@ export class ArenaEngine {
   }
 
   private updateCameraFollow(delta: number) {
+    this.camera.position.set(0, 0, 58);
+    this.camera.lookAt(0, 0, 0);
+    this.controls.enabled = false;
+    return;
     if (this.userInteracting) {
       this.controls.target.x = THREE.MathUtils.clamp(this.controls.target.x, -15, 15);
       this.controls.target.z = THREE.MathUtils.clamp(this.controls.target.z, -15, 15);
@@ -3985,16 +3994,17 @@ export class ArenaEngine {
 
     this.camera.aspect = width / height;
     if (width < height) {
-      this.camera.position.set(0, 72.0, 47.0);
-      this.controls.minDistance = 84;
-      this.controls.maxDistance = 90;
+      this.camera.position.set(0, 0, 58);
+      this.controls.minDistance = 58;
+      this.controls.maxDistance = 58;
     } else {
-      this.camera.position.set(0, 32.0, 20.5);
-      this.controls.minDistance = 37;
-      this.controls.maxDistance = 42;
+      this.camera.position.set(0, 0, 58);
+      this.controls.minDistance = 58;
+      this.controls.maxDistance = 58;
     }
-    this.controls.target.set(0, 0.3, 0.4);
-    this.controls.update();
+    this.controls.target.set(0, 0, 0);
+    this.camera.lookAt(0, 0, 0);
+    this.controls.enabled = false;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height);
     this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
@@ -4007,6 +4017,7 @@ export class ArenaEngine {
     window.removeEventListener('resize', this.handleResize);
     this.resizeObserver.disconnect();
     this.controls.dispose();
+    if (this.backdropMat.map) this.backdropMat.map.dispose();
 
     this.flushWaitTimers();
     this.clearBoardGroup();
