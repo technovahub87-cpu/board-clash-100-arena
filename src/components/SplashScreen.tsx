@@ -9,7 +9,7 @@ interface SplashScreenProps {
 export const SplashScreen: React.FC<SplashScreenProps> = ({ visible, onSkip }) => {
   if (!visible) return null;
   return (
-    <div className="mythic-splash astra-cosmic-splash fixed inset-0 z-50 flex flex-col items-center justify-center px-6 text-center">
+    <div className="mythic-splash astra-cosmic-splash astra-art-splash fixed inset-0 z-50 flex flex-col items-center justify-center px-6 text-center">
       <div className="splash-orbit splash-orbit-one" aria-hidden="true" />
       <div className="splash-orbit splash-orbit-two" aria-hidden="true" />
       <svg className="splash-crown-mark" viewBox="0 0 300 176" role="presentation" aria-hidden="true">
