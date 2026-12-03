@@ -426,35 +426,37 @@ export function createTileTopTexture(
   // Crisp, ultra-readable Tile Number (1..100)
   const hasBadge = badgeText.length > 0;
   const numY = hasBadge ? 132 : 130;
-  const fontSize = tileNumber === 100 ? 94 : tileNumber >= 10 ? 112 : 128;
+  // Two-digit numbers on the far side (70–99) get extra weight and size so
+  // perspective never turns them into tiny glowing specks on mobile.
+  const fontSize = tileNumber === 100 ? 102 : tileNumber >= 70 ? 126 : tileNumber >= 10 ? 116 : 132;
 
-  ctx.font = `700 ${fontSize}px "Chakra Petch", "Plus Jakarta Sans", sans-serif`;
+  ctx.font = `900 ${fontSize}px "Chakra Petch", "Plus Jakarta Sans", sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  // High-visibility, pure-gold metallic numerals: dark engraved edge,
-  // hot amber glow and a bright gold face. No white or pale-grey lettering.
+  // Readability-first antique gold: dark bronze face, a thick near-black
+  // engraved keyline and restrained amber halo. No white-hot glow to wash
+  // out 94/95/98 when the board is viewed from a phone.
   ctx.lineJoin = 'round';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.lineWidth = 19;
-  ctx.strokeStyle = 'rgba(28, 12, 0, 0.98)';
-  ctx.shadowColor = 'rgba(255, 153, 0, 0.98)';
-  ctx.shadowBlur = 22;
-  ctx.strokeText(String(tileNumber), size / 2, numY);
-  ctx.lineWidth = 10;
-  ctx.strokeStyle = 'rgba(255, 170, 0, 1)';
-  ctx.shadowBlur = 14;
+  ctx.lineWidth = 24;
+  ctx.strokeStyle = 'rgba(12, 7, 2, 1)';
+  ctx.shadowColor = 'rgba(189, 105, 10, 0.72)';
+  ctx.shadowBlur = 8;
   ctx.strokeText(String(tileNumber), size / 2, numY);
 
-  const numberGradient = ctx.createLinearGradient(0, numY - 58, 0, numY + 58);
-  numberGradient.addColorStop(0, '#ffe36a');
-  numberGradient.addColorStop(0.34, '#ffc21a');
-  numberGradient.addColorStop(0.72, '#e88a00');
-  numberGradient.addColorStop(1, '#783500');
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = 'rgba(112, 57, 5, 1)';
+  ctx.shadowBlur = 2;
+  ctx.strokeText(String(tileNumber), size / 2, numY);
+
+  const numberGradient = ctx.createLinearGradient(0, numY - 62, 0, numY + 62);
+  numberGradient.addColorStop(0, '#e8b94c');
+  numberGradient.addColorStop(0.28, '#d99a25');
+  numberGradient.addColorStop(0.66, '#b66b12');
+  numberGradient.addColorStop(1, '#713607');
   ctx.fillStyle = numberGradient;
-  ctx.shadowColor = 'rgba(255, 174, 0, 0.96)';
-  ctx.shadowBlur = 18;
+  ctx.shadowColor = 'rgba(184, 104, 12, 0.42)';
+  ctx.shadowBlur = 5;
   ctx.fillText(String(tileNumber), size / 2, numY);
   ctx.shadowBlur = 0;
 
