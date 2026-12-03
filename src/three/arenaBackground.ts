@@ -80,10 +80,14 @@ function drawWispyMist(ctx: CanvasRenderingContext2D, y: number, phase: number, 
   ctx.strokeStyle = gradient;
   ctx.lineWidth = width;
   ctx.lineCap = 'round';
+  // Separate edge wisps deliberately leave the board's central backdrop clear.
   ctx.beginPath();
   ctx.moveTo(-70, y + Math.sin(phase) * 9);
-  ctx.bezierCurveTo(WIDTH * 0.18, y - 24 + Math.cos(phase * 0.8) * 11, WIDTH * 0.34, y + 18 + Math.sin(phase * 0.7) * 8, WIDTH * 0.49, y - 2);
-  ctx.bezierCurveTo(WIDTH * 0.64, y - 22 + Math.cos(phase * 0.9) * 8, WIDTH * 0.82, y + 16 + Math.sin(phase) * 9, WIDTH + 70, y - 4);
+  ctx.bezierCurveTo(WIDTH * 0.10, y - 24 + Math.cos(phase * 0.8) * 11, WIDTH * 0.20, y + 18 + Math.sin(phase * 0.7) * 8, WIDTH * 0.34, y - 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(WIDTH * 0.66, y + Math.sin(phase + 0.8) * 8);
+  ctx.bezierCurveTo(WIDTH * 0.78, y - 22 + Math.cos(phase * 0.9) * 8, WIDTH * 0.90, y + 16 + Math.sin(phase) * 9, WIDTH + 70, y - 4);
   ctx.stroke();
   ctx.restore();
 }
@@ -126,8 +130,6 @@ function paintRoyalMidnightPanorama(canvas: HTMLCanvasElement, aspect: number) {
   const skylineY = h * 0.86;
   tracePalace(ctx, 112, skylineY, 0.82, 0.96);
   tracePalace(ctx, WIDTH - 112, skylineY - 5, 0.78, 0.92);
-  tracePalace(ctx, WIDTH * 0.30, skylineY + 20, 0.38, 0.38);
-  tracePalace(ctx, WIDTH * 0.70, skylineY + 18, 0.40, 0.36);
 
   drawWispyMist(ctx, h * 0.43, 0.7, 0.34, Math.max(38, h * 0.055));
   drawWispyMist(ctx, h * 0.61, 1.9, 0.25, Math.max(46, h * 0.07));
