@@ -1153,8 +1153,8 @@ export class ArenaEngine {
         color: theme.id >= 1 && theme.id <= 10 && theme.sceneryStyle === 'arcade'
           ? 0x777064
           : theme.tileBaseHex,
-        roughness: 0.42,
-        metalness: 0.62,
+        roughness: 0.34,
+        metalness: 0.7,
       }),
       start: new THREE.MeshStandardMaterial({
         color: 0x0284c7,
@@ -1416,8 +1416,8 @@ export class ArenaEngine {
       this.boardTextures.push(tex);
       const topMat = new THREE.MeshStandardMaterial({
         map: tex,
-        roughness: useAncientTileTrim ? 0.38 : 0.26,
-        metalness: useAncientTileTrim ? 0.58 : 0.42,
+        roughness: useAncientTileTrim ? 0.3 : 0.24,
+        metalness: useAncientTileTrim ? 0.68 : 0.5,
         polygonOffset: true,
         polygonOffsetFactor: -1,
         polygonOffsetUnits: -1,
