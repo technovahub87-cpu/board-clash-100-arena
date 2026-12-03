@@ -1033,66 +1033,18 @@ export class ArenaEngine {
 
     if (this.skyMat.map) this.skyMat.map.dispose();
 
-    // Levels 1–10 use the eight uploaded environment artworks as real image backdrops.
-    // The two remaining opening levels reuse the closest matching scenes.
-    const openingBackdropImages = [
-      '/assets/aistudio/LEVEL%201%20background%20image.jpg',
-      '/assets/aistudio/back%20imag.jpg',
-      '/assets/aistudio/img%20level.jpg',
-      '/assets/aistudio/level%202%20background%20image.jpg',
-      '/assets/aistudio/level%203%20back%20image.jpg',
-      '/assets/aistudio/level%20back%20image.jpg',
-      '/assets/aistudio/level%20image%20back.jpg',
-      '/assets/aistudio/level%20img%20back.jpg',
-      '/assets/aistudio/img%20level.jpg',
-      '/assets/aistudio/level%202%20background%20image.jpg',
-    ];
-    if (levelNum >= 1 && levelNum <= 10) {
-      const backdropUrl = openingBackdropImages[levelNum - 1];
-      const loader = new THREE.TextureLoader();
-      loader.load(
-        backdropUrl,
-        (texture) => {
-          if (this.disposed || !this.currentTheme || this.currentTheme.id !== theme.id || this.currentTheme !== theme) {
-            texture.dispose();
-            return;
-          }
-          texture.colorSpace = THREE.SRGBColorSpace;
-          texture.mapping = THREE.UVMapping;
-          texture.generateMipmaps = true;
-          texture.minFilter = THREE.LinearMipmapLinearFilter;
-          texture.magFilter = THREE.LinearFilter;
-          texture.wrapS = THREE.ClampToEdgeWrapping;
-          texture.wrapT = THREE.ClampToEdgeWrapping;
-          texture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
-          texture.needsUpdate = true;
-          if (this.skyMat.map) this.skyMat.map.dispose();
-          if (this.arenaFloorMat.map) this.arenaFloorMat.map.dispose();
-          this.backdropMat.map = texture;
-          this.backdropMat.color.setHex(0xffffff);
-          this.backdropMat.needsUpdate = true;
-          this.backdropMesh.visible = true;
-          this.skyDome.visible = false;
-        },
-        undefined,
-        () => {
-          if (this.disposed || !this.currentTheme || this.currentTheme !== theme) return;
-          console.warn(`[ASTRA ROLL] Backdrop image failed to load: ${backdropUrl}`);
-          const fallbackTexture = createSkyDomeTexture(theme, levelNum);
-          if (this.backdropMat.map) this.backdropMat.map.dispose();
-          this.backdropMat.map = fallbackTexture;
-          this.backdropMat.needsUpdate = true;
-          this.backdropMesh.visible = true;
-          this.skyDome.visible = false;
-        }
-      );
-    } else {
-      this.backdropMesh.visible = false;
-      this.skyDome.visible = true;
-      this.skyMat.map = createSkyDomeTexture(theme, levelNum);
-      this.skyMat.color.setHex(0xffffff);
-      this.skyMat.needsUpdate = true;
+    // Use a fully procedural sky for every level. No stretched image planes:
+    // each level receives its own biome palette, stars, sun/moon and atmospheric effects.
+    if (this.backdropMat.map) {
+      this.backdropMat.map.dispose();
+      this.backdropMat.map = null;
     }
+    this.backdropMesh.visible = false;
+    this.skyDome.visible = true;
+    if (this.skyMat.map) this.skyMat.map.dispose();
+    this.skyMat.map = createSkyDomeTexture(theme, levelNum);
+    this.skyMat.color.setHex(0xffffff);
+    this.skyMat.needsUpdate = true;
 
     // Scenic artwork is loaded directly onto the horizontal floor surface above, under the board/deck.
 
@@ -1420,6 +1372,47 @@ export class ArenaEngine {
       bar.castShadow = true;
       this.boardGroup.add(bar);
     });
+
+    // Four inset corner pillars: moved inside the outer edge so they remain
+    // visible on narrow mobile screens instead of being clipped by the viewport.
+    const pillarBodyMat = new THREE.MeshStandardMaterial({
+      color: 0x9b6a2b,
+      emissive: 0x4a2b0a,
+      emissiveIntensity: 0.28,
+      roughness: 0.24,
+      metalness: 0.88,
+    });
+    const pillarCapMat = new THREE.MeshStandardMaterial({
+      color: 0xf6d58a,
+      emissive: 0x8a5a18,
+      emissiveIntensity: 0.38,
+      roughness: 0.2,
+      metalness: 0.94,
+    });
+    this.boardMaterials.push(pillarBodyMat, pillarCapMat);
+    const pillarBodyGeo = new THREE.CylinderGeometry(0.34, 0.42, 2.45, 8, 1);
+    const pillarCapGeo = new THREE.CylinderGeometry(0.48, 0.48, 0.18, 8);
+    const pillarFootGeo = new THREE.CylinderGeometry(0.44, 0.5, 0.16, 8);
+    this.boardGeometries.push(pillarBodyGeo, pillarCapGeo, pillarFootGeo);
+    for (const side of [-1, 1]) {
+      for (const end of [-1, 1]) {
+        const x = side * 13.48;
+        const z = end * 12.75;
+        const pillar = new THREE.Mesh(pillarBodyGeo, pillarBodyMat);
+        pillar.rotation.x = Math.PI / 2;
+        pillar.position.set(x, 0.72, z);
+        pillar.castShadow = true;
+        this.boardGroup.add(pillar);
+        const cap = new THREE.Mesh(pillarCapGeo, pillarCapMat);
+        cap.rotation.x = Math.PI / 2;
+        cap.position.set(x, 0.72, z + end * 1.28);
+        this.boardGroup.add(cap);
+        const foot = new THREE.Mesh(pillarFootGeo, pillarCapMat);
+        foot.rotation.x = Math.PI / 2;
+        foot.position.set(x, 0.72, z - end * 1.28);
+        this.boardGroup.add(foot);
+      }
+    }
 
     for (let i = 0; i < tiles.length; i++) {
       const tile = tiles[i];
