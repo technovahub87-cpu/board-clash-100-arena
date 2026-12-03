@@ -986,11 +986,11 @@ export class ArenaEngine {
 
     const slabInstMat = new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
-      roughness: 0.34,
-      metalness: 0.56,
-      envMapIntensity: 0.58,
-      clearcoat: 0.4,
-      clearcoatRoughness: 0.24,
+      roughness: 0.42,
+      metalness: 0.38,
+      envMapIntensity: 0.38,
+      clearcoat: 0.32,
+      clearcoatRoughness: 0.3,
     });
     this.boardMaterials.push(slabInstMat);
 
@@ -1204,11 +1204,11 @@ export class ArenaEngine {
         const topMat = new THREE.MeshPhysicalMaterial({
           map: tex,
           color: 0xffffff,
-          roughness: isMud ? 0.72 : isGoldEnamel ? 0.27 : isSpecial ? 0.3 : 0.32,
-          metalness: isMud ? 0.08 : isGoldEnamel ? 0.62 : isSpecial ? 0.42 : 0.46,
-          envMapIntensity: isMud ? 0.26 : isGoldEnamel ? 0.78 : isSpecial ? 0.76 : 0.86,
-          clearcoat: isMud ? 0.05 : isGoldEnamel ? 0.86 : isSpecial ? 0.78 : 0.82,
-          clearcoatRoughness: isMud ? 0.6 : 0.16,
+          roughness: isMud ? 0.72 : isGoldEnamel ? 0.38 : isSpecial ? 0.4 : 0.44,
+          metalness: isMud ? 0.08 : isGoldEnamel ? 0.48 : isSpecial ? 0.3 : 0.26,
+          envMapIntensity: isMud ? 0.26 : isGoldEnamel ? 0.48 : isSpecial ? 0.42 : 0.36,
+          clearcoat: isMud ? 0.05 : isGoldEnamel ? 0.58 : isSpecial ? 0.56 : 0.44,
+          clearcoatRoughness: isMud ? 0.6 : 0.28,
           emissive: isSpecial ? accentHex : 0x000000,
           emissiveIntensity: isMud ? 0.03 : isSpecial ? 0.045 : 0,
           polygonOffset: true,
@@ -1404,8 +1404,12 @@ export class ArenaEngine {
 
     const sameTile = this.playerState.currentTile === this.rivalState.currentTile;
     const side = owner === 'player' ? -1 : 1;
-    const offsetX = sameTile ? side * 0.42 : 0;
-    const offsetY = sameTile ? side * 0.34 : 0;
+    // Slightly shrink only the sculpted pieces when sharing a tile; shadows and
+    // status effects retain their normal size. Diagonal spacing keeps both pieces readable.
+    this.playerVisual.scale.setScalar(sameTile ? 0.74 : 1);
+    this.rivalVisual.scale.setScalar(sameTile ? 0.74 : 1);
+    const offsetX = sameTile ? side * 0.46 : 0;
+    const offsetY = sameTile ? side * 0.5 : 0;
     return new THREE.Vector3(tile.x + offsetX, -tile.z + offsetY, 0.5);
   }
 
