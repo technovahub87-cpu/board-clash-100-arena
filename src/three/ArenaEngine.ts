@@ -139,6 +139,7 @@ export class ArenaEngine {
   private effectsGroup = new THREE.Group();
 
   private skyDome!: THREE.Mesh;
+  private menuStarfield!: THREE.Points;
   private skyMat!: THREE.MeshBasicMaterial;
   private backdropMesh!: THREE.Mesh;
   private backdropMat!: THREE.MeshBasicMaterial;
@@ -384,6 +385,28 @@ export class ArenaEngine {
     this.skyDome.renderOrder = -1000;
     this.skyDome.frustumCulled = false;
     this.scene.add(this.skyDome);
+
+    // Match the main-menu starfield: same midnight-blue base, 720 white-blue
+    // points, point size and spread used by AstraCosmosBackground(starfield).
+    const menuStarPositions = new Float32Array(720 * 3);
+    for (let i = 0; i < 720; i++) {
+      menuStarPositions[i * 3] = (Math.random() - 0.5) * 30;
+      menuStarPositions[i * 3 + 1] = (Math.random() - 0.5) * 22;
+      menuStarPositions[i * 3 + 2] = (Math.random() - 0.5) * 8 - 2;
+    }
+    const menuStarGeometry = new THREE.BufferGeometry();
+    menuStarGeometry.setAttribute('position', new THREE.BufferAttribute(menuStarPositions, 3));
+    const menuStarMaterial = new THREE.PointsMaterial({
+      color: 0xe4f3ff,
+      size: 0.042,
+      transparent: true,
+      opacity: 0.95,
+      sizeAttenuation: true,
+      depthWrite: false,
+    });
+    this.menuStarfield = new THREE.Points(menuStarGeometry, menuStarMaterial);
+    this.menuStarfield.frustumCulled = false;
+    this.scene.add(this.menuStarfield);
 
     // Uploaded level art is applied to the horizontal arena surface below the board.
     // Keep the old wall mesh hidden: scenic artwork must never stand in front of the board.
@@ -1035,8 +1058,12 @@ export class ArenaEngine {
 
   private applyTheme(theme: LevelTheme, levelNum = 1) {
     const atmo = getBiomeAtmosphere(theme, levelNum);
+    // Gameplay uses the exact midnight-blue starfield treatment from the
+    // main menu rather than the previously generated horizon/nebula sky.
     this.scene.background = new THREE.Color(0x03091d);
     this.scene.fog = null;
+    this.skyDome.visible = false;
+    this.menuStarfield.visible = true;
 
     if (this.skyMat.map) this.skyMat.map.dispose();
 
@@ -1047,7 +1074,8 @@ export class ArenaEngine {
       this.backdropMat.map = null;
     }
     this.backdropMesh.visible = false;
-    this.skyDome.visible = true;
+    this.skyDome.visible = false;
+    this.menuStarfield.visible = true;
     if (this.skyMat.map) this.skyMat.map.dispose();
     this.skyMat.map = createSkyDomeTexture(theme, levelNum);
     this.skyMat.color.setHex(0xffffff);
@@ -1109,11 +1137,9 @@ export class ArenaEngine {
 
     const slabMats: Record<string, THREE.MeshStandardMaterial> = {
       normal: new THREE.MeshStandardMaterial({
-        color: theme.id >= 1 && theme.id <= 10 && theme.sceneryStyle === 'arcade'
-          ? 0x18395e
-          : theme.tileBaseHex,
-        roughness: 0.2,
-        metalness: 0.88,
+        color: 0x102b4a,
+        roughness: 0.18,
+        metalness: 0.94,
       }),
       start: new THREE.MeshStandardMaterial({
         color: 0x0284c7,
@@ -1380,33 +1406,31 @@ export class ArenaEngine {
       this.boardGroup.add(bar);
     });
 
-    // Four inset corner pillars: moved inside the outer edge so they remain
-    // visible on narrow mobile screens instead of being clipped by the viewport.
+    // Four corner pillars sit in the narrow frame margin OUTSIDE the corner
+    // tiles. All four use mirrored coordinates so none can cover a tile number.
     const pillarBodyMat = new THREE.MeshStandardMaterial({
       color: 0x9b6a2b,
       emissive: 0x4a2b0a,
       emissiveIntensity: 0.28,
-      roughness: 0.24,
-      metalness: 0.88,
-    });
-    const pillarCapMat = new THREE.MeshStandardMaterial({
-      color: 0xf6d58a,
-      emissive: 0x8a5a18,
-      emissiveIntensity: 0.38,
       roughness: 0.2,
       metalness: 0.94,
     });
+    const pillarCapMat = new THREE.MeshStandardMaterial({
+      color: 0xd9ad55,
+      emissive: 0x70440d,
+      emissiveIntensity: 0.3,
+      roughness: 0.2,
+      metalness: 0.96,
+    });
     this.boardMaterials.push(pillarBodyMat, pillarCapMat);
-    // Oversized corner columns are deliberately inset from the phone's
-    // portrait crop. Their bright caps remain visible at all four corners.
-    const pillarBodyGeo = new THREE.CylinderGeometry(0.43, 0.5, 3.45, 10, 1);
-    const pillarCapGeo = new THREE.CylinderGeometry(0.62, 0.62, 0.22, 10);
-    const pillarFootGeo = new THREE.CylinderGeometry(0.56, 0.64, 0.2, 10);
+    const pillarBodyGeo = new THREE.CylinderGeometry(0.27, 0.31, 3.45, 12, 1);
+    const pillarCapGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.18, 12);
+    const pillarFootGeo = new THREE.CylinderGeometry(0.32, 0.37, 0.18, 12);
     this.boardGeometries.push(pillarBodyGeo, pillarCapGeo, pillarFootGeo);
     for (const side of [-1, 1]) {
       for (const end of [-1, 1]) {
-        const x = side * 9.85;
-        const z = end * 11.85;
+        const x = side * 13.55;
+        const z = end * 13.55;
         const pillar = new THREE.Mesh(pillarBodyGeo, pillarBodyMat);
         pillar.rotation.x = Math.PI / 2;
         pillar.position.set(x, 0.82, z);
