@@ -102,20 +102,24 @@ function createRoundedSlabShape(width: number, depth: number, radius: number): T
 }
 
 function getDiceTargetEuler(value: number): THREE.Euler {
+  // The arena camera looks straight at the die from world +Z. BoxGeometry's
+  // +Z face is material slot 4, so rotate the requested numbered face onto +Z.
+  // The previous mapping placed the requested value on the die's top face,
+  // while the player was reading the front face (causing 1/6 and 2/5 mismatches).
   switch (value) {
     case 1:
-      return new THREE.Euler(0, 0, 0);
-    case 2:
-      return new THREE.Euler(-Math.PI / 2, 0, 0);
-    case 3:
-      return new THREE.Euler(0, 0, Math.PI / 2);
-    case 4:
-      return new THREE.Euler(0, 0, -Math.PI / 2);
-    case 5:
       return new THREE.Euler(Math.PI / 2, 0, 0);
+    case 2:
+      return new THREE.Euler(0, 0, 0);
+    case 3:
+      return new THREE.Euler(0, -Math.PI / 2, 0);
+    case 4:
+      return new THREE.Euler(0, Math.PI / 2, 0);
+    case 5:
+      return new THREE.Euler(0, Math.PI, 0);
     case 6:
     default:
-      return new THREE.Euler(Math.PI, 0, 0);
+      return new THREE.Euler(-Math.PI / 2, 0, 0);
   }
 }
 
@@ -1074,7 +1078,9 @@ export class ArenaEngine {
       this.backdropMat.map = null;
     }
     this.backdropMesh.visible = false;
-    this.skyDome.visible = false;
+    // Keep the full deep-space panorama active behind the exact menu-style
+    // star particles; it contains the nebula, bright stars and moon artwork.
+    this.skyDome.visible = true;
     this.menuStarfield.visible = true;
     if (this.skyMat.map) this.skyMat.map.dispose();
     this.skyMat.map = createSkyDomeTexture(theme, levelNum);
@@ -1429,20 +1435,24 @@ export class ArenaEngine {
     this.boardGeometries.push(pillarBodyGeo, pillarCapGeo, pillarFootGeo);
     for (const side of [-1, 1]) {
       for (const end of [-1, 1]) {
-        const x = side * 13.55;
-        const z = end * 13.55;
-        // The board group is already rotated upright. Leave the cylinders
-        // unrotated so their axis projects out from the board toward the camera.
+        // Tile corner centres are at ±11.925; the 13.28 placement keeps
+        // each column in the frame margin, just inside the outer gold rail.
+        const x = side * 13.28;
+        const z = end * 13.28;
+        // BoardGroup is rotated +90° around X: local Z is the upright axis.
         const pillar = new THREE.Mesh(pillarBodyGeo, pillarBodyMat);
+        pillar.rotation.x = Math.PI / 2;
         pillar.position.set(x, 0.82, z);
         pillar.castShadow = true;
         this.boardGroup.add(pillar);
         const cap = new THREE.Mesh(pillarCapGeo, pillarCapMat);
-        cap.position.set(x, 0.82 + 1.82, z);
+        cap.rotation.x = Math.PI / 2;
+        cap.position.set(x, 0.82, z + end * 1.82);
         cap.castShadow = true;
         this.boardGroup.add(cap);
         const foot = new THREE.Mesh(pillarFootGeo, pillarCapMat);
-        foot.position.set(x, 0.82 - 1.82, z);
+        foot.rotation.x = Math.PI / 2;
+        foot.position.set(x, 0.82, z - end * 1.82);
         foot.castShadow = true;
         this.boardGroup.add(foot);
       }
