@@ -10,12 +10,13 @@ export interface LevelImageBackground {
 
 // One artwork per ten-level zone. SHANDAR is intentionally excluded.
 const LEVEL_BACKGROUND_IMAGES = [
-  '/assets/WOW.jpg',     // Levels 1-10
-  '/assets/SAHIHA.jpg',  // Levels 11-20
-  '/assets/DARK.jpg',    // Levels 21-30
-  '/assets/GLOW.jpg',    // Levels 31-40
-  '/assets/NICE.jpg',    // Levels 41-50 (IMANANA.jpg is not in the repo yet)
-  '/assets/VOLCA.jpg',   // Levels 51-60
+  '/assets/WOW.jpg',      // Levels 1-10
+  '/assets/SAHIHA.jpg',   // Levels 11-20
+  '/assets/DARK.jpg',     // Levels 21-30
+  '/assets/GLOW.jpg',     // Levels 31-40
+  '/assets/IMANANA.jpg',  // Levels 41-50
+  '/assets/NICE.jpg',     // Levels 51-60
+  '/assets/VOLCA.jpg',    // Levels 61-70
 ] as const;
 
 export function getLevelBackgroundImage(level: number): string | null {
