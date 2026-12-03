@@ -486,27 +486,27 @@ export function buildLayeredTileBezels(
 
   const champagneGoldTopMat = trackMat(
     new THREE.MeshPhysicalMaterial({
-      color: 0x70283d,
-      emissive: 0x17070d,
-      emissiveIntensity: 0.012,
-      roughness: 0.25,
-      metalness: 0.8,
-      envMapIntensity: 0.54,
-      clearcoat: 0.72,
-      clearcoatRoughness: 0.18,
+      color: 0x4b1728,
+      emissive: 0x0b0307,
+      emissiveIntensity: 0.006,
+      roughness: 0.38,
+      metalness: 0.62,
+      envMapIntensity: 0.18,
+      clearcoat: 0.22,
+      clearcoatRoughness: 0.42,
     })
   );
 
   const antiqueGoldBevelMat = trackMat(
     new THREE.MeshPhysicalMaterial({
-      color: 0x30232a,
-      emissive: 0x080609,
-      emissiveIntensity: 0.01,
-      roughness: 0.32,
-      metalness: 0.76,
-      envMapIntensity: 0.42,
-      clearcoat: 0.3,
-      clearcoatRoughness: 0.24,
+      color: 0x21151b,
+      emissive: 0x050306,
+      emissiveIntensity: 0.004,
+      roughness: 0.48,
+      metalness: 0.48,
+      envMapIntensity: 0.12,
+      clearcoat: 0.1,
+      clearcoatRoughness: 0.5,
     })
   );
 
