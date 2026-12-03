@@ -107,7 +107,9 @@ export const GameHUD: React.FC<GameHUDProps> = ({
   onOpenMissions,
   onPause,
 }) => {
-  const [statusOpen, setStatusOpen] = useState(true);
+  const [statusOpen, setStatusOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+  );
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const canPlayerAct = turn === 'player' && !isBusy && !isPaused;
@@ -123,14 +125,14 @@ export const GameHUD: React.FC<GameHUDProps> = ({
       {/* Left-Side Collapsible Status Panel */}
       <aside className="astra-game-status-panel pointer-events-auto fixed left-2.5 top-2.5 sm:left-3.5 sm:top-3.5 z-30">
         {statusOpen ? (
-          <div className="w-44 sm:w-52 rounded-2xl border border-slate-700/85 bg-[#0a1024]/94 p-2.5 shadow-2xl flex flex-col gap-2">
+          <div className="w-52 sm:w-56 rounded-2xl border border-slate-700/85 bg-[#0a1024]/94 p-2.5 shadow-2xl flex flex-col gap-2">
             {/* Level Header + Hide Button */}
             <div className="flex items-start justify-between gap-1.5 border-b border-slate-800 pb-2">
               <div className="min-w-0">
-                <div className="font-display text-xs sm:text-sm font-bold text-white truncate">
+                <div className="font-display text-xs sm:text-sm font-bold text-white leading-tight">
                   Lv {level} · <span className="text-amber-300">{theme.difficulty}</span>
                 </div>
-                <div className="text-[10px] sm:text-[11px] text-slate-400 truncate">
+                <div className="text-[10px] sm:text-[11px] text-slate-300 leading-snug mt-0.5">
                   {theme.name}
                 </div>
                 {isFinalStretch && (
@@ -312,14 +314,14 @@ export const GameHUD: React.FC<GameHUDProps> = ({
           <button
             type="button"
             onClick={() => setStatusOpen(true)}
-            className="flex items-center gap-1.5 rounded-xl border border-slate-700/90 bg-[#0a1024]/94 px-3 py-2 text-xs font-semibold text-slate-100 shadow-xl hover:bg-slate-900 cursor-pointer"
+            className="flex items-center gap-1.5 rounded-xl border border-slate-700/90 bg-[#0a1024]/94 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold text-slate-100 shadow-xl hover:bg-slate-900 cursor-pointer"
             title="Show Status Panel"
             aria-label="Show status panel"
           >
-            <ChevronRight className="h-3.5 w-3.5 text-amber-300" />
-            <span>Show</span>
-            <span className="text-slate-500">·</span>
+            <ChevronRight className="h-3.5 w-3.5 text-amber-300 shrink-0" />
             <span className="font-mono-num text-cyan-300">Lv {level}</span>
+            <span className="text-slate-500">·</span>
+            <span className="font-mono-num text-white">{playerTile}/100</span>
             <span className="text-slate-500">·</span>
             <span className="font-mono-num text-amber-300">{turnsRemaining}T</span>
           </button>
@@ -362,21 +364,21 @@ export const GameHUD: React.FC<GameHUDProps> = ({
 
       {/* Top-Center Event Status Strip (never blocks Tiles 1-20 or side controls) */}
       {statusBanner && (
-        <div className="pointer-events-none fixed left-1/2 top-2.5 sm:top-3.5 -translate-x-1/2 z-20 max-w-[calc(100vw-15rem)] hidden md:flex justify-center">
-          <div className="rounded-lg border border-slate-700/80 bg-[#0a1024]/92 px-3 py-1.5 text-xs font-medium text-slate-100 shadow-lg text-center truncate">
+        <div className="pointer-events-none fixed left-1/2 top-2.5 sm:top-3.5 -translate-x-1/2 z-20 max-w-[min(32rem,calc(100vw-27rem))] hidden md:flex justify-center">
+          <div className="rounded-lg border border-slate-700/80 bg-[#0a1024]/92 px-3 py-1.5 text-xs font-medium text-slate-100 shadow-lg text-center line-clamp-2 leading-snug">
             {statusBanner}
           </div>
         </div>
       )}
 
-      {/* Side ROLL DICE Action Pod (Right edge so Tiles 1-20 remain clear) */}
+      {/* Side ROLL DICE Action Pod (Right edge on desktop, wide bottom dock on mobile) */}
       <aside
-        className={`astra-roll-dice-pod pointer-events-auto fixed right-2.5 bottom-2.5 sm:right-4 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 w-44 sm:w-48 rounded-2xl border bg-[#0a1024]/95 p-2.5 shadow-2xl flex flex-col gap-2 transition-colors ${
+        className={`astra-roll-dice-pod pointer-events-auto fixed right-2.5 bottom-2.5 sm:right-4 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 w-48 rounded-2xl border bg-[#0a1024]/95 p-2.5 shadow-2xl flex flex-col gap-2 transition-colors ${
           isFinalStretch ? 'border-rose-400/80' : 'border-slate-700/90'
         }`}
       >
         {isFinalStretch && (
-          <div className="flex items-center justify-center gap-1 rounded-md border border-rose-500/40 bg-rose-950/60 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-rose-200">
+          <div className="flex items-center justify-center gap-1 rounded-md border border-rose-500/40 bg-rose-950/60 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-rose-200">
             <Flame className="h-2.5 w-2.5 text-amber-300 shrink-0" />
             <span>85–99 FINALE</span>
           </div>
@@ -384,7 +386,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
 
         {/* Turn & Die Indicator */}
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
             <div
               className={`h-7 w-7 shrink-0 rounded-lg border flex items-center justify-center font-mono-num text-xs font-bold ${
                 turn === 'player'
@@ -394,8 +396,8 @@ export const GameHUD: React.FC<GameHUDProps> = ({
             >
               {lastRoll ?? '·'}
             </div>
-            <div className="min-w-0">
-              <div className="text-[11px] font-bold text-white truncate">
+            <div className="min-w-0 flex-1">
+              <div className="text-[11px] sm:text-xs font-bold text-white leading-tight truncate">
                 {isPaused
                   ? 'Paused'
                   : turn === 'player'
@@ -406,7 +408,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
                     : 'Your Turn'
                   : rivalName}
               </div>
-              <div className="text-[10px] text-slate-400 truncate font-mono-num">
+              <div className="text-[10px] text-slate-300 leading-tight font-mono-num">
                 {pendingSixes.length > 0
                   ? `Streak: ${pendingSixes.join('+')}`
                   : '3×6 = Crash!'}
@@ -415,9 +417,9 @@ export const GameHUD: React.FC<GameHUDProps> = ({
           </div>
         </div>
 
-        {/* Mobile compact status line */}
+        {/* Mobile readable status line (wraps cleanly up to 2 lines, no cramped truncation) */}
         {statusBanner && (
-          <div className="md:hidden rounded-md bg-slate-900/90 px-2 py-1 text-[10px] font-medium text-slate-200 truncate">
+          <div className="md:hidden rounded-md bg-slate-900/92 border border-slate-800 px-2.5 py-1 text-[11px] font-medium leading-snug text-slate-100 text-center line-clamp-2">
             {statusBanner}
           </div>
         )}

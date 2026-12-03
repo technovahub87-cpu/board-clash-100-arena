@@ -14,458 +14,392 @@ export function createTileTopTexture(
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
 
-  const ancientStoneBoard = true;
-  const jewelPalettes: Array<[string, string, string]> = [
-    ['#1c5794', '#071c3b', '#75caff'],
-    ['#087e68', '#032d2b', '#67f0c4'],
-    ['#6240a8', '#21113f', '#c5a6ff'],
-    ['#a12c56', '#3d102b', '#ff9fca'],
-    ['#087c9e', '#062b4a', '#72eaff'],
-    ['#8b621e', '#30200b', '#ffd878'],
-    ['#a23a27', '#3b1116', '#ffad83'],
-    ['#2775a5', '#0a2448', '#a6e6ff'],
-    ['#713bb0', '#251044', '#d4a8ff'],
-    ['#087d80', '#032e3b', '#7af5ee'],
-  ];
-  const jewel = jewelPalettes[(Math.max(1, theme.id) - 1) % jewelPalettes.length];
-  let bgTop = ancientStoneBoard && tileType === 'normal'
-    ? jewel[0]
-    : `#${theme.tileBaseHex.toString(16).padStart(6, '0')}`;
-  let bgBot = ancientStoneBoard && tileType === 'normal'
-    ? jewel[1]
-    : `#${theme.tileAltHex.toString(16).padStart(6, '0')}`;
-  let borderCol = tileType === 'normal'
-    ? (ancientStoneBoard ? jewel[2] : '#d6b66a')
-    : `#${theme.tileBorderHex.toString(16).padStart(6, '0')}`;
-  let numColor = ancientStoneBoard && tileType === 'normal' ? '#ffe8a8' : theme.tileTextHex;
+  const isEvenTile = tileNumber % 2 === 0;
+  let bgTop = isEvenTile ? '#184b8c' : '#123d75';
+  let bgBot = isEvenTile ? '#0b254f' : '#081d40';
+  let borderCol = isEvenTile ? '#e6c16a' : '#d6ad54';
   let badgeText = '';
   let badgeColor = '#cbd5e1';
 
   if (tileType === 'start') {
-    bgTop = '#0e4873';
-    bgBot = '#092a47';
+    bgTop = '#0e4d7b';
+    bgBot = '#082947';
     borderCol = '#38bdf8';
-    numColor = '#e0f2fe';
     badgeText = 'START';
-    badgeColor = '#38bdf8';
+    badgeColor = '#7dd3fc';
   } else if (tileType === 'finish') {
-    bgTop = '#854d0e';
-    bgBot = '#451a03';
+    bgTop = '#996014';
+    bgBot = '#472206';
     borderCol = '#facc15';
-    numColor = '#fef08a';
-    badgeText = 'GOAL 100';
-    badgeColor = '#facc15';
+    badgeText = 'GOAL';
+    badgeColor = '#fde047';
   } else if (tileType === 'boost') {
-    bgTop = '#065f46';
+    // Emerald Green
+    bgTop = '#057a55';
     bgBot = '#022c22';
     borderCol = '#34d399';
-    numColor = '#ecfdf5';
     badgeText = 'BOOST +2';
-    badgeColor = '#34d399';
+    badgeColor = '#6ee7b7';
   } else if (tileType === 'riddle') {
-    bgTop = '#0f766e';
-    bgBot = '#042f2e';
-    borderCol = '#5eead4';
-    numColor = '#f0fdfa';
-    badgeText = 'RIDDLE ?';
-    badgeColor = '#5eead4';
+    // Amethyst Purple
+    bgTop = '#7e22ce';
+    bgBot = '#3b0764';
+    borderCol = '#d8b4fe';
+    badgeText = 'RIDDLE';
+    badgeColor = '#e9d5ff';
   } else if (tileType === 'puzzle') {
-    bgTop = '#4338ca';
+    // Deep Amethyst-Indigo
+    bgTop = '#5b21b6';
     bgBot = '#1e1b4b';
-    borderCol = '#a5b4fc';
-    numColor = '#eef2ff';
-    badgeText = 'PUZZLE ⚡';
-    badgeColor = '#c7d2fe';
+    borderCol = '#c4b5fd';
+    badgeText = 'PUZZLE';
+    badgeColor = '#ddd6fe';
   } else if (tileType === 'minigame') {
-    bgTop = '#a21caf';
-    bgBot = '#4a044e';
+    bgTop = '#9d1daa';
+    bgBot = '#46064b';
     borderCol = '#f0abfc';
-    numColor = '#fdf4ff';
-    badgeText = 'ARCADE 15s';
+    badgeText = 'ARCADE';
     badgeColor = '#f5d0fe';
   } else if (tileType === 'risk') {
     bgTop = '#b45309';
-    bgBot = '#450a0a';
+    bgBot = '#4b1109';
     borderCol = '#fbbf24';
-    numColor = '#fef3c7';
     badgeText = 'RISK ±5';
     badgeColor = '#fde68a';
   } else if (tileType === 'clash') {
-    bgTop = '#be123c';
-    bgBot = '#4c0519';
+    // Deep Crimson with Gold Accents
+    bgTop = '#991b1b';
+    bgBot = '#450a0a';
     borderCol = '#fbbf24';
-    numColor = '#fff1f2';
-    badgeText = 'CLASH ⚡';
+    badgeText = 'CLASH';
     badgeColor = '#fde047';
   } else if (tileType === 'lion') {
-    bgTop = '#9a3412';
-    bgBot = '#431407';
-    borderCol = '#fb923c';
-    numColor = '#fff7ed';
-    badgeText = 'LION BITE';
+    // Deep Crimson Danger with Gold Accents
+    bgTop = '#881337';
+    bgBot = '#380714';
+    borderCol = '#f59e0b';
+    badgeText = 'LION -4';
     badgeColor = '#fdba74';
   } else if (tileType === 'mud') {
-    bgTop = '#573b22';
-    bgBot = '#2e1d0f';
-    borderCol = '#d97706';
-    numColor = '#fef3c7';
-    badgeText = 'MUD SLOW';
-    badgeColor = '#fbbf24';
+    bgTop = '#5e3f23';
+    bgBot = '#2f1e0f';
+    borderCol = '#f59e0b';
+    badgeText = 'MUD';
+    badgeColor = '#fcd34d';
   } else if (tileType === 'portal') {
     bgTop = '#1d4ed8';
-    bgBot = '#1e1b4b';
+    bgBot = '#1a1b4f';
     borderCol = '#60a5fa';
-    numColor = '#eff6ff';
-    badgeText = `WARP → ${linkTo ?? ''}`;
+    badgeText = linkTo !== undefined ? `→ ${linkTo}` : 'WARP';
     badgeColor = '#93c5fd';
   } else if (tileType === 'gotostart') {
-    bgTop = '#450a0a';
-    bgBot = '#1c0505';
-    borderCol = '#ef4444';
-    numColor = '#fecaca';
-    badgeText = 'GO TO 1';
+    // Deep Crimson Danger
+    bgTop = '#7f1d1d';
+    bgBot = '#2d060a';
+    borderCol = '#f87171';
+    badgeText = 'TO 1';
     badgeColor = '#fca5a5';
   } else if (tileType === 'trap') {
-    bgTop = '#881337';
+    // Ruby Red
+    bgTop = '#9f1239';
     bgBot = '#4c0519';
     borderCol = '#fb7185';
-    numColor = '#fff1f2';
     badgeText = 'TRAP -2';
     badgeColor = '#fda4af';
   } else if (tileType === 'star') {
     bgTop = '#854d0e';
     bgBot = '#422006';
     borderCol = '#fbbf24';
-    numColor = '#fef9c3';
     badgeText = 'STAR +50';
     badgeColor = '#fde047';
   } else if (tileType === 'chest') {
-    bgTop = '#6d28d9';
-    bgBot = '#2e1065';
-    borderCol = '#facc15';
-    numColor = '#fef9c3';
-    badgeText = 'CHEST ?';
-    badgeColor = '#fde047';
+    // Antique Gold
+    bgTop = '#925e12';
+    bgBot = '#3d2204';
+    borderCol = '#fcd34d';
+    badgeText = 'CHEST';
+    badgeColor = '#fef08a';
   } else if (tileType === 'wind') {
     bgTop = '#0e7490';
     bgBot = '#083344';
     borderCol = '#22d3ee';
-    numColor = '#ecfeff';
     const windDelta = linkTo !== undefined ? linkTo - tileNumber : 3;
     badgeText = windDelta >= 0 ? `WIND +${windDelta}` : `WIND ${windDelta}`;
     badgeColor = windDelta >= 0 ? '#67e8f9' : '#fbbf24';
-  } else if (tileNumber % 2 === 0) {
-    const tmp = bgTop;
-    bgTop = bgBot;
-    bgBot = tmp;
+  } else if (theme.id > 10 && tileType === 'normal') {
+    bgTop = isEvenTile ? '#174987' : '#123a70';
+    bgBot = isEvenTile ? '#0b244c' : '#081b3b';
   }
 
-  const grad = ctx.createLinearGradient(0, 0, size, size);
+  const grad = ctx.createLinearGradient(0, 0, 0, size);
   grad.addColorStop(0, bgTop);
-  grad.addColorStop(0.48, bgBot);
+  grad.addColorStop(0.55, bgBot);
   grad.addColorStop(1, bgBot);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
 
-  // Glossy jewel-metal reflection: a restrained cool highlight plus deep
-  // lower shadow gives each tile a polished, coloured metal finish.
-  const metalSheen = ctx.createLinearGradient(0, 0, size * 0.25, size);
-  metalSheen.addColorStop(0, 'rgba(255,205,92,0.38)');
-  metalSheen.addColorStop(0.18, 'rgba(255,174,45,0.16)');
-  metalSheen.addColorStop(0.48, 'rgba(255,190,70,0.025)');
-  metalSheen.addColorStop(1, 'rgba(0,0,0,0.42)');
-  ctx.fillStyle = metalSheen;
+  // Restrained enamel finish: gentle upper rim highlight and subtle lower depth
+  // without harsh diagonal glare or crushed black corners.
+  const enamelSheen = ctx.createLinearGradient(0, 0, 0, size);
+  enamelSheen.addColorStop(0, 'rgba(210, 234, 255, 0.085)');
+  enamelSheen.addColorStop(0.42, 'rgba(255, 255, 255, 0.01)');
+  enamelSheen.addColorStop(1, 'rgba(3, 10, 26, 0.14)');
+  ctx.fillStyle = enamelSheen;
   ctx.fillRect(0, 0, size, size);
+
   ctx.save();
-  ctx.globalAlpha = 0.18;
+  ctx.globalAlpha = 0.11;
   ctx.strokeStyle = borderCol;
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.moveTo(8, 42);
-  ctx.lineTo(size - 42, 8);
+  ctx.moveTo(10, 38);
+  ctx.lineTo(size - 38, 10);
   ctx.stroke();
   ctx.restore();
 
-  // Royal stone surface: subtle mineral grain and fine marble veins.
-  // Kept on the existing 256px atlas to preserve mobile GPU memory.
-  for (let i = 0; i < 150; i++) {
-    const x = ((i * 73) % 251) + 2;
-    const y = ((i * 139) % 251) + 2;
-    const alpha = 0.025 + ((i * 17) % 5) * 0.008;
-    ctx.fillStyle = i % 3 === 0
-      ? `rgba(255,255,255,${alpha})`
-      : `rgba(8,18,34,${alpha})`;
+  // Subtle mineral stone grain and delicate gold veins so surface has rich
+  // material character while keeping numeral legibility dominant.
+  for (let i = 0; i < 120; i++) {
+    const x = ((i * 73) % 247) + 4;
+    const y = ((i * 139) % 247) + 4;
+    const alpha = 0.018 + ((i * 17) % 4) * 0.006;
+    ctx.fillStyle =
+      i % 3 === 0 ? `rgba(255,255,255,${alpha})` : `rgba(6,14,30,${alpha})`;
     ctx.fillRect(x, y, 1 + (i % 2), 1 + (i % 2));
   }
   ctx.save();
-  ctx.globalAlpha = 0.16;
-  ctx.strokeStyle = '#f2bd4c';
-  ctx.lineWidth = 1.4;
-  for (let vein = 0; vein < 4; vein++) {
-    const y = 28 + vein * 57;
+  ctx.globalAlpha = tileType === 'normal' ? 0.085 : 0.06;
+  ctx.strokeStyle = '#e9bd5c';
+  ctx.lineWidth = 1.2;
+  for (let vein = 0; vein < 3; vein++) {
+    const y = 38 + vein * 68;
     ctx.beginPath();
-    ctx.moveTo(-8, y + 12);
-    ctx.bezierCurveTo(54, y - 18, 118, y + 26, 264, y - 10);
+    ctx.moveTo(-8, y + 10);
+    ctx.bezierCurveTo(60, y - 14, 132, y + 20, 264, y - 8);
     ctx.stroke();
   }
   ctx.restore();
 
-  // Soft central sheen gives the tile a polished carved-stone finish.
-  const sheen = ctx.createRadialGradient(size * 0.34, size * 0.24, 4, size * 0.5, size * 0.5, 190);
-  sheen.addColorStop(0, 'rgba(255,255,255,0.055)');
-  sheen.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = sheen;
-  ctx.fillRect(0, 0, size, size);
-
-  if (tileType !== 'normal') {
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(size * 0.72, 0);
-    ctx.lineTo(0, size * 0.72);
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  // Double royal-gold inlay around the stone slab.
+  // Double gold inlay on standard Sapphire tiles
   if (tileType === 'normal') {
-    ctx.strokeStyle = 'rgba(255,226,157,0.82)';
+    ctx.strokeStyle = 'rgba(235, 198, 110, 0.68)';
     ctx.lineWidth = 2;
-    ctx.strokeRect(17, 17, size - 34, size - 34);
-    ctx.strokeStyle = 'rgba(20,34,55,0.65)';
+    ctx.strokeRect(18, 18, size - 36, size - 36);
+    ctx.strokeStyle = 'rgba(8, 22, 48, 0.58)';
     ctx.lineWidth = 2;
     ctx.strokeRect(23, 23, size - 46, size - 46);
   }
 
-  // Crisp inner border
+  // Crisp inner perimeter border
   ctx.strokeStyle = borderCol;
-  ctx.lineWidth = tileType === 'normal' ? 6 : 11;
+  ctx.lineWidth = tileType === 'normal' ? 6 : 10;
   ctx.strokeRect(10, 10, size - 20, size - 20);
 
-  // Corner ticks
+  // Corner L-brackets
   ctx.fillStyle = borderCol;
-  const tick = 16;
-  ctx.fillRect(10, 10, tick, 6);
-  ctx.fillRect(10, 10, 6, tick);
-  ctx.fillRect(size - 10 - tick, 10, tick, 6);
-  ctx.fillRect(size - 16, 10, 6, tick);
-  ctx.fillRect(10, size - 16, tick, 6);
-  ctx.fillRect(10, size - 10 - tick, 6, tick);
-  ctx.fillRect(size - 10 - tick, size - 16, tick, 6);
-  ctx.fillRect(size - 16, size - 10 - tick, 6, tick);
+  const tick = 15;
+  ctx.fillRect(10, 10, tick, 5);
+  ctx.fillRect(10, 10, 5, tick);
+  ctx.fillRect(size - 10 - tick, 10, tick, 5);
+  ctx.fillRect(size - 15, 10, 5, tick);
+  ctx.fillRect(10, size - 15, tick, 5);
+  ctx.fillRect(10, size - 10 - tick, 5, tick);
+  ctx.fillRect(size - 10 - tick, size - 15, tick, 5);
+  ctx.fillRect(size - 15, size - 10 - tick, 5, tick);
 
-  // Type emblem at top
+  // Special tile vector icon (compact top zone so numeral & label never crowd)
   if (tileType === 'star') {
-    drawStar(ctx, size / 2, 56, 5, 22, 10, '#fde047');
+    drawStar(ctx, size / 2, 46, 5, 19, 8.5, '#fde047');
   } else if (tileType === 'boost') {
-    ctx.strokeStyle = '#34d399';
-    ctx.lineWidth = 8;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(size / 2 - 20, 64);
-    ctx.lineTo(size / 2, 44);
-    ctx.lineTo(size / 2 + 20, 64);
-    ctx.moveTo(size / 2 - 14, 78);
-    ctx.lineTo(size / 2, 62);
-    ctx.lineTo(size / 2 + 14, 78);
-    ctx.stroke();
-  } else if (tileType === 'riddle') {
-    // Glowing Paheli '?' medallion
-    ctx.strokeStyle = '#5eead4';
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.arc(size / 2, 56, 20, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.fillStyle = '#99f6e4';
-    ctx.font = '900 32px "Fredoka", "Poppins", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('?', size / 2, 58);
-  } else if (tileType === 'puzzle') {
-    // 2x2 glowing puzzle grid
-    ctx.fillStyle = '#c7d2fe';
-    ctx.fillRect(size / 2 - 20, 38, 16, 16);
-    ctx.fillRect(size / 2 + 4, 38, 16, 16);
-    ctx.fillRect(size / 2 - 20, 62, 16, 16);
-    ctx.strokeStyle = '#818cf8';
-    ctx.lineWidth = 5;
-    ctx.strokeRect(size / 2 + 4, 62, 16, 16);
-  } else if (tileType === 'minigame') {
-    // Arcade joystick / star burst
-    ctx.fillStyle = '#f5d0fe';
-    ctx.beginPath();
-    ctx.roundRect(size / 2 - 24, 42, 48, 28, 10);
-    ctx.fill();
-    ctx.fillStyle = '#4a044e';
-    ctx.fillRect(size / 2 - 16, 53, 12, 5);
-    ctx.fillRect(size / 2 - 12.5, 49.5, 5, 12);
-    ctx.fillStyle = '#facc15';
-    ctx.beginPath();
-    ctx.arc(size / 2 + 11, 56, 5, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (tileType === 'risk') {
-    // Twin up/down risk arrows
-    ctx.strokeStyle = '#fde68a';
-    ctx.lineWidth = 6;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(size / 2 - 12, 72);
-    ctx.lineTo(size / 2 - 12, 40);
-    ctx.lineTo(size / 2 - 22, 50);
-    ctx.moveTo(size / 2 - 12, 40);
-    ctx.lineTo(size / 2 - 2, 50);
-    ctx.moveTo(size / 2 + 12, 40);
-    ctx.lineTo(size / 2 + 12, 72);
-    ctx.lineTo(size / 2 + 2, 62);
-    ctx.moveTo(size / 2 + 12, 72);
-    ctx.lineTo(size / 2 + 22, 62);
-    ctx.stroke();
-  } else if (tileType === 'clash') {
-    // Crossed lightning / duel clash emblem
-    ctx.strokeStyle = '#fde047';
+    ctx.strokeStyle = '#6ee7b7';
     ctx.lineWidth = 7;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.beginPath();
-    ctx.moveTo(size / 2 - 20, 72);
-    ctx.lineTo(size / 2 + 18, 40);
-    ctx.moveTo(size / 2 + 20, 72);
-    ctx.lineTo(size / 2 - 18, 40);
+    ctx.moveTo(size / 2 - 17, 50);
+    ctx.lineTo(size / 2, 34);
+    ctx.lineTo(size / 2 + 17, 50);
+    ctx.moveTo(size / 2 - 12, 62);
+    ctx.lineTo(size / 2, 49);
+    ctx.lineTo(size / 2 + 12, 62);
+    ctx.stroke();
+  } else if (tileType === 'riddle') {
+    ctx.strokeStyle = '#e9d5ff';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(size / 2, 46, 17, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#f3e8ff';
+    ctx.font = '900 26px "Chakra Petch", "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('?', size / 2, 47);
+  } else if (tileType === 'puzzle') {
+    ctx.fillStyle = '#ddd6fe';
+    ctx.fillRect(size / 2 - 16, 30, 13, 13);
+    ctx.fillRect(size / 2 + 3, 30, 13, 13);
+    ctx.fillRect(size / 2 - 16, 49, 13, 13);
+    ctx.strokeStyle = '#a78bfa';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(size / 2 + 3, 49, 13, 13);
+  } else if (tileType === 'minigame') {
+    ctx.fillStyle = '#f5d0fe';
+    ctx.beginPath();
+    ctx.roundRect(size / 2 - 21, 34, 42, 24, 8);
+    ctx.fill();
+    ctx.fillStyle = '#4a044e';
+    ctx.fillRect(size / 2 - 14, 44, 10, 4);
+    ctx.fillRect(size / 2 - 11, 41, 4, 10);
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(size / 2 + 10, 46, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (tileType === 'risk') {
+    ctx.strokeStyle = '#fde68a';
+    ctx.lineWidth = 5.5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(size / 2 - 11, 60);
+    ctx.lineTo(size / 2 - 11, 33);
+    ctx.lineTo(size / 2 - 19, 41);
+    ctx.moveTo(size / 2 - 11, 33);
+    ctx.lineTo(size / 2 - 3, 41);
+    ctx.moveTo(size / 2 + 11, 33);
+    ctx.lineTo(size / 2 + 11, 60);
+    ctx.lineTo(size / 2 + 3, 52);
+    ctx.moveTo(size / 2 + 11, 60);
+    ctx.lineTo(size / 2 + 19, 52);
+    ctx.stroke();
+  } else if (tileType === 'clash') {
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(size / 2 - 16, 59);
+    ctx.lineTo(size / 2 + 15, 32);
+    ctx.moveTo(size / 2 + 16, 59);
+    ctx.lineTo(size / 2 - 15, 32);
     ctx.stroke();
     ctx.fillStyle = '#fda4af';
     ctx.beginPath();
-    ctx.arc(size / 2, 56, 7, 0, Math.PI * 2);
+    ctx.arc(size / 2, 46, 6, 0, Math.PI * 2);
     ctx.fill();
   } else if (tileType === 'lion') {
-    // Triple claw slash
     ctx.strokeStyle = '#fdba74';
-    ctx.lineWidth = 7;
+    ctx.lineWidth = 6;
     ctx.lineCap = 'round';
-    [-16, 0, 16].forEach((dx) => {
+    [-14, 0, 14].forEach((dx) => {
       ctx.beginPath();
-      ctx.moveTo(size / 2 + dx - 8, 38);
-      ctx.lineTo(size / 2 + dx + 8, 76);
+      ctx.moveTo(size / 2 + dx - 6, 31);
+      ctx.lineTo(size / 2 + dx + 6, 61);
       ctx.stroke();
     });
   } else if (tileType === 'mud') {
     ctx.fillStyle = '#d97706';
     ctx.beginPath();
-    ctx.ellipse(size / 2, 60, 26, 13, 0, 0, Math.PI * 2);
+    ctx.ellipse(size / 2, 50, 22, 10, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(size / 2 - 18, 44, 6, 0, Math.PI * 2);
-    ctx.arc(size / 2 + 20, 46, 5, 0, Math.PI * 2);
+    ctx.arc(size / 2 - 15, 37, 5, 0, Math.PI * 2);
+    ctx.arc(size / 2 + 16, 38, 4.5, 0, Math.PI * 2);
     ctx.fill();
   } else if (tileType === 'portal') {
     ctx.strokeStyle = '#93c5fd';
-    ctx.lineWidth = 6;
+    ctx.lineWidth = 5.5;
     ctx.beginPath();
-    ctx.arc(size / 2, 56, 20, 0, Math.PI * 1.7);
+    ctx.arc(size / 2, 46, 17, 0, Math.PI * 1.7);
     ctx.stroke();
     ctx.strokeStyle = '#22d3ee';
     ctx.beginPath();
-    ctx.arc(size / 2, 56, 11, 0.5, Math.PI * 2);
+    ctx.arc(size / 2, 46, 9, 0.5, Math.PI * 2);
     ctx.stroke();
   } else if (tileType === 'gotostart') {
     ctx.strokeStyle = '#fca5a5';
-    ctx.lineWidth = 7;
+    ctx.lineWidth = 6;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.beginPath();
-    ctx.moveTo(size / 2 + 18, 40);
-    ctx.lineTo(size / 2 - 4, 56);
-    ctx.lineTo(size / 2 + 18, 72);
-    ctx.moveTo(size / 2 - 4, 40);
-    ctx.lineTo(size / 2 - 22, 56);
-    ctx.lineTo(size / 2 - 4, 72);
+    ctx.moveTo(size / 2 + 15, 33);
+    ctx.lineTo(size / 2 - 3, 46);
+    ctx.lineTo(size / 2 + 15, 59);
+    ctx.moveTo(size / 2 - 3, 33);
+    ctx.lineTo(size / 2 - 18, 46);
+    ctx.lineTo(size / 2 - 3, 59);
     ctx.stroke();
   } else if (tileType === 'trap') {
     ctx.strokeStyle = '#fda4af';
-    ctx.lineWidth = 7;
+    ctx.lineWidth = 6;
     ctx.lineJoin = 'round';
     ctx.beginPath();
-    ctx.moveTo(size / 2, 36);
-    ctx.lineTo(size / 2 + 22, 74);
-    ctx.lineTo(size / 2 - 22, 74);
+    ctx.moveTo(size / 2, 30);
+    ctx.lineTo(size / 2 + 18, 60);
+    ctx.lineTo(size / 2 - 18, 60);
     ctx.closePath();
     ctx.stroke();
     ctx.fillStyle = '#fda4af';
-    ctx.fillRect(size / 2 - 3, 48, 6, 12);
-    ctx.fillRect(size / 2 - 3, 64, 6, 5);
+    ctx.fillRect(size / 2 - 2.5, 40, 5, 10);
+    ctx.fillRect(size / 2 - 2.5, 52, 5, 4);
   } else if (tileType === 'finish') {
-    drawCrown(ctx, size / 2, 58, '#facc15');
+    drawCrown(ctx, size / 2, 46, '#fde047');
   } else if (tileType === 'chest') {
-    // Treasure chest icon + sparkle
     ctx.fillStyle = '#f59e0b';
-    ctx.fillRect(size / 2 - 22, 46, 44, 28);
+    ctx.fillRect(size / 2 - 19, 39, 38, 22);
     ctx.fillStyle = '#fde047';
-    ctx.fillRect(size / 2 - 24, 42, 48, 10);
+    ctx.fillRect(size / 2 - 21, 35, 42, 8);
     ctx.fillStyle = '#451a03';
-    ctx.fillRect(size / 2 - 5, 50, 10, 14);
+    ctx.fillRect(size / 2 - 4, 42, 8, 12);
     ctx.fillStyle = '#fef08a';
-    ctx.fillRect(size / 2 - 3, 52, 6, 8);
+    ctx.fillRect(size / 2 - 2.5, 44, 5, 7);
   } else if (tileType === 'wind') {
-    // Swirling wind gust lines
     ctx.strokeStyle = '#67e8f9';
-    ctx.lineWidth = 6;
+    ctx.lineWidth = 5;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(size / 2 - 26, 46);
-    ctx.lineTo(size / 2 + 16, 46);
-    ctx.arc(size / 2 + 16, 40, 6, Math.PI / 2, -Math.PI * 0.75, true);
-    ctx.moveTo(size / 2 - 22, 60);
-    ctx.lineTo(size / 2 + 24, 60);
-    ctx.moveTo(size / 2 - 16, 74);
-    ctx.lineTo(size / 2 + 14, 74);
-    ctx.arc(size / 2 + 14, 80, 6, -Math.PI / 2, Math.PI * 0.75, false);
+    ctx.moveTo(size / 2 - 22, 38);
+    ctx.lineTo(size / 2 + 14, 38);
+    ctx.arc(size / 2 + 14, 33, 5, Math.PI / 2, -Math.PI * 0.75, true);
+    ctx.moveTo(size / 2 - 18, 49);
+    ctx.lineTo(size / 2 + 20, 49);
+    ctx.moveTo(size / 2 - 14, 60);
+    ctx.lineTo(size / 2 + 12, 60);
+    ctx.arc(size / 2 + 12, 65, 5, -Math.PI / 2, Math.PI * 0.75, false);
     ctx.stroke();
   }
 
-  // Crisp, ultra-readable Tile Number (1..100)
+  // Recessed numeral bed vignette: provides natural dark contact shadow
+  // beneath the physically raised 3D metallic gold numerals without flat duplicate text.
   const hasBadge = badgeText.length > 0;
-  const numY = hasBadge ? 132 : 130;
-  // Two-digit numbers on the far side (70–99) get extra weight and size so
-  // perspective never turns them into tiny glowing specks on mobile.
-  const fontSize = tileNumber === 100 ? 102 : tileNumber >= 70 ? 126 : tileNumber >= 10 ? 116 : 132;
-
-  ctx.font = `900 ${fontSize}px "Chakra Petch", "Plus Jakarta Sans", sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-
-  // Readability-first antique gold: dark bronze face, a thick near-black
-  // engraved keyline and restrained amber halo. No white-hot glow to wash
-  // out 94/95/98 when the board is viewed from a phone.
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = 24;
-  ctx.strokeStyle = 'rgba(12, 7, 2, 1)';
-  ctx.shadowColor = 'rgba(189, 105, 10, 0.72)';
-  ctx.shadowBlur = 8;
-  ctx.strokeText(String(tileNumber), size / 2, numY);
-
-  ctx.lineWidth = 7;
-  ctx.strokeStyle = 'rgba(112, 57, 5, 1)';
-  ctx.shadowBlur = 2;
-  ctx.strokeText(String(tileNumber), size / 2, numY);
-
-  const numberGradient = ctx.createLinearGradient(0, numY - 62, 0, numY + 62);
-  numberGradient.addColorStop(0, '#e8b94c');
-  numberGradient.addColorStop(0.28, '#d99a25');
-  numberGradient.addColorStop(0.66, '#b66b12');
-  numberGradient.addColorStop(1, '#713607');
-  ctx.fillStyle = numberGradient;
-  ctx.shadowColor = 'rgba(184, 104, 12, 0.42)';
-  ctx.shadowBlur = 5;
-  ctx.fillText(String(tileNumber), size / 2, numY);
-  ctx.shadowBlur = 0;
+  const bedCenterY = hasBadge ? 132 : 128;
+  const needsStrongBed =
+    tileType === 'chest' || tileType === 'finish' || tileType === 'star' || tileType === 'risk';
+  const bedGrad = ctx.createRadialGradient(
+    size / 2,
+    bedCenterY,
+    18,
+    size / 2,
+    bedCenterY,
+    hasBadge ? 78 : 92
+  );
+  bedGrad.addColorStop(0, needsStrongBed ? 'rgba(6, 10, 24, 0.58)' : 'rgba(4, 10, 26, 0.36)');
+  bedGrad.addColorStop(0.62, needsStrongBed ? 'rgba(6, 10, 24, 0.34)' : 'rgba(4, 10, 26, 0.16)');
+  bedGrad.addColorStop(1, 'rgba(4, 10, 26, 0)');
+  ctx.fillStyle = bedGrad;
+  ctx.beginPath();
+  ctx.arc(size / 2, bedCenterY, hasBadge ? 78 : 92, 0, Math.PI * 2);
+  ctx.fill();
 
   if (hasBadge) {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.68)';
-    ctx.fillRect(18, size - 56, size - 36, 38);
-    ctx.font = `700 24px "Chakra Petch", sans-serif`;
+    ctx.fillStyle = 'rgba(4, 10, 24, 0.82)';
+    ctx.fillRect(16, size - 52, size - 32, 36);
+    ctx.fillStyle = borderCol;
+    ctx.fillRect(16, size - 52, size - 32, 2);
+    ctx.font = '800 22px "Chakra Petch", "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
     ctx.fillStyle = badgeColor;
-    ctx.fillText(badgeText, size / 2, size - 36);
+    ctx.fillText(badgeText, size / 2, size - 33);
   }
 
   const texture = new THREE.CanvasTexture(canvas);
@@ -787,11 +721,10 @@ export function getBiomeAtmosphere(theme: LevelTheme, levelNum = 1): BiomeAtmosp
 }
 
 export function createSkyDomeTexture(
-  _theme: LevelTheme,
-  _levelNum = 1
+  theme: LevelTheme,
+  levelNum = 1
 ): THREE.CanvasTexture {
-  // The gameplay sky deliberately shares the splash/menu palette:
-  // midnight navy, luminous blue-violet nebula clouds and crisp stars only.
+  const biome = resolveAdventureBiome(theme.sceneryStyle, levelNum);
   const width = 2048;
   const height = 1024;
   const canvas = document.createElement('canvas');
@@ -799,6 +732,83 @@ export function createSkyDomeTexture(
   canvas.height = height;
   const ctx = canvas.getContext('2d')!;
 
+  if (biome === 'sky_sanctuary') {
+    // Ancient Sky Kingdom: Deep celestial twilight zenith transitioning into
+    // atmospheric royal azure sky and warm golden-dawn horizon haze.
+    const base = ctx.createLinearGradient(0, 0, 0, height);
+    base.addColorStop(0, '#040c24');
+    base.addColorStop(0.24, '#0b2254');
+    base.addColorStop(0.45, '#163b78');
+    base.addColorStop(0.56, '#2a4a78');
+    base.addColorStop(0.67, '#644c52');
+    base.addColorStop(0.79, '#2e2b4b');
+    base.addColorStop(1, '#080e24');
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, width, height);
+
+    // Subtle upper-left solar horizon glow (aligned around u ≈ 0.70, facing -Z)
+    const sunHalo = ctx.createRadialGradient(
+      width * 0.7,
+      height * 0.42,
+      10,
+      width * 0.7,
+      height * 0.42,
+      460
+    );
+    sunHalo.addColorStop(0, 'rgba(254, 232, 165, 0.34)');
+    sunHalo.addColorStop(0.32, 'rgba(245, 174, 82, 0.16)');
+    sunHalo.addColorStop(0.7, 'rgba(56, 134, 214, 0.06)');
+    sunHalo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = sunHalo;
+    ctx.fillRect(0, 0, width, height);
+
+    // Atmospheric twilight cloud bands in far sky
+    let seed = 0x534b594b;
+    const random = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+
+    for (let b = 0; b < 6; b++) {
+      ctx.save();
+      ctx.beginPath();
+      const baseY = 390 + b * 44;
+      ctx.moveTo(0, baseY);
+      for (let x = 0; x <= width; x += 32) {
+        const y =
+          baseY +
+          Math.sin((x / width) * Math.PI * 4 + b * 1.1) * 26 +
+          Math.cos((x / width) * Math.PI * 8 - b) * 10;
+        ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle =
+        b >= 3 ? 'rgba(248, 198, 128, 0.065)' : 'rgba(120, 185, 255, 0.07)';
+      ctx.lineWidth = 22 + (b % 3) * 10;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Restrained high-zenith stars (concentrated in upper 42% sky)
+    for (let i = 0; i < 620; i++) {
+      const x = random() * width;
+      const y = random() * height * 0.44;
+      const fade = Math.max(0, 1 - y / (height * 0.44));
+      const r = i % 19 === 0 ? 1.6 + random() * 0.9 : 0.45 + random() * 0.65;
+      ctx.fillStyle = i % 5 === 0 ? '#fde68a' : '#e0f2fe';
+      ctx.globalAlpha = (0.25 + random() * 0.6) * fade;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.needsUpdate = true;
+    return texture;
+  }
+
+  // Non-Sky-Kingdom biomes retain the clean deep midnight-blue nebula and starfield
   const base = ctx.createLinearGradient(0, 0, 0, height);
   base.addColorStop(0, '#020611');
   base.addColorStop(0.32, '#081b43');
@@ -815,7 +825,6 @@ export function createSkyDomeTexture(
     ctx.fillStyle = g;
     ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
   };
-  // Repeat glows across the horizontal seam of the spherical sky.
   const clouds: Array<[number, number, number, string]> = [
     [220, 260, 470, 'rgba(24,151,255,0.55)'],
     [760, 660, 520, 'rgba(93,56,220,0.44)'],
@@ -827,20 +836,18 @@ export function createSkyDomeTexture(
     for (const offset of [-width, 0, width]) glow(x + offset, y, radius, colour);
   });
 
-  // Wispy luminous nebula filaments add depth without introducing planets,
-  // moons, scenery silhouettes or a second competing background.
   for (let band = 0; band < 7; band++) {
     ctx.save();
     ctx.beginPath();
     ctx.moveTo(0, 250 + band * 58);
     for (let x = 0; x <= width; x += 24) {
-      const wave = Math.sin((x / width) * Math.PI * 4 + band * 0.82) * 48
-        + Math.cos((x / width) * Math.PI * 9 - band) * 19;
+      const wave =
+        Math.sin((x / width) * Math.PI * 4 + band * 0.82) * 48 +
+        Math.cos((x / width) * Math.PI * 9 - band) * 19;
       ctx.lineTo(x, 250 + band * 58 + wave);
     }
-    ctx.strokeStyle = band % 2 === 0
-      ? 'rgba(65,174,255,0.075)'
-      : 'rgba(166,105,255,0.065)';
+    ctx.strokeStyle =
+      band % 2 === 0 ? 'rgba(65,174,255,0.075)' : 'rgba(166,105,255,0.065)';
     ctx.lineWidth = 18 + (band % 3) * 12;
     ctx.shadowColor = band % 2 === 0 ? '#278dff' : '#8d55ff';
     ctx.shadowBlur = 34;
@@ -853,7 +860,6 @@ export function createSkyDomeTexture(
     seed = (seed * 1664525 + 1013904223) >>> 0;
     return seed / 4294967296;
   };
-  // Dense starfield, matching the bright points used by the menu and splash.
   for (let i = 0; i < 1500; i++) {
     const x = random() * width;
     const y = random() * height;
@@ -875,7 +881,6 @@ export function createSkyDomeTexture(
   }
   ctx.globalAlpha = 1;
 
-  // A few sharp four-point flares give the sky a cinematic, polished finish.
   for (let i = 0; i < 28; i++) {
     const x = random() * width;
     const y = random() * height * 0.82;
@@ -887,8 +892,10 @@ export function createSkyDomeTexture(
     ctx.shadowBlur = 16;
     ctx.lineWidth = i % 4 === 0 ? 1.8 : 1;
     ctx.beginPath();
-    ctx.moveTo(-reach, 0); ctx.lineTo(reach, 0);
-    ctx.moveTo(0, -reach * 1.45); ctx.lineTo(0, reach * 1.45);
+    ctx.moveTo(-reach, 0);
+    ctx.lineTo(reach, 0);
+    ctx.moveTo(0, -reach * 1.45);
+    ctx.lineTo(0, reach * 1.45);
     ctx.stroke();
     ctx.restore();
   }

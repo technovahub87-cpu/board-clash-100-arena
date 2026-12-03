@@ -479,7 +479,7 @@ export default function App() {
 
   useEffect(() => {
     if (!showLevelTwist) return;
-    const t = window.setTimeout(() => setShowLevelTwist(false), 5500);
+    const t = window.setTimeout(() => setShowLevelTwist(false), 2800);
     return () => window.clearTimeout(t);
   }, [showLevelTwist, level]);
 
@@ -4119,7 +4119,9 @@ export default function App() {
           !crashActor &&
           !isPaused &&
           !missionsOpen &&
-          !chestsOpen
+          !chestsOpen &&
+          !activeTileChallenge &&
+          !activeMiniGame
         }
         onDismiss={() => setShowLevelTwist(false)}
       />

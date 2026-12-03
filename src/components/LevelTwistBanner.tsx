@@ -46,20 +46,22 @@ export const LevelTwistBanner: React.FC<LevelTwistBannerProps> = ({
   const bgClass = isBoss ? 'bg-[#210912]/96' : 'bg-[#091024]/96';
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-16 sm:top-20 z-30 flex justify-center px-3">
+    <div className="pointer-events-none fixed inset-x-0 top-12 sm:top-3.5 z-30 flex justify-center px-3">
       <div
-        className={`pointer-events-auto flex max-w-lg items-start gap-3 rounded-2xl border ${bgClass} px-4 py-3 shadow-2xl ${borderClass}`}
+        onClick={onDismiss}
+        role="status"
+        className={`pointer-events-auto flex max-w-sm sm:max-w-md items-start gap-2.5 rounded-xl border ${bgClass} px-3.5 py-2 shadow-2xl cursor-pointer ${borderClass}`}
       >
         {isBoss ? (
-          <Crown className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
+          <Crown className="mt-0.5 h-4 w-4 sm:h-5 sm:w-5 shrink-0 text-amber-300" />
         ) : specialTwist ? (
-          <Flame className="mt-0.5 h-5 w-5 shrink-0 text-orange-300" />
+          <Flame className="mt-0.5 h-4 w-4 sm:h-5 sm:w-5 shrink-0 text-orange-300" />
         ) : (
-          <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
+          <Sparkles className="mt-0.5 h-4 w-4 sm:h-5 sm:w-5 shrink-0 text-amber-300" />
         )}
 
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300">
+          <div className="flex flex-wrap items-center gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-amber-300">
             {specialTwist ? (
               <>
                 <span>{specialTwist.badgeLabel}</span>
@@ -75,22 +77,25 @@ export const LevelTwistBanner: React.FC<LevelTwistBannerProps> = ({
             )}
           </div>
 
-          <div className="font-display text-sm sm:text-base font-bold text-white mt-0.5">
+          <div className="font-display text-xs sm:text-sm font-bold text-white mt-0.5 leading-snug">
             {specialTwist ? `${specialTwist.title} — ${theme.name}` : `${groupTwist.title} — ${theme.name}`}
           </div>
 
-          <p className="mt-0.5 text-xs text-slate-200 leading-snug">
+          <p className="mt-0.5 text-[11px] sm:text-xs text-slate-200 leading-snug">
             {specialTwist ? specialTwist.description : groupTwist.description}
           </p>
         </div>
 
         <button
           type="button"
-          onClick={onDismiss}
+          onClick={(e) => {
+            e.stopPropagation();
+            onDismiss();
+          }}
           aria-label="Dismiss level twist"
-          className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer"
+          className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer shrink-0"
         >
-          <X className="h-4 w-4" />
+          <X className="h-3.5 w-3.5" />
         </button>
       </div>
     </div>

@@ -965,243 +965,484 @@ export function buildAdventureScenery(ctx: SceneryBuildContext): AdventureBiomeI
       }
     }
   } else if (biome === 'sky_sanctuary') {
-    const stoneMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.45, metalness: 0.15 }));
-    const emeraldMat = trackMat(
+    // =========================================================================
+    // PILLAR 3: CINEMATIC ANCIENT SKY KINGDOM (Front-Camera Multi-Depth World)
+    // Oriented natively in World XY + Depth Z behind the vertical board (z < -12)
+    // so both Desktop (16:9) and Mobile (portrait) see rich layered depth without
+    // bright noise or clutter competing with tiles 1–100.
+    // =========================================================================
+    const marbleMat = trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0x10b981,
-        emissive: 0x047857,
-        emissiveIntensity: 0.45,
+        color: 0xdbe4f0,
+        roughness: 0.54,
+        metalness: 0.14,
+      })
+    );
+    const rockMat = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x3b4f73,
+        roughness: 0.84,
+        metalness: 0.08,
+      })
+    );
+    const farMountainMat = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x1d345e,
+        emissive: 0x0b1836,
+        emissiveIntensity: 0.25,
+        roughness: 0.92,
+        metalness: 0.04,
+      })
+    );
+    const royalGoldMat = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0xe6be63,
+        emissive: 0x6b430b,
+        emissiveIntensity: 0.24,
+        metalness: 0.78,
         roughness: 0.28,
       })
     );
-    const goldMat = trackMat(
+    const emeraldCanopyMat = trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0xfacc15,
-        emissive: 0xd97706,
-        emissiveIntensity: 0.45,
-        metalness: 0.85,
-        roughness: 0.2,
+        color: 0x1e8a6b,
+        roughness: 0.68,
+        metalness: 0.08,
       })
     );
-    const flameMat = trackMat(
-      new THREE.MeshStandardMaterial({ color: 0x6ee7b7, emissive: 0x10b981, emissiveIntensity: 1.4 })
+    const crystalGlowMat = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x67e8f9,
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.85,
+        roughness: 0.2,
+        metalness: 0.3,
+      })
     );
-    const barkMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x573b22, roughness: 0.88 }));
-    const sakuraMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x34d399, roughness: 0.6 }));
-
-    addFlowingMoat('water', 17.6, 23.0, 0x38bdf8, 0.42);
-    addGroundFoliageAndRocks(stoneMat, emeraldMat, sakuraMat, 14);
-
-    // THE ANCIENT SKY KINGDOM: a monumental floating citadel on the horizon.
-    // Keep it as a single authored landmark so every level in this arena
-    // shares the same recognisable world silhouette.
-    const citadel = new THREE.Group();
-    const islandRockGeo = trackGeo(new THREE.DodecahedronGeometry(6.2, 1));
-    const islandRock = new THREE.Mesh(islandRockGeo, stoneMat);
-    islandRock.scale.set(1.72, 0.78, 1.12);
-    islandRock.position.y = -1.25;
-    islandRock.castShadow = true;
-    islandRock.receiveShadow = true;
-
-    const citadelPlatformGeo = trackGeo(new THREE.BoxGeometry(16.2, 0.9, 8.2));
-    const citadelPlatform = new THREE.Mesh(citadelPlatformGeo, stoneMat);
-    citadelPlatform.position.y = 2.15;
-    citadelPlatform.castShadow = true;
-    citadelPlatform.receiveShadow = true;
-
-    const goldStepMat = goldMat;
-    const stepGeo = trackGeo(new THREE.BoxGeometry(12.8, 0.42, 1.35));
-    const stepA = new THREE.Mesh(stepGeo, goldStepMat);
-    stepA.position.set(0, 2.78, 2.0);
-    const stepB = new THREE.Mesh(stepGeo, stoneMat);
-    stepB.scale.set(0.86, 1, 0.9);
-    stepB.position.set(0, 3.16, 1.25);
-
-    const palaceColumns: THREE.Mesh[] = [];
-    const columnGeo = trackGeo(new THREE.CylinderGeometry(0.42, 0.58, 5.4, 10));
-    const capitalGeo = trackGeo(new THREE.CylinderGeometry(0.78, 0.72, 0.42, 10));
-    for (const x of [-5.35, -2.7, 2.7, 5.35]) {
-      const column = new THREE.Mesh(columnGeo, stoneMat);
-      column.position.set(x, 5.45, -0.8);
-      column.castShadow = true;
-      const capital = new THREE.Mesh(capitalGeo, goldMat);
-      capital.position.set(x, 8.18, -0.8);
-      palaceColumns.push(column, capital);
-    }
-
-    const lintelGeo = trackGeo(new THREE.BoxGeometry(13.2, 0.78, 1.35));
-    const lintel = new THREE.Mesh(lintelGeo, goldMat);
-    lintel.position.set(0, 8.25, -0.8);
-    lintel.castShadow = true;
-
-    const towerGeo = trackGeo(new THREE.BoxGeometry(3.2, 5.6, 3.2));
-    const tower = new THREE.Mesh(towerGeo, stoneMat);
-    tower.position.set(0, 5.0, -2.55);
-    tower.castShadow = true;
-    const towerRoofGeo = trackGeo(new THREE.ConeGeometry(2.55, 2.8, 4));
-    const towerRoof = new THREE.Mesh(towerRoofGeo, goldMat);
-    towerRoof.position.set(0, 9.1, -2.55);
-    towerRoof.rotation.y = Math.PI / 4;
-
-    const crownCrystalGeo = trackGeo(new THREE.OctahedronGeometry(1.12, 1));
-    const crownCrystalMat = trackMat(new THREE.MeshPhysicalMaterial({
-      color: 0x7dd3fc,
-      emissive: 0x0284c7,
-      emissiveIntensity: 1.35,
-      roughness: 0.12,
-      metalness: 0.28,
-      transmission: 0.18,
-      thickness: 0.8,
-    }));
-    const crownCrystal = new THREE.Mesh(crownCrystalGeo, crownCrystalMat);
-    crownCrystal.position.set(0, 11.2, -2.55);
-
-    const haloGeo = trackGeo(new THREE.TorusGeometry(2.15, 0.1, 10, 48));
-    const haloMat = trackMat(new THREE.MeshStandardMaterial({
-      color: 0x7dd3fc,
-      emissive: 0x0ea5e9,
-      emissiveIntensity: 1.6,
-      metalness: 0.5,
-      roughness: 0.2,
-    }));
-    const crownHalo = new THREE.Mesh(haloGeo, haloMat);
-    crownHalo.position.set(0, 10.9, -2.55);
-    crownHalo.rotation.x = Math.PI / 2;
-
-    citadel.add(
-      islandRock,
-      citadelPlatform,
-      stepA,
-      stepB,
-      ...palaceColumns,
-      lintel,
-      tower,
-      towerRoof,
-      crownCrystal,
-      crownHalo
+    const sunOrbMat = trackMat(
+      new THREE.MeshBasicMaterial({
+        color: 0xffe4a3,
+        transparent: true,
+        opacity: 0.55,
+        depthWrite: false,
+      })
     );
-    citadel.position.set(0, 8.5, -29);
-    citadel.lookAt(0, 0.1, 0);
-    sceneryGroup.add(citadel);
-    floatingProps.push({
-      mesh: crownCrystal,
-      baseY: crownCrystal.position.y,
-      speed: 1.25,
-      phase: 0.8,
-      spinY: 0.65,
-      spinZ: 0.12,
-    });
-    floatingProps.push({
-      mesh: crownHalo,
-      baseY: crownHalo.position.y,
-      speed: 0.9,
-      phase: 1.4,
-      spinY: -0.35,
-      spinZ: 0,
+    const sunRayMat = trackMat(
+      new THREE.MeshBasicMaterial({
+        color: 0xffd78a,
+        transparent: true,
+        opacity: 0.048,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      })
+    );
+    const mistVeilMat = trackMat(
+      new THREE.MeshBasicMaterial({
+        color: 0x26467a,
+        transparent: true,
+        opacity: 0.16,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      })
+    );
+    const horizonMistMat = trackMat(
+      new THREE.MeshBasicMaterial({
+        color: 0x8f6b5c,
+        transparent: true,
+        opacity: 0.12,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      })
+    );
+    const astrolabeMat = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0xd9ae54,
+        emissive: 0x4f320a,
+        emissiveIntensity: 0.28,
+        metalness: 0.82,
+        roughness: 0.3,
+        transparent: true,
+        opacity: 0.58,
+      })
+    );
+
+    // 1. Far Celestial Horizon: Sun Disc, Volumetric-Style Light Shafts & Astrolabe Rings
+    const sunGroup = new THREE.Group();
+    const sunCoreGeo = trackGeo(new THREE.CircleGeometry(4.2, 28));
+    const sunCore = new THREE.Mesh(sunCoreGeo, sunOrbMat);
+    sunGroup.add(sunCore);
+
+    const sunHaloGeo = trackGeo(new THREE.CircleGeometry(9.5, 28));
+    const sunHaloMat = trackMat(
+      new THREE.MeshBasicMaterial({
+        color: 0xfcd38d,
+        transparent: true,
+        opacity: 0.16,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    const sunHalo = new THREE.Mesh(sunHaloGeo, sunHaloMat);
+    sunHalo.position.z = -0.2;
+    sunGroup.add(sunHalo);
+    sunGroup.position.set(-28, 22, -74);
+    sceneryGroup.add(sunGroup);
+
+    const rayGeo = trackGeo(new THREE.PlaneGeometry(14, 78));
+    const raySpecs = [
+      { x: -18, y: 8, rotZ: -0.48, sx: 1.15 },
+      { x: -10, y: 5, rotZ: -0.58, sx: 1.45 },
+      { x: -24, y: 2, rotZ: -0.36, sx: 0.9 },
+    ];
+    raySpecs.forEach((spec, idx) => {
+      const ray = new THREE.Mesh(rayGeo, sunRayMat);
+      ray.position.set(spec.x, spec.y, -62 - idx * 2);
+      ray.rotation.z = spec.rotZ;
+      ray.scale.set(spec.sx, 1, 1);
+      sceneryGroup.add(ray);
     });
 
-    // Twin celestial waterfalls flowing from the citadel into the clouds.
-    const waterfallTexture = trackTex(createFlowingWaterTexture('waterfall', maxAniso));
-    waterfallTexture.repeat.set(1.1, 2.6);
-    flowingTextures.push({ texture: waterfallTexture, speedU: 0, speedV: -1.5 });
-    const waterfallMaterial = trackMat(new THREE.MeshStandardMaterial({
-      map: waterfallTexture,
-      color: 0xf5fbff,
-      emissive: 0x67d8ff,
-      emissiveIntensity: 0.82,
-      roughness: 0.16,
-      metalness: 0.12,
-      transparent: true,
-      opacity: 0.94,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-    }));
-    const waterfallGeo = trackGeo(new THREE.PlaneGeometry(4.2, 17.5));
-    for (const x of [-4.15, 4.15]) {
-      const fall = new THREE.Mesh(waterfallGeo, waterfallMaterial);
-      fall.position.set(x, 2.0, -26.8);
-      sceneryGroup.add(fall);
-    }
+    const astroRingGeo1 = trackGeo(new THREE.TorusGeometry(23.5, 0.16, 8, 96));
+    const astroRingGeo2 = trackGeo(new THREE.TorusGeometry(27.5, 0.1, 8, 96));
+    const astro1 = new THREE.Mesh(astroRingGeo1, astrolabeMat);
+    astro1.position.set(0, 6.5, -66);
+    astro1.rotation.set(0.18, -0.1, 0);
+    const astro2 = new THREE.Mesh(astroRingGeo2, astrolabeMat);
+    astro2.position.set(0, 6.5, -69);
+    astro2.rotation.set(-0.14, 0.12, 0.4);
+    sceneryGroup.add(astro1, astro2);
+    floatingProps.push({
+      mesh: astro1,
+      baseY: 6.5,
+      speed: 0.35,
+      phase: 0,
+      spinY: 0,
+      spinZ: 0.02,
+    });
 
-    // Suspended rock shards and blue energy beacons around the royal island.
-    const shardGeo = trackGeo(new THREE.DodecahedronGeometry(1.45, 0));
-    const shardMat = trackMat(new THREE.MeshStandardMaterial({
-      color: 0x647f9d,
-      emissive: 0x123d70,
-      emissiveIntensity: 0.28,
-      roughness: 0.72,
-      metalness: 0.18,
-    }));
-    for (let i = 0; i < 6; i++) {
-      const angle = (i / 6) * Math.PI * 2 + 0.2;
-      const shard = new THREE.Mesh(shardGeo, shardMat);
-      shard.scale.set(1.0 + (i % 3) * 0.28, 1.45 + (i % 2) * 0.42, 0.9);
-      const baseY = 1.4 + (i % 3) * 1.35;
-      shard.position.set(Math.cos(angle) * 30, baseY, -31 + Math.sin(angle) * 5);
-      shard.rotation.set(0.35 * (i % 2), angle, 0.2);
-      sceneryGroup.add(shard);
+    // 2. Distant Sky Mountain Range & Atmospheric Depth Veils (Lower Horizon)
+    const peakGeo = trackGeo(new THREE.ConeGeometry(8.5, 22, 6));
+    const farPeaks = [
+      [-62, -23, -82, 1.35],
+      [-48, -22, -76, 1.15],
+      [-34, -24, -72, 1.0],
+      [-18, -26, -78, 1.2],
+      [0, -27, -84, 1.35],
+      [19, -25, -78, 1.15],
+      [35, -23, -72, 1.05],
+      [49, -22, -76, 1.2],
+      [64, -23, -82, 1.35],
+    ];
+    const peakInst = new THREE.InstancedMesh(peakGeo, farMountainMat, farPeaks.length);
+    peakInst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+    peakInst.frustumCulled = false;
+    const dummy = new THREE.Object3D();
+    farPeaks.forEach(([px, py, pz, s], idx) => {
+      dummy.position.set(px, py, pz);
+      dummy.rotation.set(0, idx * 0.7, 0);
+      dummy.scale.set(s * 1.15, s, s * 0.8);
+      dummy.updateMatrix();
+      peakInst.setMatrixAt(idx, dummy.matrix);
+    });
+    peakInst.instanceMatrix.needsUpdate = true;
+    peakInst.computeBoundingSphere();
+    sceneryGroup.add(peakInst);
+
+    const veilGeo = trackGeo(new THREE.PlaneGeometry(170, 38));
+    const backVeil = new THREE.Mesh(veilGeo, mistVeilMat);
+    backVeil.position.set(0, 6, -54);
+    const horizonVeil = new THREE.Mesh(veilGeo, horizonMistMat);
+    horizonVeil.position.set(0, -18, -50);
+    sceneryGroup.add(backVeil, horizonVeil);
+
+    // Helper: Sculpted Floating Island + Temple Citadel in World XY + Z
+    const islandTopGeo = trackGeo(new THREE.CylinderGeometry(5.2, 4.4, 1.15, 10));
+    const islandRockGeo = trackGeo(new THREE.ConeGeometry(4.4, 5.4, 8));
+    islandRockGeo.rotateX(Math.PI);
+    const shardCoreGeo = trackGeo(new THREE.OctahedronGeometry(0.95, 0));
+    const colGeo = trackGeo(new THREE.CylinderGeometry(0.24, 0.3, 3.0, 8));
+    const domeGeo = trackGeo(new THREE.SphereGeometry(1.75, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2));
+    const spireRoofGeo = trackGeo(new THREE.ConeGeometry(0.82, 2.2, 6));
+    const plinthGeo = trackGeo(new THREE.BoxGeometry(6.8, 0.55, 4.4));
+    const treeTrunkGeo = trackGeo(new THREE.CylinderGeometry(0.14, 0.26, 1.6, 6));
+    const treeCrownGeo = trackGeo(new THREE.IcosahedronGeometry(0.92, 1));
+
+    const addFloatingSanctuaryIsland = (
+      x: number,
+      y: number,
+      z: number,
+      scale: number,
+      variant: 'crown_palace' | 'temple' | 'watchtower' | 'arch_islet',
+      bobPhase: number
+    ) => {
+      const grp = new THREE.Group();
+
+      const rockTop = new THREE.Mesh(islandTopGeo, marbleMat);
+      rockTop.position.y = 0;
+      const rockBot = new THREE.Mesh(islandRockGeo, rockMat);
+      rockBot.position.y = -3.2;
+      const coreCrystal = new THREE.Mesh(shardCoreGeo, crystalGlowMat);
+      coreCrystal.scale.set(0.95, 1.65, 0.95);
+      coreCrystal.position.y = -5.6;
+      grp.add(rockTop, rockBot, coreCrystal);
+
+      if (variant === 'crown_palace') {
+        const plinth = new THREE.Mesh(plinthGeo, royalGoldMat);
+        plinth.scale.set(1.25, 1.1, 1.1);
+        plinth.position.y = 0.82;
+        grp.add(plinth);
+
+        for (const cx of [-3.4, -2.0, -0.7, 0.7, 2.0, 3.4]) {
+          const col = new THREE.Mesh(colGeo, marbleMat);
+          col.position.set(cx, 2.55, 0.9);
+          grp.add(col);
+        }
+
+        const hallGeo = trackGeo(new THREE.BoxGeometry(5.6, 2.8, 3.0));
+        const hall = new THREE.Mesh(hallGeo, marbleMat);
+        hall.position.set(0, 2.45, -0.35);
+        grp.add(hall);
+
+        const dome = new THREE.Mesh(domeGeo, royalGoldMat);
+        dome.scale.set(1.35, 1.1, 1.25);
+        dome.position.set(0, 3.85, -0.35);
+        grp.add(dome);
+
+        for (const sx of [-2.85, 2.85]) {
+          const tBody = new THREE.Mesh(colGeo, marbleMat);
+          tBody.scale.set(1.7, 1.18, 1.7);
+          tBody.position.set(sx, 2.75, -0.2);
+          const tRoof = new THREE.Mesh(spireRoofGeo, royalGoldMat);
+          tRoof.position.set(sx, 5.45, -0.2);
+          grp.add(tBody, tRoof);
+        }
+
+        const haloGeo = trackGeo(new THREE.TorusGeometry(2.3, 0.09, 8, 36));
+        const halo = new THREE.Mesh(haloGeo, crystalGlowMat);
+        halo.position.set(0, 5.9, -0.35);
+        halo.rotation.x = Math.PI / 4;
+        grp.add(halo);
+      } else if (variant === 'temple') {
+        const plinth = new THREE.Mesh(plinthGeo, royalGoldMat);
+        plinth.scale.set(0.95, 1, 0.95);
+        plinth.position.y = 0.78;
+        grp.add(plinth);
+
+        for (const cx of [-2.2, -0.8, 0.8, 2.2]) {
+          const col = new THREE.Mesh(colGeo, marbleMat);
+          col.position.set(cx, 2.4, 0.65);
+          grp.add(col);
+        }
+        const roof = new THREE.Mesh(domeGeo, royalGoldMat);
+        roof.scale.set(1.3, 0.95, 1.1);
+        roof.position.set(0, 3.85, 0);
+        grp.add(roof);
+
+        const trunk = new THREE.Mesh(treeTrunkGeo, rockMat);
+        trunk.position.set(-3.3, 1.3, 0.4);
+        const crown = new THREE.Mesh(treeCrownGeo, emeraldCanopyMat);
+        crown.position.set(-3.3, 2.45, 0.4);
+        grp.add(trunk, crown);
+      } else if (variant === 'watchtower') {
+        const tower = new THREE.Mesh(colGeo, marbleMat);
+        tower.scale.set(3.2, 1.45, 3.2);
+        tower.position.y = 2.65;
+        const cap = new THREE.Mesh(spireRoofGeo, royalGoldMat);
+        cap.scale.set(1.65, 1.4, 1.65);
+        cap.position.y = 6.1;
+        const orb = new THREE.Mesh(shardCoreGeo, crystalGlowMat);
+        orb.scale.setScalar(0.65);
+        orb.position.y = 7.9;
+        grp.add(tower, cap, orb);
+
+        const trunk = new THREE.Mesh(treeTrunkGeo, rockMat);
+        trunk.position.set(2.9, 1.25, 0.4);
+        const crown = new THREE.Mesh(treeCrownGeo, emeraldCanopyMat);
+        crown.position.set(2.9, 2.35, 0.4);
+        grp.add(trunk, crown);
+      } else {
+        for (const ax of [-1.45, 1.45]) {
+          const pillar = new THREE.Mesh(colGeo, marbleMat);
+          pillar.scale.set(1.35, 0.95, 1.35);
+          pillar.position.set(ax, 1.95, 0);
+          grp.add(pillar);
+        }
+        const arch = new THREE.Mesh(
+          trackGeo(new THREE.TorusGeometry(1.5, 0.28, 8, 20, Math.PI)),
+          royalGoldMat
+        );
+        arch.position.set(0, 3.25, 0);
+        grp.add(arch);
+      }
+
+      grp.scale.setScalar(scale);
+      grp.position.set(x, y, z);
+      sceneryGroup.add(grp);
+
       floatingProps.push({
-        mesh: shard,
-        baseY,
-        speed: 0.75 + (i % 3) * 0.16,
-        phase: i * 0.9,
-        spinY: 0.12,
-        spinZ: 0.04,
-      });
-    }
-
-    // Floating sky terraces with multi-branched blossom trees
-    const islandTopGeo = trackGeo(new THREE.CylinderGeometry(3.5, 2.2, 1.2, 8));
-    const islandBotGeo = trackGeo(new THREE.ConeGeometry(2.2, 3.2, 8));
-    islandBotGeo.rotateX(Math.PI);
-    const tTrunkGeo = trackGeo(new THREE.CylinderGeometry(0.18, 0.36, 2.2, 7));
-    const tBranchGeo = trackGeo(new THREE.CylinderGeometry(0.09, 0.16, 1.35, 6));
-    const tCrownGeo = trackGeo(new THREE.IcosahedronGeometry(1.15, 1));
-
-    for (let i = 0; i < 8; i++) {
-      const ang = (i / 8) * Math.PI * 2 + layoutAngleOffset * 0.3;
-      if (Math.abs(Math.atan2(Math.sin(ang + Math.PI / 2), Math.cos(ang + Math.PI / 2))) < 0.35) continue;
-      const dist = 25 + (i % 2) * 4;
-      const terrace = new THREE.Group();
-      const top = new THREE.Mesh(islandTopGeo, stoneMat);
-      const bot = new THREE.Mesh(islandBotGeo, emeraldMat);
-      bot.position.y = -2.2;
-      const tTrunk = new THREE.Mesh(tTrunkGeo, barkMat);
-      tTrunk.position.y = 1.5;
-
-      const br1 = new THREE.Mesh(tBranchGeo, barkMat);
-      br1.position.set(0.45, 2.35, 0.25);
-      br1.rotation.z = -0.58;
-      const br2 = new THREE.Mesh(tBranchGeo, barkMat);
-      br2.position.set(-0.45, 2.45, -0.2);
-      br2.rotation.z = 0.54;
-
-      const c1 = new THREE.Mesh(tCrownGeo, sakuraMat);
-      c1.scale.set(1.25, 0.8, 1.2);
-      c1.position.set(0, 3.25, 0);
-      const c2 = new THREE.Mesh(tCrownGeo, emeraldMat);
-      c2.scale.set(0.85, 0.7, 0.85);
-      c2.position.set(0.95, 2.9, 0.45);
-      const c3 = new THREE.Mesh(tCrownGeo, sakuraMat);
-      c3.scale.set(0.8, 0.65, 0.8);
-      c3.position.set(-0.9, 2.95, -0.35);
-
-      terrace.add(top, bot, tTrunk, br1, br2, c1, c2, c3);
-      const baseY = 1.4 + (i % 3) * 1.3;
-      terrace.position.set(Math.cos(ang) * dist, baseY, Math.sin(ang) * dist);
-      sceneryGroup.add(terrace);
-      floatingProps.push({
-        mesh: terrace,
-        baseY,
-        speed: 0.9 + (i % 3) * 0.2,
-        phase: i * 1.1,
+        mesh: grp,
+        baseY: y,
+        speed: 0.65 + (bobPhase % 3) * 0.14,
+        phase: bobPhase,
         spinY: 0,
-        spinZ: 0,
+        spinZ: 0.012,
       });
+    };
+
+    // Crown Sky Palace above the board's top horizon (visible above board on mobile & peeking on desktop)
+    addFloatingSanctuaryIsland(0, 18.6, -34, 1.15, 'crown_palace', 0.3);
+
+    // Twin Flanking Floating Sanctuaries (visible cleanly to Left & Right of board on Desktop)
+    addFloatingSanctuaryIsland(-25.5, 2.8, -33, 1.05, 'temple', 1.4);
+    addFloatingSanctuaryIsland(25.5, 2.2, -35, 1.05, 'watchtower', 2.6);
+
+    // Distant Upper & Lower Sky Kingdom Islands (depth & vertical mobile vista)
+    addFloatingSanctuaryIsland(-14.5, -21.8, -34, 0.78, 'arch_islet', 3.5);
+    addFloatingSanctuaryIsland(13.5, -22.5, -36, 0.75, 'temple', 4.4);
+    addFloatingSanctuaryIsland(-34.0, 14.5, -48, 0.72, 'watchtower', 5.1);
+    addFloatingSanctuaryIsland(34.5, 14.0, -50, 0.72, 'temple', 0.9);
+
+    // Twin soft waterfalls descending gracefully from the Crown Sky Palace flanks
+    const waterfallTexture = trackTex(createFlowingWaterTexture('waterfall', maxAniso));
+    waterfallTexture.repeat.set(1.0, 2.2);
+    flowingTextures.push({ texture: waterfallTexture, speedU: 0, speedV: -1.1 });
+    const waterfallMat = trackMat(
+      new THREE.MeshBasicMaterial({
+        map: waterfallTexture,
+        color: 0xbae6fd,
+        transparent: true,
+        opacity: 0.42,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      })
+    );
+    const waterfallGeo = trackGeo(new THREE.PlaneGeometry(1.75, 11.5));
+    for (const wx of [-4.2, 4.2]) {
+      const wf = new THREE.Mesh(waterfallGeo, waterfallMat);
+      wf.position.set(wx, 12.6, -34.5);
+      sceneryGroup.add(wf);
     }
 
-    addTempleRuin(24, 0, true, stoneMat, emeraldMat, goldMat, flameMat, 0.95);
-    addTempleRuin(-24, 0, true, stoneMat, emeraldMat, goldMat, flameMat, 0.95);
+    // 3. Sweeping Suspended Sky Viaduct Bridges arching across upper flanks
+    const addSkyBridge = (
+      p0: THREE.Vector3,
+      p1: THREE.Vector3,
+      p2: THREE.Vector3
+    ) => {
+      const curve = new THREE.QuadraticBezierCurve3(p0, p1, p2);
+      const deckGeo = trackGeo(new THREE.TubeGeometry(curve, 24, 0.42, 6, false));
+      const railGeo = trackGeo(new THREE.TubeGeometry(curve, 24, 0.16, 5, false));
+      const deck = new THREE.Mesh(deckGeo, marbleMat);
+      const rail = new THREE.Mesh(railGeo, royalGoldMat);
+      rail.position.y = 0.52;
+      sceneryGroup.add(deck, rail);
+
+      const postGeo = trackGeo(new THREE.BoxGeometry(0.22, 1.3, 0.22));
+      const posts = new THREE.InstancedMesh(postGeo, royalGoldMat, 8);
+      for (let i = 0; i < 8; i++) {
+        const pt = curve.getPoint((i + 0.5) / 8);
+        dummy.position.set(pt.x, pt.y + 0.35, pt.z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        posts.setMatrixAt(i, dummy.matrix);
+      }
+      posts.instanceMatrix.needsUpdate = true;
+      sceneryGroup.add(posts);
+    };
+
+    addSkyBridge(
+      new THREE.Vector3(-22.5, 5.2, -33.5),
+      new THREE.Vector3(-13.8, 15.2, -34.2),
+      new THREE.Vector3(-5.5, 18.4, -34.0)
+    );
+    addSkyBridge(
+      new THREE.Vector3(5.5, 18.4, -34.0),
+      new THREE.Vector3(14.0, 15.0, -34.6),
+      new THREE.Vector3(22.5, 4.8, -34.8)
+    );
+
+    // 4. Layered Volumetric-Style Cloud Banks (Single InstancedMesh, avoiding center tiles)
+    const cloudPuffGeo = trackGeo(new THREE.IcosahedronGeometry(2.6, 1));
+    const cloudMat = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0xd8e8ff,
+        emissive: 0x3b588f,
+        emissiveIntensity: 0.22,
+        roughness: 0.94,
+        metalness: 0.0,
+        transparent: true,
+        opacity: 0.78,
+        depthWrite: false,
+      })
+    );
+    const cloudClusters: Array<[number, number, number, number]> = [
+      [-32, -17.5, -30, 1.45],
+      [-20, -19.2, -36, 1.3],
+      [-7, -20.5, -38, 1.25],
+      [7, -20.8, -39, 1.28],
+      [21, -18.8, -35, 1.35],
+      [33, -17.0, -31, 1.5],
+      [-34, 10.5, -42, 1.2],
+      [34, 9.5, -43, 1.22],
+      [-21, 21.5, -45, 1.1],
+      [21, 21.0, -46, 1.12],
+      [-44, -4.0, -48, 1.55],
+      [44, -5.0, -48, 1.55],
+    ];
+    const cloudInst = new THREE.InstancedMesh(
+      cloudPuffGeo,
+      cloudMat,
+      cloudClusters.length * 4
+    );
+    cloudInst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+    cloudInst.frustumCulled = false;
+    let cIdx = 0;
+    cloudClusters.forEach(([cx, cy, cz, cs], ci) => {
+      for (let p = 0; p < 4; p++) {
+        const ox = (p - 1.5) * 2.2 * cs;
+        const oy = ((p % 2) * 0.7 - 0.2) * cs;
+        dummy.position.set(cx + ox, cy + oy, cz + (p % 2) * 0.8);
+        dummy.rotation.set(0.2 * ci, p * 0.6, 0);
+        const puffScale = cs * (p === 1 || p === 2 ? 1.15 : 0.82);
+        dummy.scale.set(puffScale * 1.45, puffScale * 0.72, puffScale * 0.9);
+        dummy.updateMatrix();
+        cloudInst.setMatrixAt(cIdx++, dummy.matrix);
+      }
+    });
+    cloudInst.count = cIdx;
+    cloudInst.instanceMatrix.needsUpdate = true;
+    cloudInst.computeBoundingSphere();
+    sceneryGroup.add(cloudInst);
+
+    // 5. Graceful Sky Birds gliding through upper wings
+    const wingGeo = trackGeo(new THREE.BoxGeometry(0.95, 0.05, 0.34));
+    const birdMat = trackMat(
+      new THREE.MeshBasicMaterial({ color: 0xfef3c7 })
+    );
+    for (let b = 0; b < 4; b++) {
+      const bird = new THREE.Group();
+      const wL = new THREE.Mesh(wingGeo, birdMat);
+      wL.position.x = -0.45;
+      wL.rotation.z = 0.25;
+      const wR = new THREE.Mesh(wingGeo, birdMat);
+      wR.position.x = 0.45;
+      wR.rotation.z = -0.25;
+      bird.add(wL, wR);
+      const bx = b < 2 ? -21 - b * 5 : 21 + (b - 2) * 5;
+      const by = 13 + (b % 2) * 4.5;
+      bird.position.set(bx, by, -28 - b * 2);
+      sceneryGroup.add(bird);
+      floatingProps.push({
+        mesh: bird,
+        baseY: by,
+        speed: 2.2 + b * 0.35,
+        phase: b * 1.4,
+        spinY: 0,
+        spinZ: 0.14,
+      });
+    }
   } else {
     // Volcanic Dragon Caldera
     const basaltMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x292524, roughness: 0.92 }));
@@ -1243,7 +1484,7 @@ export function buildAdventureScenery(ctx: SceneryBuildContext): AdventureBiomeI
   }
 
   // Boss Level Grand Colonnade (Every 20th Level: 20, 40, 60, 80, 100)
-  if (isBoss) {
+  if (isBoss && biome !== 'sky_sanctuary') {
     const pillarMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 }));
     const bossGoldMat = trackMat(
       new THREE.MeshStandardMaterial({

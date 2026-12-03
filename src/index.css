@@ -769,7 +769,7 @@
 @media(max-width:640px){
   .astra-roll-dice-pod{
     left:50%!important;right:auto!important;top:auto!important;bottom:max(8px,env(safe-area-inset-bottom))!important;
-    transform:translateX(-50%)!important;width:min(190px,54vw)!important;
-    padding:7px!important;gap:5px!important;
+    transform:translateX(-50%)!important;width:min(312px,calc(100vw - 20px))!important;
+    padding:7px 9px!important;gap:5px!important;
   }
 }

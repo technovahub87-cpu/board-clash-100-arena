@@ -15,12 +15,18 @@ import {
   createSkyDomeTexture,
   createTileTopTexture,
   getBiomeAtmosphere,
+  resolveAdventureBiome,
 } from './proceduralTextures';
 import {
   buildAdventureScenery,
   FlowingTextureHandle,
   SceneryFloatingProp,
 } from './adventureScenery';
+import {
+  buildLayeredTileBezels,
+  buildRaisedGoldNumerals,
+  buildRoyalBoardFrame,
+} from './royalBoardAssets';
 
 const _vec3A = new THREE.Vector3();
 const _vec3B = new THREE.Vector3();
@@ -155,6 +161,10 @@ export class ArenaEngine {
   private deckRimMat!: THREE.MeshStandardMaterial;
 
   private portalRings: THREE.Mesh[] = [];
+  private activePlayerRingMesh: THREE.Mesh | null = null;
+  private activeEventRingMesh: THREE.Mesh | null = null;
+  private activeEventRingMat: THREE.MeshStandardMaterial | null = null;
+  private activeEventTileNum: number | null = null;
   private floatingProps: SceneryFloatingProp[] = [];
   private flowingTextures: FlowingTextureHandle[] = [];
 
@@ -272,7 +282,7 @@ export class ArenaEngine {
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.toneMappingExposure = 1.0;
     this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -296,15 +306,16 @@ export class ArenaEngine {
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     pmrem.dispose();
 
+    const initCamZ = this.computeCameraDistance(width / height);
     this.camera = new THREE.PerspectiveCamera(42, width / height, 0.2, 420);
-    this.camera.position.set(0, 0, width < height ? 68 : 38.5);
+    this.camera.position.set(0, 0, initCamZ);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = false;
     this.controls.enabled = false;
     this.controls.dampingFactor = 0.08;
-    this.controls.minDistance = width < height ? 68 : 38.5;
-    this.controls.maxDistance = width < height ? 68 : 38.5;
+    this.controls.minDistance = initCamZ;
+    this.controls.maxDistance = initCamZ;
     this.controls.minPolarAngle = 0.12;
     this.controls.maxPolarAngle = Math.PI / 2.25;
     this.controls.screenSpacePanning = false;
@@ -353,12 +364,21 @@ export class ArenaEngine {
     this.startLoop();
   }
 
+  private computeCameraDistance(aspect: number): number {
+    const halfTan = Math.tan(THREE.MathUtils.degToRad(21));
+    if (aspect < 1) {
+      const safeAspect = Math.max(0.42, aspect);
+      return Math.max(68, 15.1 / (halfTan * safeAspect));
+    }
+    return Math.max(39.4, 15.05 / halfTan);
+  }
+
   private setupLights() {
-    this.hemiLight = new THREE.HemisphereLight(0x86efac, 0x14532d, 1.05);
+    this.hemiLight = new THREE.HemisphereLight(0xa5d8ff, 0x162d52, 0.92);
     this.scene.add(this.hemiLight);
 
-    this.keyLight = new THREE.DirectionalLight(0xfffbeb, 2.4);
-    this.keyLight.position.set(16, 28, 18);
+    this.keyLight = new THREE.DirectionalLight(0xfffbeb, 1.52);
+    this.keyLight.position.set(6, 10, 34);
     this.keyLight.castShadow = !this.isSoftwareGl;
     this.keyLight.shadow.mapSize.set(2048, 2048);
     this.keyLight.shadow.camera.near = 2;
@@ -372,8 +392,8 @@ export class ArenaEngine {
     this.keyLight.shadow.normalBias = 0.02;
     this.scene.add(this.keyLight);
 
-    this.rimLight = new THREE.DirectionalLight(0x2dd4bf, 1.0);
-    this.rimLight.position.set(-18, 14, -22);
+    this.rimLight = new THREE.DirectionalLight(0x38bdf8, 0.62);
+    this.rimLight.position.set(-16, 12, -20);
     this.scene.add(this.rimLight);
   }
 
@@ -1021,22 +1041,22 @@ export class ArenaEngine {
     this.particleBaseY = new Float32Array(count);
 
     for (let i = 0; i < count; i++) {
-      const r = 12 + Math.random() * 26;
-      const a = Math.random() * Math.PI * 2;
-      positions[i * 3] = Math.cos(a) * r;
-      const py = 1.2 + Math.random() * 10;
-      positions[i * 3 + 1] = py;
-      this.particleBaseY[i] = py;
-      positions[i * 3 + 2] = Math.sin(a) * r;
+      const side = i % 2 === 0 ? -1 : 1;
+      const bandX = side * (16 + Math.random() * 24);
+      const bandY = (Math.random() - 0.5) * 34;
+      positions[i * 3] = bandX;
+      positions[i * 3 + 1] = bandY;
+      this.particleBaseY[i] = bandY;
+      positions[i * 3 + 2] = -8 - Math.random() * 28;
     }
 
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     this.particleMat = new THREE.PointsMaterial({
       color: 0xa3e635,
-      size: 0.3,
+      size: 0.28,
       transparent: true,
-      opacity: 0.78,
+      opacity: 0.65,
       sizeAttenuation: true,
       depthWrite: false,
     });
@@ -1062,12 +1082,14 @@ export class ArenaEngine {
 
   private applyTheme(theme: LevelTheme, levelNum = 1) {
     const atmo = getBiomeAtmosphere(theme, levelNum);
-    // Reuse the same deep-blue, nebula-and-stars visual language as the
-    // Astra Roll splash and main menu. No level-specific sky, moon or planet.
-    this.scene.background = new THREE.Color(0x03091d);
+    const biome = resolveAdventureBiome(theme.sceneryStyle, levelNum);
+    const isSkyKingdom = biome === 'sky_sanctuary';
+
+    this.scene.background = new THREE.Color(isSkyKingdom ? 0x071535 : 0x03091d);
     this.scene.fog = null;
     this.skyDome.visible = true;
-    this.menuStarfield.visible = true;
+    this.menuStarfield.visible = !isSkyKingdom;
+    this.sceneryGroup.visible = isSkyKingdom;
 
     if (this.backdropMat.map) {
       this.backdropMat.map.dispose();
@@ -1080,7 +1102,6 @@ export class ArenaEngine {
     this.skyMat.color.setHex(0xffffff);
     this.skyMat.needsUpdate = true;
 
-    // Keep the arena floor hidden; the cosmic backdrop stays visually clean.
     const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
     if (this.arenaFloorMat.map) this.arenaFloorMat.map.dispose();
     this.arenaFloorMat.map = createArenaFloorTexture(theme, maxAniso, levelNum);
@@ -1093,17 +1114,22 @@ export class ArenaEngine {
     this.deckRimMat.emissive.setHex(atmo.deckRimHex);
 
     this.keyLight.color.setHex(atmo.keyLightHex);
-    this.keyLight.intensity = atmo.keyIntensity;
+    this.keyLight.intensity = THREE.MathUtils.clamp(atmo.keyIntensity * 0.66, 1.38, 1.58);
     this.hemiLight.color.setHex(atmo.hemiSkyHex);
     this.hemiLight.groundColor.setHex(atmo.hemiGroundHex);
     this.rimLight.color.setHex(atmo.rimLightHex);
-    this.particleMat.color.setHex(atmo.particleHex);
+    this.particleMat.color.setHex(isSkyKingdom ? 0xfde68a : atmo.particleHex);
+    this.particleMat.opacity = isSkyKingdom ? 0.52 : 0.68;
   }
   private clearBoardGroup() {
     while (this.boardGroup.children.length > 0) {
       this.boardGroup.remove(this.boardGroup.children[0]);
     }
     this.portalRings = [];
+    this.activePlayerRingMesh = null;
+    this.activeEventRingMesh = null;
+    this.activeEventRingMat = null;
+    this.activeEventTileNum = null;
     this.boardTextures.forEach((t) => t.dispose());
     this.boardGeometries.forEach((g) => g.dispose());
     this.boardMaterials.forEach((m) => m.dispose());
@@ -1128,123 +1154,126 @@ export class ArenaEngine {
     slabGeo.rotateX(Math.PI / 2);
     this.boardGeometries.push(slabGeo);
 
-    const topPlaneGeo = new THREE.PlaneGeometry(2.24, 2.24);
+    const topPlaneGeo = new THREE.PlaneGeometry(2.06, 2.06);
     topPlaneGeo.rotateX(-Math.PI / 2);
     this.boardGeometries.push(topPlaneGeo);
 
     const slabMats: Record<string, THREE.MeshStandardMaterial> = {
       normal: new THREE.MeshStandardMaterial({
-        color: 0x102b4a,
-        roughness: 0.18,
-        metalness: 0.94,
+        color: 0x0e2c5a,
+        roughness: 0.42,
+        metalness: 0.38,
+        envMapIntensity: 0.52,
       }),
       start: new THREE.MeshStandardMaterial({
         color: 0x0284c7,
-        roughness: 0.28,
-        metalness: 0.6,
+        roughness: 0.38,
+        metalness: 0.45,
+        envMapIntensity: 0.55,
       }),
       finish: new THREE.MeshStandardMaterial({
-        color: 0xd97706,
-        emissive: 0x92400e,
-        emissiveIntensity: 0.35,
-        roughness: 0.22,
-        metalness: 0.85,
+        color: 0xb7791f,
+        emissive: 0x613808,
+        emissiveIntensity: 0.18,
+        roughness: 0.32,
+        metalness: 0.68,
+        envMapIntensity: 0.6,
       }),
       boost: new THREE.MeshStandardMaterial({
-        color: 0x059669,
+        color: 0x047857,
         emissive: 0x064e3b,
-        emissiveIntensity: 0.3,
-        roughness: 0.28,
-        metalness: 0.55,
+        emissiveIntensity: 0.16,
+        roughness: 0.38,
+        metalness: 0.44,
       }),
       riddle: new THREE.MeshStandardMaterial({
-        color: 0x0d9488,
-        emissive: 0x115e59,
-        emissiveIntensity: 0.4,
-        roughness: 0.25,
-        metalness: 0.62,
+        color: 0x6b21a8,
+        emissive: 0x3b0764,
+        emissiveIntensity: 0.18,
+        roughness: 0.36,
+        metalness: 0.46,
       }),
       puzzle: new THREE.MeshStandardMaterial({
-        color: 0x4f46e5,
-        emissive: 0x312e81,
-        emissiveIntensity: 0.42,
-        roughness: 0.25,
-        metalness: 0.62,
+        color: 0x5b21b6,
+        emissive: 0x2e1065,
+        emissiveIntensity: 0.18,
+        roughness: 0.36,
+        metalness: 0.46,
       }),
       minigame: new THREE.MeshStandardMaterial({
         color: 0xa21caf,
         emissive: 0x701a75,
-        emissiveIntensity: 0.48,
-        roughness: 0.22,
-        metalness: 0.68,
+        emissiveIntensity: 0.2,
+        roughness: 0.34,
+        metalness: 0.5,
       }),
       risk: new THREE.MeshStandardMaterial({
         color: 0xb45309,
         emissive: 0x7c2d12,
-        emissiveIntensity: 0.45,
-        roughness: 0.26,
-        metalness: 0.58,
+        emissiveIntensity: 0.18,
+        roughness: 0.36,
+        metalness: 0.46,
       }),
       clash: new THREE.MeshStandardMaterial({
-        color: 0xbe123c,
-        emissive: 0x881337,
-        emissiveIntensity: 0.48,
-        roughness: 0.24,
-        metalness: 0.65,
+        color: 0x991b1b,
+        emissive: 0x450a0a,
+        emissiveIntensity: 0.2,
+        roughness: 0.34,
+        metalness: 0.48,
       }),
       lion: new THREE.MeshStandardMaterial({
-        color: 0xc2410c,
-        emissive: 0x7c2d12,
-        emissiveIntensity: 0.35,
-        roughness: 0.32,
-        metalness: 0.45,
+        color: 0x881337,
+        emissive: 0x4c0519,
+        emissiveIntensity: 0.18,
+        roughness: 0.4,
+        metalness: 0.38,
       }),
       mud: new THREE.MeshStandardMaterial({
         color: 0x78350f,
-        roughness: 0.85,
+        roughness: 0.78,
         metalness: 0.1,
       }),
       portal: new THREE.MeshStandardMaterial({
         color: 0x2563eb,
         emissive: 0x1e40af,
-        emissiveIntensity: 0.45,
-        roughness: 0.22,
-        metalness: 0.68,
+        emissiveIntensity: 0.2,
+        roughness: 0.34,
+        metalness: 0.5,
       }),
       trap: new THREE.MeshStandardMaterial({
-        color: 0xbe123c,
+        color: 0x9f1239,
         emissive: 0x4c0519,
-        emissiveIntensity: 0.35,
-        roughness: 0.32,
-        metalness: 0.45,
+        emissiveIntensity: 0.18,
+        roughness: 0.4,
+        metalness: 0.38,
       }),
       gotostart: new THREE.MeshStandardMaterial({
         color: 0x7f1d1d,
         emissive: 0x450a0a,
-        emissiveIntensity: 0.45,
-        roughness: 0.28,
-        metalness: 0.52,
+        emissiveIntensity: 0.18,
+        roughness: 0.38,
+        metalness: 0.42,
       }),
       star: new THREE.MeshStandardMaterial({
         color: 0xb45309,
         emissive: 0x78350f,
-        emissiveIntensity: 0.35,
-        roughness: 0.24,
-        metalness: 0.78,
+        emissiveIntensity: 0.18,
+        roughness: 0.32,
+        metalness: 0.62,
       }),
       chest: new THREE.MeshStandardMaterial({
-        color: 0x6d28d9,
-        emissive: 0x4c1d95,
-        emissiveIntensity: 0.45,
-        roughness: 0.22,
-        metalness: 0.65,
+        color: 0x926012,
+        emissive: 0x4a2c04,
+        emissiveIntensity: 0.18,
+        roughness: 0.34,
+        metalness: 0.62,
       }),
       wind: new THREE.MeshStandardMaterial({
         color: 0x0e7490,
         emissive: 0x155e75,
-        emissiveIntensity: 0.42,
-        roughness: 0.25,
-        metalness: 0.62,
+        emissiveIntensity: 0.18,
+        roughness: 0.36,
+        metalness: 0.48,
       }),
     };
     Object.values(slabMats).forEach((m) => this.boardMaterials.push(m));
@@ -1252,49 +1281,49 @@ export class ArenaEngine {
     const railMat = new THREE.MeshStandardMaterial({
       color: theme.deckRimHex,
       emissive: theme.deckRimHex,
-      emissiveIntensity: 0.4,
-      roughness: 0.3,
-      metalness: 0.68,
+      emissiveIntensity: 0.18,
+      roughness: 0.38,
+      metalness: 0.55,
     });
     const portalMat = new THREE.MeshStandardMaterial({
       color: 0x60a5fa,
       emissive: 0x38bdf8,
-      emissiveIntensity: 1.1,
-      roughness: 0.2,
-      metalness: 0.5,
+      emissiveIntensity: 0.52,
+      roughness: 0.28,
+      metalness: 0.45,
     });
     const windMat = new THREE.MeshStandardMaterial({
       color: 0x22d3ee,
       emissive: 0x06b6d4,
-      emissiveIntensity: 0.9,
-      roughness: 0.2,
-      metalness: 0.55,
+      emissiveIntensity: 0.48,
+      roughness: 0.28,
+      metalness: 0.45,
     });
     const chestBodyMat = new THREE.MeshStandardMaterial({
       color: 0xb45309,
-      roughness: 0.35,
-      metalness: 0.45,
+      roughness: 0.4,
+      metalness: 0.38,
     });
     const chestGoldMat = new THREE.MeshStandardMaterial({
       color: 0xfacc15,
       emissive: 0xd97706,
-      emissiveIntensity: 0.5,
-      roughness: 0.2,
-      metalness: 0.85,
+      emissiveIntensity: 0.28,
+      roughness: 0.28,
+      metalness: 0.72,
     });
     const lionBadgeMat = new THREE.MeshStandardMaterial({
       color: 0xf97316,
       emissive: 0xea580c,
-      emissiveIntensity: 0.6,
-      roughness: 0.3,
-      metalness: 0.7,
+      emissiveIntensity: 0.32,
+      roughness: 0.34,
+      metalness: 0.55,
     });
     const goToStartMat = new THREE.MeshStandardMaterial({
       color: 0xef4444,
       emissive: 0xdc2626,
-      emissiveIntensity: 0.8,
-      roughness: 0.25,
-      metalness: 0.6,
+      emissiveIntensity: 0.42,
+      roughness: 0.32,
+      metalness: 0.48,
     });
     this.boardMaterials.push(
       railMat,
@@ -1321,87 +1350,20 @@ export class ArenaEngine {
       chestLidGeo
     );
 
-    // Levels 1–10: add a premium, instanced gold inlay around every stone tile.
-    // Instancing keeps the decorative upgrade to a single draw call on mobile.
-    const useAncientTileTrim =
-      theme.id >= 1 && theme.id <= 10 && theme.sceneryStyle === 'arcade';
-    const tileTrimGeo = useAncientTileTrim
-      ? new THREE.BoxGeometry(2.04, 0.045, 0.045)
-      : null;
-    const tileTrimMat = useAncientTileTrim
-      ? new THREE.MeshStandardMaterial({
-          color: 0xe8c878,
-          emissive: 0x8a5a18,
-          emissiveIntensity: 0.22,
-          roughness: 0.24,
-          metalness: 0.92,
-        })
-      : null;
-    if (tileTrimGeo && tileTrimMat) {
-      this.boardGeometries.push(tileTrimGeo);
-      this.boardMaterials.push(tileTrimMat);
-    }
-    const tileTrimMesh =
-      tileTrimGeo && tileTrimMat
-        ? new THREE.InstancedMesh(tileTrimGeo, tileTrimMat, tiles.length * 4)
-        : null;
-    if (tileTrimMesh) {
-      tileTrimMesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
-      tileTrimMesh.frustumCulled = false;
-    }
-    // Small raised brass corner studs make each tile read as a carved,
-    // hand-built stone plate instead of a flat square with a printed border.
-    const cornerStudGeo = useAncientTileTrim
-      ? new THREE.IcosahedronGeometry(0.075, 1)
-      : null;
-    const cornerStudMat = useAncientTileTrim
-      ? new THREE.MeshStandardMaterial({
-          color: 0xd6ad58,
-          emissive: 0x5c3b12,
-          emissiveIntensity: 0.12,
-          roughness: 0.3,
-          metalness: 0.9,
-        })
-      : null;
-    if (cornerStudGeo && cornerStudMat) {
-      this.boardGeometries.push(cornerStudGeo);
-      this.boardMaterials.push(cornerStudMat);
-    }
-    const cornerStudMesh =
-      cornerStudGeo && cornerStudMat
-        ? new THREE.InstancedMesh(cornerStudGeo, cornerStudMat, tiles.length * 4)
-        : null;
-    if (cornerStudMesh) {
-      cornerStudMesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
-      cornerStudMesh.frustumCulled = false;
-    }
-    const trimTransform = new THREE.Object3D();
-    let trimInstance = 0;
-    let studInstance = 0;
+    const trackBoardGeo = <T extends THREE.BufferGeometry>(g: T): T => {
+      this.boardGeometries.push(g);
+      return g;
+    };
+    const trackBoardMat = <T extends THREE.Material>(m: T): T => {
+      this.boardMaterials.push(m);
+      return m;
+    };
 
-    // A raised champagne-gold perimeter frame gives the whole vertical board
-    // the same premium, machined-metal finish as the main menu.
-    const outerFrameMat = new THREE.MeshStandardMaterial({
-      color: 0xd5a84f,
-      emissive: 0x684512,
-      emissiveIntensity: 0.24,
-      roughness: 0.22,
-      metalness: 0.94,
-    });
-    this.boardMaterials.push(outerFrameMat);
-    const frameBars = [
-      { geo: new THREE.BoxGeometry(28.55, 0.24, 0.24), pos: [0, 0.42, -14.08] },
-      { geo: new THREE.BoxGeometry(28.55, 0.24, 0.24), pos: [0, 0.42, 14.08] },
-      { geo: new THREE.BoxGeometry(0.24, 0.24, 28.55), pos: [-14.08, 0.42, 0] },
-      { geo: new THREE.BoxGeometry(0.24, 0.24, 28.55), pos: [14.08, 0.42, 0] },
-    ];
-    frameBars.forEach(({ geo, pos }) => {
-      this.boardGeometries.push(geo);
-      const bar = new THREE.Mesh(geo, outerFrameMat);
-      bar.position.set(pos[0], pos[1], pos[2]);
-      bar.castShadow = true;
-      this.boardGroup.add(bar);
-    });
+    // Pillars 1 & 2: Instanced champagne-gold layered tile bezels + studs,
+    // physically raised 3D gold numerals (1-100), and full royal architectural board frame.
+    buildLayeredTileBezels(tiles, this.boardGroup, trackBoardGeo, trackBoardMat);
+    buildRaisedGoldNumerals(tiles, this.boardGroup, trackBoardGeo, trackBoardMat);
+    buildRoyalBoardFrame(this.boardGroup, trackBoardGeo, trackBoardMat);
 
     for (let i = 0; i < tiles.length; i++) {
       const tile = tiles[i];
@@ -1420,13 +1382,15 @@ export class ArenaEngine {
         tile.linkTo
       );
       this.boardTextures.push(tex);
+      const isSpecialTile = tile.type !== 'normal';
       const topMat = new THREE.MeshStandardMaterial({
         map: tex,
         color: 0xffffff,
-        roughness: 0.11,
-        metalness: 1.0,
-        emissive: 0x140b00,
-        emissiveIntensity: 0.12,
+        roughness: isSpecialTile ? 0.44 : 0.54,
+        metalness: isSpecialTile ? 0.16 : 0.14,
+        envMapIntensity: isSpecialTile ? 0.45 : 0.38,
+        emissive: isSpecialTile ? (slabMats[tile.type]?.color ?? 0x0b1d38) : 0x000000,
+        emissiveIntensity: isSpecialTile ? 0.08 : 0,
         polygonOffset: true,
         polygonOffsetFactor: -1,
         polygonOffsetUnits: -1,
@@ -1437,33 +1401,6 @@ export class ArenaEngine {
       topDecal.position.set(tile.x, 0.325, tile.z);
       topDecal.receiveShadow = true;
       this.boardGroup.add(topDecal);
-
-      if (tileTrimMesh) {
-        const edgeOffset = 1.04;
-        const edgeY = 0.37;
-        const addTrimInstance = (x: number, z: number, rotationY: number) => {
-          trimTransform.position.set(x, edgeY, z);
-          trimTransform.rotation.set(0, rotationY, 0);
-          trimTransform.updateMatrix();
-          tileTrimMesh.setMatrixAt(trimInstance++, trimTransform.matrix);
-        };
-        addTrimInstance(tile.x, tile.z - edgeOffset, 0);
-        addTrimInstance(tile.x, tile.z + edgeOffset, 0);
-        addTrimInstance(tile.x - edgeOffset, tile.z, Math.PI / 2);
-        addTrimInstance(tile.x + edgeOffset, tile.z, Math.PI / 2);
-        if (cornerStudMesh) {
-          for (const cx of [-0.91, 0.91]) {
-            for (const cz of [-0.91, 0.91]) {
-              trimTransform.position.set(tile.x + cx, 0.405, tile.z + cz);
-              trimTransform.rotation.set(0.22, Math.PI / 4, 0.18);
-              trimTransform.scale.set(1, 0.82, 1);
-              trimTransform.updateMatrix();
-              cornerStudMesh.setMatrixAt(studInstance++, trimTransform.matrix);
-            }
-          }
-          trimTransform.scale.set(1, 1, 1);
-        }
-      }
 
       if (i < tiles.length - 1) {
         const next = tiles[i + 1];
@@ -1480,11 +1417,11 @@ export class ArenaEngine {
       if (tile.type === 'riddle') {
         const gemGeo = new THREE.OctahedronGeometry(0.16, 0);
         const gemMat = new THREE.MeshStandardMaterial({
-          color: 0x5eead4,
-          emissive: 0x14b8a6,
-          emissiveIntensity: 0.9,
-          roughness: 0.18,
-          metalness: 0.72,
+          color: 0xe9d5ff,
+          emissive: 0xa855f7,
+          emissiveIntensity: 0.48,
+          roughness: 0.22,
+          metalness: 0.55,
         });
         this.boardGeometries.push(gemGeo);
         this.boardMaterials.push(gemMat);
@@ -1494,11 +1431,11 @@ export class ArenaEngine {
       } else if (tile.type === 'puzzle') {
         const cubeGeo = new THREE.BoxGeometry(0.24, 0.24, 0.24);
         const cubeMat = new THREE.MeshStandardMaterial({
-          color: 0xa5b4fc,
-          emissive: 0x6366f1,
-          emissiveIntensity: 0.85,
-          roughness: 0.22,
-          metalness: 0.7,
+          color: 0xc4b5fd,
+          emissive: 0x7c3aed,
+          emissiveIntensity: 0.45,
+          roughness: 0.26,
+          metalness: 0.55,
         });
         this.boardGeometries.push(cubeGeo);
         this.boardMaterials.push(cubeMat);
@@ -1596,70 +1533,54 @@ export class ArenaEngine {
       }
     }
 
-    if (tileTrimMesh) {
-      tileTrimMesh.count = trimInstance;
-      tileTrimMesh.computeBoundingSphere();
-      this.boardGroup.add(tileTrimMesh);
-    }
-    if (cornerStudMesh) {
-      cornerStudMesh.count = studInstance;
-      cornerStudMesh.computeBoundingSphere();
-      this.boardGroup.add(cornerStudMesh);
-    }
+    // Perimeter tile highlight frames (outer bezel only — never obscure tile numbers)
+    const buildHighlightFrameGeo = (outerSize: number, innerSize: number, cornerR: number) => {
+      const shape = createRoundedSlabShape(outerSize, outerSize, cornerR);
+      const hole = new THREE.Path();
+      const hw = innerSize / 2;
+      const r = Math.max(0.06, cornerR - 0.04);
+      hole.moveTo(-hw + r, -hw);
+      hole.lineTo(hw - r, -hw);
+      hole.quadraticCurveTo(hw, -hw, hw, -hw + r);
+      hole.lineTo(hw, hw - r);
+      hole.quadraticCurveTo(hw, hw, hw - r, hw);
+      hole.lineTo(-hw + r, hw);
+      hole.quadraticCurveTo(-hw, hw, -hw, hw - r);
+      hole.lineTo(-hw, -hw + r);
+      hole.quadraticCurveTo(-hw, -hw, -hw + r, -hw);
+      shape.holes.push(hole);
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.055, bevelEnabled: false });
+      geo.rotateX(Math.PI / 2);
+      return geo;
+    };
 
-    // One consistent set of four sculpted corner pylons on every level.
-    // The board is vertical: local Y points out from its face, so the pylons
-    // rise forward from the board instead of running along or across tiles.
-    const pylonGold = new THREE.MeshStandardMaterial({
-      color: 0xffc34d,
-      emissive: 0x9a4c08,
-      emissiveIntensity: 0.38,
-      roughness: 0.14,
-      metalness: 1.0,
+    const playerRingGeo = buildHighlightFrameGeo(2.38, 2.12, 0.2);
+    const playerRingMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0ea5e9,
+      emissiveIntensity: 0.9,
+      roughness: 0.25,
+      metalness: 0.35,
     });
-    const pylonBlue = new THREE.MeshStandardMaterial({
-      color: 0x1559a8,
-      emissive: 0x063d91,
-      emissiveIntensity: 0.42,
-      roughness: 0.16,
-      metalness: 0.96,
+    const eventRingGeo = buildHighlightFrameGeo(2.46, 2.2, 0.22);
+    const eventRingMat = new THREE.MeshStandardMaterial({
+      color: 0xfde047,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 1.0,
+      roughness: 0.22,
+      metalness: 0.4,
     });
-    const pylonCrystal = new THREE.MeshStandardMaterial({
-      color: 0x65dcff,
-      emissive: 0x08a9ff,
-      emissiveIntensity: 1.8,
-      roughness: 0.08,
-      metalness: 0.34,
-    });
-    const pylonBaseGeo = new THREE.CylinderGeometry(0.43, 0.49, 0.24, 12);
-    const pylonShaftGeo = new THREE.BoxGeometry(0.44, 1.48, 0.44);
-    const pylonBandGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.12, 12);
-    const pylonCapGeo = new THREE.BoxGeometry(0.68, 0.24, 0.68);
-    const pylonCrystalGeo = new THREE.OctahedronGeometry(0.38, 1);
-    this.boardGeometries.push(pylonBaseGeo, pylonShaftGeo, pylonBandGeo, pylonCapGeo, pylonCrystalGeo);
-    this.boardMaterials.push(pylonGold, pylonBlue, pylonCrystal);
+    this.boardGeometries.push(playerRingGeo, eventRingGeo);
+    this.boardMaterials.push(playerRingMat, eventRingMat);
 
-    for (const x of [-13.48, 13.48]) {
-      for (const z of [-13.48, 13.48]) {
-        const base = new THREE.Mesh(pylonBaseGeo, pylonGold);
-        base.position.set(x, 0.48, z);
-        base.castShadow = true;
-        const shaft = new THREE.Mesh(pylonShaftGeo, pylonBlue);
-        shaft.position.set(x, 1.32, z);
-        shaft.castShadow = true;
-        const lowerBand = new THREE.Mesh(pylonBandGeo, pylonGold);
-        lowerBand.position.set(x, 0.83, z);
-        const upperBand = new THREE.Mesh(pylonBandGeo, pylonGold);
-        upperBand.position.set(x, 1.91, z);
-        const cap = new THREE.Mesh(pylonCapGeo, pylonGold);
-        cap.position.set(x, 2.19, z);
-        cap.castShadow = true;
-        const crystal = new THREE.Mesh(pylonCrystalGeo, pylonCrystal);
-        crystal.position.set(x, 2.78, z);
-        crystal.rotation.set(0.18, Math.PI / 4, 0.18);
-        this.boardGroup.add(base, shaft, lowerBand, upperBand, cap, crystal);
-      }
-    }
+    this.activePlayerRingMesh = new THREE.Mesh(playerRingGeo, playerRingMat);
+    this.activePlayerRingMesh.visible = false;
+    this.boardGroup.add(this.activePlayerRingMesh);
+
+    this.activeEventRingMat = eventRingMat;
+    this.activeEventRingMesh = new THREE.Mesh(eventRingGeo, eventRingMat);
+    this.activeEventRingMesh.visible = false;
+    this.boardGroup.add(this.activeEventRingMesh);
   }
 
   private clearSceneryGroup() {
@@ -1714,7 +1635,7 @@ export class ArenaEngine {
 
     const sameTile = this.playerState.currentTile === this.rivalState.currentTile;
     const offset = sameTile ? (owner === 'player' ? -0.48 : 0.48) : 0;
-    return new THREE.Vector3(tile.x + offset, -tile.z, 0.48);
+    return new THREE.Vector3(tile.x + offset, -tile.z, 0.5);
   }
 
   public resetTokenPositions() {
@@ -1793,6 +1714,7 @@ export class ArenaEngine {
     const tile = this.tiles[idx];
     if (!tile) return;
 
+    this.activeEventTileNum = tile.number;
     this.userInteracting = false;
     const aspect = this.camera.aspect || 1.6;
     const zoomScale = aspect < 1.25 ? Math.min(1.42, 1.22 / aspect) : 1.0;
@@ -1808,6 +1730,11 @@ export class ArenaEngine {
 
   public clearCameraFocus() {
     this.focusCam.active = false;
+    this.activeEventTileNum = null;
+  }
+
+  public setActiveEventTile(tileNum: number | null) {
+    this.activeEventTileNum = tileNum;
   }
 
   public setPaused(paused: boolean) {
@@ -3322,7 +3249,7 @@ export class ArenaEngine {
       roughness: 0.3,
       metalness: 0.45,
     });
-    const topGeo = new THREE.PlaneGeometry(2.24, 2.24);
+    const topGeo = new THREE.PlaneGeometry(2.06, 2.06);
     topGeo.rotateX(-Math.PI / 2);
     const tex = createTileTopTexture(tile.number, newType, theme, maxAniso, linkTo);
     const topMat = new THREE.MeshStandardMaterial({
@@ -3786,10 +3713,8 @@ export class ArenaEngine {
   }
 
   private updateCameraFollow(_delta: number) {
-    // The arena board is designed to be viewed straight-on in portrait mode.
-    // Keep its established full-board framing; event focus shots are disabled
-    // until they can be redesigned for this front-facing camera.
-    this.camera.position.set(0, 0, this.camera.aspect < 1 ? 68 : 38.5);
+    const camZ = this.computeCameraDistance(this.camera.aspect);
+    this.camera.position.set(0, 0, camZ);
     this.camera.lookAt(0, 0, 0);
     this.controls.enabled = false;
 
@@ -3802,10 +3727,9 @@ export class ArenaEngine {
   private updateEffects(delta: number, elapsed: number) {
     const posAttr = this.particlePoints.geometry.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < posAttr.count; i++) {
-      posAttr.setY(i, this.particleBaseY[i] + Math.sin(elapsed * 0.9 + i * 0.7) * 0.65);
+      posAttr.setY(i, this.particleBaseY[i] + Math.sin(elapsed * 0.75 + i * 0.7) * 0.55);
     }
     posAttr.needsUpdate = true;
-    this.particlePoints.rotation.y = elapsed * 0.025;
 
     if (this.portalPulseTimer > 0) {
       this.portalPulseTimer = Math.max(0, this.portalPulseTimer - delta);
@@ -3818,6 +3742,32 @@ export class ArenaEngine {
       ring.rotation.z += delta * (isPulsed ? 8.5 : 2.2);
       ring.position.y = 0.44 + Math.sin(elapsed * 3 + i) * 0.07 + (isPulsed ? 0.16 : 0);
       ring.scale.setScalar(isPulsed ? 1.4 : 1.0);
+    }
+
+    if (this.activePlayerRingMesh) {
+      const pTile = this.tiles[Math.max(0, Math.min(this.tiles.length - 1, this.playerState.currentTile - 1))];
+      if (pTile) {
+        this.activePlayerRingMesh.visible = true;
+        this.activePlayerRingMesh.position.set(pTile.x, 0.435, pTile.z);
+      } else {
+        this.activePlayerRingMesh.visible = false;
+      }
+    }
+
+    if (this.activeEventRingMesh) {
+      const eTile =
+        this.activeEventTileNum !== null
+          ? this.tiles[Math.max(0, Math.min(this.tiles.length - 1, this.activeEventTileNum - 1))]
+          : null;
+      if (eTile) {
+        this.activeEventRingMesh.visible = true;
+        this.activeEventRingMesh.position.set(eTile.x, 0.45, eTile.z);
+        if (this.activeEventRingMat) {
+          this.activeEventRingMat.emissiveIntensity = 0.85 + Math.sin(elapsed * 5.2) * 0.25;
+        }
+      } else {
+        this.activeEventRingMesh.visible = false;
+      }
     }
 
     for (let i = 0; i < this.flowingTextures.length; i++) {
@@ -3927,15 +3877,10 @@ export class ArenaEngine {
     if (width <= 0 || height <= 0) return;
 
     this.camera.aspect = width / height;
-    if (width < height) {
-      this.camera.position.set(0, 0, 68);
-      this.controls.minDistance = 68;
-      this.controls.maxDistance = 68;
-    } else {
-      this.camera.position.set(0, 0, 38.5);
-      this.controls.minDistance = 38.5;
-      this.controls.maxDistance = 38.5;
-    }
+    const nextCamZ = this.computeCameraDistance(this.camera.aspect);
+    this.camera.position.set(0, 0, nextCamZ);
+    this.controls.minDistance = nextCamZ;
+    this.controls.maxDistance = nextCamZ;
     this.controls.target.set(0, 0, 0);
     this.camera.lookAt(0, 0, 0);
     this.controls.enabled = false;
