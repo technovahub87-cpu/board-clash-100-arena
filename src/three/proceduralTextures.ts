@@ -445,24 +445,26 @@ export function createTileTopTexture(
   ctx.strokeText(String(tileNumber), size / 2, numY);
 
   const numberGradient = ctx.createLinearGradient(0, numY - 48, 0, numY + 48);
+  // All tile numbers use the same high-contrast metallic champagne-gold
+  // finish. Tile type colours remain on the tile surfaces and badge accents.
   const numberPalettes: Record<string, [string, string, string]> = {
-    normal: ['#fff4c8', '#f2c45f', '#9b5d19'],
-    start: ['#e6fbff', '#65ddff', '#087da9'],
-    finish: ['#fff5bf', '#ffc13d', '#9a570b'],
-    boost: ['#e0ffec', '#69f0a7', '#087a4c'],
-    riddle: ['#dcfffb', '#63ead9', '#087f7a'],
-    puzzle: ['#f0edff', '#a9a0ff', '#4c3bb0'],
-    minigame: ['#ffe8ff', '#f19bff', '#982ba5'],
-    risk: ['#fff1c8', '#ffbd4b', '#9a4b0b'],
-    clash: ['#ffe6ef', '#ff86aa', '#a31243'],
-    lion: ['#fff0dc', '#ffad68', '#9a3d16'],
-    mud: ['#fff0c7', '#d6a45b', '#65401d'],
-    portal: ['#e5f4ff', '#79baff', '#2546a8'],
-    gotostart: ['#ffe4e7', '#ff8793', '#971f32'],
-    trap: ['#ffe8ed', '#ff9ab0', '#9e244d'],
-    star: ['#fff8c9', '#ffe05b', '#a66b08'],
-    chest: ['#f6eaff', '#c69aff', '#6231a2'],
-    wind: ['#e5fcff', '#77eaff', '#087b9b'],
+    normal: ['#fff4c8', '#f2c45f', '#8b4b0d'],
+    start: ['#fff4c8', '#f2c45f', '#8b4b0d'],
+    finish: ['#fff4c8', '#f2c45f', '#8b4b0d'],
+    boost: ['#fff4c8', '#f2c45f', '#8b4b0d'],
+    riddle: ['#fff4c8', '#f2c45f', '#8b4b0d'],
+    puzzle: ['#fff4c8', '#f2c45f', '#8b4b0d'],
+    minigame: ['#fff4c8', '#f2c45f', '#8b4b0d'],
+    risk: ['#fff4c8', '#f2c45f', '#8b4b0d'],
+    clash: ['#fff4c8', '#f2c45f', '#8b4b0d'],
+    lion: ['#fff4c8', '#f2c45f', '#8b4b0d'],
+    mud: ['#fff4c8', '#f2c45f', '#8b4b0d'],
+    portal: ['#fff4c8', '#f2c45f', '#8b4b0d'],
+    gotostart: ['#fff4c8', '#f2c45f', '#8b4b0d'],
+    trap: ['#fff4c8', '#f2c45f', '#8b4b0d'],
+    star: ['#fff4c8', '#f2c45f', '#8b4b0d'],
+    chest: ['#fff4c8', '#f2c45f', '#8b4b0d'],
+    wind: ['#fff4c8', '#f2c45f', '#8b4b0d'],
   };
   const numberStops = numberPalettes[tileType] ?? numberPalettes.normal;
   numberGradient.addColorStop(0, numberStops[0]);
@@ -964,38 +966,70 @@ export function createSkyDomeTexture(
     }
   }
 
-  // 3. Glowing Sun or Moon Disc
-  const sunY = biome === 'golden_savanna' ? 215 : 155 + ((levelNum * 11) % 35);
-  const glowR = biome === 'twilight_temple' ? 68 : 96;
-  const sunColor =
-    biome === 'twilight_temple'
-      ? 'rgba(224, 242, 254, 0.9)'
-      : biome === 'volcanic_caldera'
-      ? 'rgba(251, 146, 60, 0.85)'
-      : 'rgba(254, 240, 138, 0.95)';
-  const sunHalo =
-    biome === 'twilight_temple'
-      ? 'rgba(167, 139, 250, 0.25)'
-      : biome === 'volcanic_caldera'
-      ? 'rgba(239, 68, 68, 0.3)'
-      : 'rgba(251, 191, 36, 0.35)';
+  // 3. Cinematic silver moon with a blue-violet atmospheric halo.
+  // The moon position shifts by level while remaining in the dark upper sky.
+  const moonY = 132 + ((levelNum * 11) % 34);
+  const moonRadius = 34;
+  const moonHalo = ctx.createRadialGradient(sunU, moonY, 8, sunU, moonY, 142);
+  moonHalo.addColorStop(0, 'rgba(185,220,255,0.34)');
+  moonHalo.addColorStop(0.34, 'rgba(91,153,255,0.17)');
+  moonHalo.addColorStop(1, 'rgba(30,65,150,0)');
+  ctx.fillStyle = moonHalo;
+  ctx.beginPath();
+  ctx.arc(sunU, moonY, 142, 0, Math.PI * 2);
+  ctx.fill();
 
-  [-width, 0, width].forEach((offsetX) => {
-    const cx = sunU + offsetX;
-    const rad = ctx.createRadialGradient(cx, sunY, 8, cx, sunY, glowR);
-    rad.addColorStop(0, sunColor);
-    rad.addColorStop(0.35, sunHalo);
-    rad.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = rad;
-    ctx.beginPath();
-    ctx.arc(cx, sunY, glowR, 0, Math.PI * 2);
-    ctx.fill();
+  const moonSurface = ctx.createRadialGradient(
+    sunU - 12, moonY - 13, 2,
+    sunU + 2, moonY + 2, moonRadius
+  );
+  moonSurface.addColorStop(0, '#f4f7ff');
+  moonSurface.addColorStop(0.58, '#c7d5ec');
+  moonSurface.addColorStop(0.88, '#8198bd');
+  moonSurface.addColorStop(1, '#435779');
+  ctx.fillStyle = moonSurface;
+  ctx.beginPath();
+  ctx.arc(sunU, moonY, moonRadius, 0, Math.PI * 2);
+  ctx.fill();
 
-    ctx.fillStyle = sunColor;
+  // Soft crater basins and rim highlights make it read as a moon, not a sun dot.
+  const craters = [
+    [-12, -7, 7], [8, -14, 5], [14, 8, 8], [-5, 15, 5], [-20, 8, 3.5],
+  ];
+  craters.forEach(([dx, dy, radius], index) => {
+    const crater = ctx.createRadialGradient(
+      sunU + dx - radius * 0.25, moonY + dy - radius * 0.25, 1,
+      sunU + dx, moonY + dy, radius
+    );
+    crater.addColorStop(0, 'rgba(53,72,105,0.34)');
+    crater.addColorStop(0.72, 'rgba(75,94,128,0.24)');
+    crater.addColorStop(1, 'rgba(238,244,255,0.18)');
+    ctx.fillStyle = crater;
     ctx.beginPath();
-    ctx.arc(cx, sunY, biome === 'twilight_temple' ? 18 : 24, 0, Math.PI * 2);
+    ctx.arc(sunU + dx, moonY + dy, radius, 0, Math.PI * 2);
     ctx.fill();
   });
+
+  // A distant ringed planet adds a subtle space-opera silhouette near the edge.
+  const planetX = (sunU + width * 0.43) % width;
+  const planetY = 224 + ((levelNum * 7) % 24);
+  ctx.save();
+  ctx.translate(planetX, planetY);
+  ctx.rotate(-0.22);
+  ctx.strokeStyle = 'rgba(130,190,255,0.48)';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 25, 8, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  const planet = ctx.createRadialGradient(-5, -7, 1, 0, 0, 15);
+  planet.addColorStop(0, '#c4d5ff');
+  planet.addColorStop(0.65, '#687fc0');
+  planet.addColorStop(1, '#273b73');
+  ctx.fillStyle = planet;
+  ctx.beginPath();
+  ctx.arc(0, 0, 15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
 
   // 4. Layered Painted Clouds (periodic wrap so seamless)
   const cloudColor =
