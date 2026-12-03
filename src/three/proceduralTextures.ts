@@ -15,16 +15,29 @@ export function createTileTopTexture(
   const ctx = canvas.getContext('2d')!;
 
   const ancientStoneBoard = theme.id >= 1 && theme.id <= 10 && theme.sceneryStyle === 'arcade';
+  const jewelPalettes: Array<[string, string, string]> = [
+    ['#1c5794', '#071c3b', '#75caff'],
+    ['#087e68', '#032d2b', '#67f0c4'],
+    ['#6240a8', '#21113f', '#c5a6ff'],
+    ['#a12c56', '#3d102b', '#ff9fca'],
+    ['#087c9e', '#062b4a', '#72eaff'],
+    ['#8b621e', '#30200b', '#ffd878'],
+    ['#a23a27', '#3b1116', '#ffad83'],
+    ['#2775a5', '#0a2448', '#a6e6ff'],
+    ['#713bb0', '#251044', '#d4a8ff'],
+    ['#087d80', '#032e3b', '#7af5ee'],
+  ];
+  const jewel = jewelPalettes[(Math.max(1, theme.id) - 1) % jewelPalettes.length];
   let bgTop = ancientStoneBoard && tileType === 'normal'
-    ? '#a59b86'
+    ? jewel[0]
     : `#${theme.tileBaseHex.toString(16).padStart(6, '0')}`;
   let bgBot = ancientStoneBoard && tileType === 'normal'
-    ? '#5d584d'
+    ? jewel[1]
     : `#${theme.tileAltHex.toString(16).padStart(6, '0')}`;
   let borderCol = tileType === 'normal'
-    ? (ancientStoneBoard ? '#e5c77d' : '#d6b66a')
+    ? (ancientStoneBoard ? jewel[2] : '#d6b66a')
     : `#${theme.tileBorderHex.toString(16).padStart(6, '0')}`;
-  let numColor = ancientStoneBoard && tileType === 'normal' ? '#fff3d0' : theme.tileTextHex;
+  let numColor = ancientStoneBoard && tileType === 'normal' ? '#ffe8a8' : theme.tileTextHex;
   let badgeText = '';
   let badgeColor = '#cbd5e1';
 
@@ -149,9 +162,29 @@ export function createTileTopTexture(
 
   const grad = ctx.createLinearGradient(0, 0, size, size);
   grad.addColorStop(0, bgTop);
+  grad.addColorStop(0.48, bgBot);
   grad.addColorStop(1, bgBot);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
+
+  // Glossy jewel-metal reflection: a restrained cool highlight plus deep
+  // lower shadow gives each tile a polished, coloured metal finish.
+  const metalSheen = ctx.createLinearGradient(0, 0, size * 0.25, size);
+  metalSheen.addColorStop(0, 'rgba(255,255,255,0.28)');
+  metalSheen.addColorStop(0.22, 'rgba(255,255,255,0.08)');
+  metalSheen.addColorStop(0.52, 'rgba(255,255,255,0)');
+  metalSheen.addColorStop(1, 'rgba(0,0,0,0.32)');
+  ctx.fillStyle = metalSheen;
+  ctx.fillRect(0, 0, size, size);
+  ctx.save();
+  ctx.globalAlpha = 0.18;
+  ctx.strokeStyle = borderCol;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(8, 42);
+  ctx.lineTo(size - 42, 8);
+  ctx.stroke();
+  ctx.restore();
 
   // Royal stone surface: subtle mineral grain and fine marble veins.
   // Kept on the existing 256px atlas to preserve mobile GPU memory.
@@ -412,9 +445,29 @@ export function createTileTopTexture(
   ctx.strokeText(String(tileNumber), size / 2, numY);
 
   const numberGradient = ctx.createLinearGradient(0, numY - 48, 0, numY + 48);
-  numberGradient.addColorStop(0, '#193653');
-  numberGradient.addColorStop(0.48, '#0b2038');
-  numberGradient.addColorStop(1, '#030d1d');
+  const numberPalettes: Record<string, [string, string, string]> = {
+    normal: ['#fff4c8', '#f2c45f', '#9b5d19'],
+    start: ['#e6fbff', '#65ddff', '#087da9'],
+    finish: ['#fff5bf', '#ffc13d', '#9a570b'],
+    boost: ['#e0ffec', '#69f0a7', '#087a4c'],
+    riddle: ['#dcfffb', '#63ead9', '#087f7a'],
+    puzzle: ['#f0edff', '#a9a0ff', '#4c3bb0'],
+    minigame: ['#ffe8ff', '#f19bff', '#982ba5'],
+    risk: ['#fff1c8', '#ffbd4b', '#9a4b0b'],
+    clash: ['#ffe6ef', '#ff86aa', '#a31243'],
+    lion: ['#fff0dc', '#ffad68', '#9a3d16'],
+    mud: ['#fff0c7', '#d6a45b', '#65401d'],
+    portal: ['#e5f4ff', '#79baff', '#2546a8'],
+    gotostart: ['#ffe4e7', '#ff8793', '#971f32'],
+    trap: ['#ffe8ed', '#ff9ab0', '#9e244d'],
+    star: ['#fff8c9', '#ffe05b', '#a66b08'],
+    chest: ['#f6eaff', '#c69aff', '#6231a2'],
+    wind: ['#e5fcff', '#77eaff', '#087b9b'],
+  };
+  const numberStops = numberPalettes[tileType] ?? numberPalettes.normal;
+  numberGradient.addColorStop(0, numberStops[0]);
+  numberGradient.addColorStop(0.48, numberStops[1]);
+  numberGradient.addColorStop(1, numberStops[2]);
   ctx.fillStyle = numberGradient;
   ctx.fillText(String(tileNumber), size / 2, numY);
   ctx.shadowBlur = 0;
@@ -815,33 +868,75 @@ export function createSkyDomeTexture(
   ctx.fillStyle = skyGrad;
   ctx.fillRect(0, 0, width, height);
 
-  // Fine white/ice-blue starfield across every level. Daytime biomes keep it
-  // restrained; night biomes get the vivid neon-cosmos look of the main menu.
-  const nightSky = biome === 'twilight_temple' || biome === 'glacier_aurora' || biome === 'volcanic_caldera';
-  for (let i = 0; i < 230; i++) {
+  // Cinematic neon-cosmos sky inspired by the main menu. Every level keeps
+  // a deep midnight base, then receives its own luminous biome-colour nebula.
+  const nebulaColors: Record<string, [string, string]> = {
+    jungle_falls: ['rgba(0,255,204,0.42)', 'rgba(35,117,255,0.30)'],
+    golden_savanna: ['rgba(255,145,42,0.48)', 'rgba(255,205,92,0.28)'],
+    twilight_temple: ['rgba(143,75,255,0.48)', 'rgba(27,153,255,0.34)'],
+    aztec_canyon: ['rgba(255,112,47,0.44)', 'rgba(0,171,255,0.32)'],
+    pirate_lagoon: ['rgba(0,224,255,0.44)', 'rgba(0,255,183,0.30)'],
+    glacier_aurora: ['rgba(0,210,255,0.48)', 'rgba(69,255,187,0.34)'],
+    sky_sanctuary: ['rgba(65,155,255,0.46)', 'rgba(255,198,92,0.30)'],
+    volcanic_caldera: ['rgba(255,67,76,0.44)', 'rgba(255,146,45,0.32)'],
+  };
+  const nebula = nebulaColors[biome] ?? ['rgba(40,125,255,0.46)', 'rgba(130,65,255,0.30)'];
+  const cosmicBase = ctx.createLinearGradient(0, 0, 0, height);
+  cosmicBase.addColorStop(0, '#020611');
+  cosmicBase.addColorStop(0.42, '#071b43');
+  cosmicBase.addColorStop(0.78, '#080f2b');
+  cosmicBase.addColorStop(1, '#020611');
+  ctx.fillStyle = cosmicBase;
+  ctx.fillRect(0, 0, width, height);
+
+  const nebulaGlow = (cx: number, cy: number, radius: number, colour: string) => {
+    const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, radius);
+    glow.addColorStop(0, colour);
+    glow.addColorStop(0.46, colour.replace(/0\.\d+\)/, '0.16)'));
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, width, height);
+  };
+  nebulaGlow(180 + (levelNum * 71) % 260, 145, 370, nebula[0]);
+  nebulaGlow(780 - (levelNum * 43) % 230, 235, 330, nebula[1]);
+  nebulaGlow(510, 390, 290, 'rgba(23,105,255,0.25)');
+
+  // 720 crisp white/cyan stars, with a soft halo around the brightest points.
+  for (let i = 0; i < 720; i++) {
     const sx = (i * 197 + levelNum * 43) % width;
-    const sy = (i * 89 + levelNum * 17) % 300 + 8;
-    const radius = i % 17 === 0 ? 2.1 : i % 5 === 0 ? 1.35 : 0.72;
-    const alpha = nightSky ? (i % 4 === 0 ? 0.96 : 0.72) : (i % 4 === 0 ? 0.52 : 0.22);
-    ctx.fillStyle = i % 6 === 0
-      ? `rgba(104, 211, 255, ${alpha})`
-      : `rgba(255, 255, 255, ${alpha})`;
+    const sy = (i * 89 + levelNum * 17) % height;
+    const bright = i % 13 === 0;
+    const radius = bright ? 2.0 : i % 4 === 0 ? 1.15 : 0.62;
+    if (bright) {
+      const halo = ctx.createRadialGradient(sx, sy, 0, sx, sy, 13);
+      halo.addColorStop(0, 'rgba(160,225,255,0.92)');
+      halo.addColorStop(0.25, 'rgba(75,174,255,0.36)');
+      halo.addColorStop(1, 'rgba(75,174,255,0)');
+      ctx.fillStyle = halo;
+      ctx.fillRect(sx - 13, sy - 13, 26, 26);
+    }
+    ctx.fillStyle = i % 7 === 0 ? '#a8efff' : '#f5f9ff';
+    ctx.globalAlpha = bright ? 1 : (i % 3 === 0 ? 0.88 : 0.62);
     ctx.beginPath();
     ctx.arc(sx, sy, radius, 0, Math.PI * 2);
     ctx.fill();
+    ctx.globalAlpha = 1;
   }
-
-  // 2. Stars / Aurora for night & twilight biomes
-  if (biome === 'twilight_temple' || biome === 'glacier_aurora' || biome === 'volcanic_caldera') {
-    for (let i = 0; i < 160; i++) {
-      const sx = ((i * 197 + levelNum * 43) % width);
-      const sy = ((i * 89 + levelNum * 17) % 190) + 12;
-      const r = i % 5 === 0 ? 1.8 : 0.9;
-      ctx.fillStyle = i % 7 === 0 ? 'rgba(253,224,71,0.85)' : 'rgba(255,255,255,0.75)';
-      ctx.beginPath();
-      ctx.arc(sx, sy, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
+  // A few cross-shaped sparkle flares make the starfield visibly luminous.
+  for (let i = 0; i < 18; i++) {
+    const sx = (i * 251 + levelNum * 61) % width;
+    const sy = (i * 137 + levelNum * 29) % 300 + 20;
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.strokeStyle = 'rgba(220,245,255,0.88)';
+    ctx.shadowColor = '#54cfff';
+    ctx.shadowBlur = 12;
+    ctx.lineWidth = i % 3 === 0 ? 2 : 1;
+    ctx.beginPath();
+    ctx.moveTo(-7, 0); ctx.lineTo(7, 0);
+    ctx.moveTo(0, -10); ctx.lineTo(0, 10);
+    ctx.stroke();
+    ctx.restore();
   }
 
   if (biome === 'glacier_aurora') {
