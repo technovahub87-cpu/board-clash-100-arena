@@ -374,8 +374,15 @@ export class ArenaEngine {
 
   private setupBaseEnvironment() {
     const skyGeo = new THREE.SphereGeometry(180, 32, 20);
-    this.skyMat = new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false });
+    this.skyMat = new THREE.MeshBasicMaterial({
+      side: THREE.BackSide,
+      fog: false,
+      depthWrite: false,
+      toneMapped: false,
+    });
     this.skyDome = new THREE.Mesh(skyGeo, this.skyMat);
+    this.skyDome.renderOrder = -1000;
+    this.skyDome.frustumCulled = false;
     this.scene.add(this.skyDome);
 
     // Uploaded level art is applied to the horizontal arena surface below the board.
@@ -1103,10 +1110,10 @@ export class ArenaEngine {
     const slabMats: Record<string, THREE.MeshStandardMaterial> = {
       normal: new THREE.MeshStandardMaterial({
         color: theme.id >= 1 && theme.id <= 10 && theme.sceneryStyle === 'arcade'
-          ? 0x777064
+          ? 0x18395e
           : theme.tileBaseHex,
-        roughness: 0.34,
-        metalness: 0.7,
+        roughness: 0.2,
+        metalness: 0.88,
       }),
       start: new THREE.MeshStandardMaterial({
         color: 0x0284c7,
@@ -1390,26 +1397,30 @@ export class ArenaEngine {
       metalness: 0.94,
     });
     this.boardMaterials.push(pillarBodyMat, pillarCapMat);
-    const pillarBodyGeo = new THREE.CylinderGeometry(0.34, 0.42, 2.45, 8, 1);
-    const pillarCapGeo = new THREE.CylinderGeometry(0.48, 0.48, 0.18, 8);
-    const pillarFootGeo = new THREE.CylinderGeometry(0.44, 0.5, 0.16, 8);
+    // Oversized corner columns are deliberately inset from the phone's
+    // portrait crop. Their bright caps remain visible at all four corners.
+    const pillarBodyGeo = new THREE.CylinderGeometry(0.43, 0.5, 3.45, 10, 1);
+    const pillarCapGeo = new THREE.CylinderGeometry(0.62, 0.62, 0.22, 10);
+    const pillarFootGeo = new THREE.CylinderGeometry(0.56, 0.64, 0.2, 10);
     this.boardGeometries.push(pillarBodyGeo, pillarCapGeo, pillarFootGeo);
     for (const side of [-1, 1]) {
       for (const end of [-1, 1]) {
-        const x = side * 13.48;
-        const z = end * 12.75;
+        const x = side * 9.85;
+        const z = end * 11.85;
         const pillar = new THREE.Mesh(pillarBodyGeo, pillarBodyMat);
         pillar.rotation.x = Math.PI / 2;
-        pillar.position.set(x, 0.72, z);
+        pillar.position.set(x, 0.82, z);
         pillar.castShadow = true;
         this.boardGroup.add(pillar);
         const cap = new THREE.Mesh(pillarCapGeo, pillarCapMat);
         cap.rotation.x = Math.PI / 2;
-        cap.position.set(x, 0.72, z + end * 1.28);
+        cap.position.set(x, 0.82, z + end * 1.82);
+        cap.castShadow = true;
         this.boardGroup.add(cap);
         const foot = new THREE.Mesh(pillarFootGeo, pillarCapMat);
         foot.rotation.x = Math.PI / 2;
-        foot.position.set(x, 0.72, z - end * 1.28);
+        foot.position.set(x, 0.82, z - end * 1.82);
+        foot.castShadow = true;
         this.boardGroup.add(foot);
       }
     }
@@ -1433,8 +1444,8 @@ export class ArenaEngine {
       this.boardTextures.push(tex);
       const topMat = new THREE.MeshStandardMaterial({
         map: tex,
-        roughness: useAncientTileTrim ? 0.3 : 0.24,
-        metalness: useAncientTileTrim ? 0.68 : 0.5,
+        roughness: useAncientTileTrim ? 0.19 : 0.2,
+        metalness: useAncientTileTrim ? 0.88 : 0.72,
         polygonOffset: true,
         polygonOffsetFactor: -1,
         polygonOffsetUnits: -1,
