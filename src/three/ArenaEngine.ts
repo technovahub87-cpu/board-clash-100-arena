@@ -3785,42 +3785,13 @@ export class ArenaEngine {
     }
   }
 
-  private updateCameraFollow(delta: number) {
-    // Keep the familiar full-board framing, but allow scripted event focus shots.
-    // The previous early return forced a fixed camera every frame and made every
-    // focusOnTile()/focusOnTileForEvent() request visually ineffective.
+  private updateCameraFollow(_delta: number) {
+    // The arena board is designed to be viewed straight-on in portrait mode.
+    // Keep its established full-board framing; event focus shots are disabled
+    // until they can be redesigned for this front-facing camera.
+    this.camera.position.set(0, 0, this.camera.aspect < 1 ? 68 : 38.5);
+    this.camera.lookAt(0, 0, 0);
     this.controls.enabled = false;
-
-    const aspect = this.camera.aspect || 1.6;
-    const zoomOut = aspect < 1.25 ? Math.min(1.8, 1.24 / aspect) : 1.0;
-    const baseTarget = _vec3A.set(0, 0.3, 0.4);
-    const baseCamera = _vec3B.set(0, 32.0 * zoomOut, 20.5 * zoomOut);
-
-    const target = this.focusCam.active ? this.focusCam.target : baseTarget;
-    const cameraPosition = this.focusCam.active ? this.focusCam.camPos : baseCamera;
-    const lambda = this.focusCam.active ? 7.5 : 5.5;
-
-    if (this.forceCamSnap) {
-      this.smoothTarget.copy(target);
-      this.camera.position.copy(cameraPosition);
-      this.forceCamSnap = false;
-    } else {
-      this.smoothTarget.x = THREE.MathUtils.damp(this.smoothTarget.x, target.x, lambda, delta);
-      this.smoothTarget.y = THREE.MathUtils.damp(this.smoothTarget.y, target.y, lambda, delta);
-      this.smoothTarget.z = THREE.MathUtils.damp(this.smoothTarget.z, target.z, lambda, delta);
-
-      this.camera.position.x = THREE.MathUtils.damp(
-        this.camera.position.x, cameraPosition.x, lambda, delta
-      );
-      this.camera.position.y = THREE.MathUtils.damp(
-        this.camera.position.y, cameraPosition.y, lambda, delta
-      );
-      this.camera.position.z = THREE.MathUtils.damp(
-        this.camera.position.z, cameraPosition.z, lambda, delta
-      );
-    }
-
-    this.camera.lookAt(this.smoothTarget);
 
     const backdropDistance = Math.max(1, this.camera.position.z - this.backdropMesh.position.z);
     const backdropHeight =
