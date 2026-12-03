@@ -399,25 +399,22 @@ export function createTileTopTexture(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
+  // Dark enamel numerals with a crisp champagne outline stay readable on
+  // every tile colour, including bright event tiles and the START/GOAL tiles.
   ctx.lineJoin = 'round';
-  ctx.lineWidth = 10;
-  ctx.strokeStyle = 'rgba(3, 8, 22, 0.94)';
-  ctx.shadowColor = ancientStoneBoard && tileType === 'normal'
-    ? 'rgba(255, 205, 105, 0.62)'
-    : badgeColor;
-  ctx.shadowBlur = 13;
+  ctx.lineWidth = 15;
+  ctx.strokeStyle = 'rgba(255, 224, 157, 0.98)';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.95)';
+  ctx.shadowBlur = 12;
+  ctx.strokeText(String(tileNumber), size / 2, numY);
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = 'rgba(2, 10, 25, 0.98)';
   ctx.strokeText(String(tileNumber), size / 2, numY);
 
   const numberGradient = ctx.createLinearGradient(0, numY - 48, 0, numY + 48);
-  if (tileType === 'normal') {
-    numberGradient.addColorStop(0, '#fffbe9');
-    numberGradient.addColorStop(0.42, ancientStoneBoard ? '#ffe4a0' : '#f8f2dc');
-    numberGradient.addColorStop(1, ancientStoneBoard ? '#c58a36' : numColor);
-  } else {
-    numberGradient.addColorStop(0, '#ffffff');
-    numberGradient.addColorStop(0.36, numColor);
-    numberGradient.addColorStop(1, numColor);
-  }
+  numberGradient.addColorStop(0, '#193653');
+  numberGradient.addColorStop(0.48, '#0b2038');
+  numberGradient.addColorStop(1, '#030d1d');
   ctx.fillStyle = numberGradient;
   ctx.fillText(String(tileNumber), size / 2, numY);
   ctx.shadowBlur = 0;
@@ -817,6 +814,22 @@ export function createSkyDomeTexture(
   }
   ctx.fillStyle = skyGrad;
   ctx.fillRect(0, 0, width, height);
+
+  // Fine white/ice-blue starfield across every level. Daytime biomes keep it
+  // restrained; night biomes get the vivid neon-cosmos look of the main menu.
+  const nightSky = biome === 'twilight_temple' || biome === 'glacier_aurora' || biome === 'volcanic_caldera';
+  for (let i = 0; i < 230; i++) {
+    const sx = (i * 197 + levelNum * 43) % width;
+    const sy = (i * 89 + levelNum * 17) % 300 + 8;
+    const radius = i % 17 === 0 ? 2.1 : i % 5 === 0 ? 1.35 : 0.72;
+    const alpha = nightSky ? (i % 4 === 0 ? 0.96 : 0.72) : (i % 4 === 0 ? 0.52 : 0.22);
+    ctx.fillStyle = i % 6 === 0
+      ? `rgba(104, 211, 255, ${alpha})`
+      : `rgba(255, 255, 255, ${alpha})`;
+    ctx.beginPath();
+    ctx.arc(sx, sy, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   // 2. Stars / Aurora for night & twilight biomes
   if (biome === 'twilight_temple' || biome === 'glacier_aurora' || biome === 'volcanic_caldera') {
