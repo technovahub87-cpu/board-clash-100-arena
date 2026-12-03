@@ -1431,19 +1431,18 @@ export class ArenaEngine {
       for (const end of [-1, 1]) {
         const x = side * 13.55;
         const z = end * 13.55;
+        // The board group is already rotated upright. Leave the cylinders
+        // unrotated so their axis projects out from the board toward the camera.
         const pillar = new THREE.Mesh(pillarBodyGeo, pillarBodyMat);
-        pillar.rotation.x = Math.PI / 2;
         pillar.position.set(x, 0.82, z);
         pillar.castShadow = true;
         this.boardGroup.add(pillar);
         const cap = new THREE.Mesh(pillarCapGeo, pillarCapMat);
-        cap.rotation.x = Math.PI / 2;
-        cap.position.set(x, 0.82, z + end * 1.82);
+        cap.position.set(x, 0.82 + 1.82, z);
         cap.castShadow = true;
         this.boardGroup.add(cap);
         const foot = new THREE.Mesh(pillarFootGeo, pillarCapMat);
-        foot.rotation.x = Math.PI / 2;
-        foot.position.set(x, 0.82, z - end * 1.82);
+        foot.position.set(x, 0.82 - 1.82, z);
         foot.castShadow = true;
         this.boardGroup.add(foot);
       }
