@@ -940,7 +940,7 @@ export class ArenaEngine {
     const distance = this.camera.position.z - backdropZ;
     const viewHeight = 2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov * 0.5)) * distance;
     this.arenaBackground.resize(this.camera.aspect);
-    this.arenaBackground.mesh.scale.set(viewHeight * this.camera.aspect * 1.035, viewHeight * 1.035, 1);
+    this.arenaBackground.mesh.scale.set(viewHeight * this.camera.aspect, viewHeight, 1);
   }
   private clearBoardGroup() {
     this.boardGroup.traverse((obj) => {
