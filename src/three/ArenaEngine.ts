@@ -1397,6 +1397,30 @@ export class ArenaEngine {
     let trimInstance = 0;
     let studInstance = 0;
 
+    // A raised champagne-gold perimeter frame gives the whole vertical board
+    // the same premium, machined-metal finish as the main menu.
+    const outerFrameMat = new THREE.MeshStandardMaterial({
+      color: 0xd5a84f,
+      emissive: 0x684512,
+      emissiveIntensity: 0.24,
+      roughness: 0.22,
+      metalness: 0.94,
+    });
+    this.boardMaterials.push(outerFrameMat);
+    const frameBars = [
+      { geo: new THREE.BoxGeometry(28.55, 0.24, 0.24), pos: [0, 0.42, -14.08] },
+      { geo: new THREE.BoxGeometry(28.55, 0.24, 0.24), pos: [0, 0.42, 14.08] },
+      { geo: new THREE.BoxGeometry(0.24, 0.24, 28.55), pos: [-14.08, 0.42, 0] },
+      { geo: new THREE.BoxGeometry(0.24, 0.24, 28.55), pos: [14.08, 0.42, 0] },
+    ];
+    frameBars.forEach(({ geo, pos }) => {
+      this.boardGeometries.push(geo);
+      const bar = new THREE.Mesh(geo, outerFrameMat);
+      bar.position.set(pos[0], pos[1], pos[2]);
+      bar.castShadow = true;
+      this.boardGroup.add(bar);
+    });
+
     for (let i = 0; i < tiles.length; i++) {
       const tile = tiles[i];
 
