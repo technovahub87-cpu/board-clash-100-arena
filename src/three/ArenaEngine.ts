@@ -18,7 +18,7 @@ import {
   buildRaisedGoldNumerals,
   buildRoyalBoardFrame,
 } from './royalBoardAssets';
-import { createRoyalMidnightBackground, RoyalMidnightBackground } from './arenaBackground';
+import { createLevelImageBackground, LevelImageBackground } from './arenaBackground';
 
 const _vec3A = new THREE.Vector3();
 const _vec3B = new THREE.Vector3();
@@ -237,7 +237,7 @@ export class ArenaEngine {
   private portalPulseTimer = 0;
   private portalPulsePos = new THREE.Vector3();
   private currentTheme: LevelTheme | null = null;
-  private arenaBackground: RoyalMidnightBackground | null = null;
+  private arenaBackground: LevelImageBackground | null = null;
   private contactShadowTex: THREE.CanvasTexture;
   private resizeObserver: ResizeObserver;
   private onContextLost?: () => void;
@@ -918,14 +918,14 @@ export class ArenaEngine {
   }
 
   private applyCleanBackground(level: number) {
-    const useRoyalMidnight = level >= 1 && level <= 16;
+    const useLevelImage = level >= 1 && level <= 10;
     this.scene.background = new THREE.Color(0x0e1525);
-    if (useRoyalMidnight) {
+    if (useLevelImage) {
       if (!this.arenaBackground) {
-        this.arenaBackground = createRoyalMidnightBackground(this.camera.aspect);
+        this.arenaBackground = createLevelImageBackground(this.camera.aspect, this.renderer.capabilities.getMaxAnisotropy());
         this.scene.add(this.arenaBackground.mesh);
       }
-      this.fitRoyalMidnightBackground();
+      this.fitLevelImageBackground();
     } else if (this.arenaBackground) {
       this.scene.remove(this.arenaBackground.mesh);
       this.arenaBackground.dispose();
@@ -934,7 +934,7 @@ export class ArenaEngine {
     this.scene.fog = null;
   }
 
-  private fitRoyalMidnightBackground() {
+  private fitLevelImageBackground() {
     if (!this.arenaBackground) return;
     const backdropZ = this.arenaBackground.mesh.position.z;
     const distance = this.camera.position.z - backdropZ;
@@ -3648,7 +3648,7 @@ export class ArenaEngine {
     this.camera.lookAt(0, 0, 0);
     this.controls.enabled = false;
     this.camera.updateProjectionMatrix();
-    this.fitRoyalMidnightBackground();
+    this.fitLevelImageBackground();
     this.renderer.setSize(width, height);
     this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
   };
