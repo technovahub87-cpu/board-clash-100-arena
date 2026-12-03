@@ -315,8 +315,9 @@ const DIGIT_ADVANCE: Record<string, number> = {
 };
 
 /**
- * Pillar 1A: Physically raised, beveled 3D champagne-gold numerals (1..100)
- * rendered across ALL 100 tiles using only 10 InstancedMesh draw calls ('0'..'9').
+ * Layer 6: Physically raised, beveled 3D champagne-gold numerals (1..100)
+ * rendered across ALL 100 tiles using 10 InstancedMesh draw calls ('0'..'9')
+ * with dual front/side metallic gold materials for crisp depth & silhouette separation.
  */
 export function buildRaisedGoldNumerals(
   tiles: TileData[],
@@ -324,21 +325,32 @@ export function buildRaisedGoldNumerals(
   trackGeo: <T extends THREE.BufferGeometry>(g: T) => T,
   trackMat: <T extends THREE.Material>(m: T) => T
 ) {
-  const goldNumeralMat = trackMat(
+  // Group 0: bright brushed champagne-gold face
+  const frontChampagneGoldMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0xf6cf68,
-      emissive: 0x6b3e06,
-      emissiveIntensity: 0.12,
-      roughness: 0.24,
-      metalness: 0.86,
-      envMapIntensity: 0.72,
+      color: 0xf7d674,
+      emissive: 0x5c3405,
+      emissiveIntensity: 0.1,
+      roughness: 0.22,
+      metalness: 0.88,
+      envMapIntensity: 0.68,
     })
   );
 
-  // Also add a subtle dark obsidian-gold backing plate shadow just beneath each digit
-  // using a second instanced pass? Not needed—the canvas tile top paints a recessed
-  // dark sapphire/obsidian cartouche shadow directly under the center numeral bed,
-  // while the real 3D mesh casts & catches directional specular bevel highlights.
+  // Group 1: darker burnished antique-gold extruded sidewalls & bevel chamfers
+  const sideAntiqueGoldMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x9e6c1a,
+      emissive: 0x2e1902,
+      emissiveIntensity: 0.08,
+      roughness: 0.38,
+      metalness: 0.82,
+      envMapIntensity: 0.52,
+    })
+  );
+
+  const numeralMaterials = [frontChampagneGoldMat, sideAntiqueGoldMat];
+
   const digitList = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
   const placements: Record<
     string,
@@ -361,33 +373,30 @@ export function buildRaisedGoldNumerals(
     const str = String(tile.number);
     const isSpecial = tile.type !== 'normal';
 
-    // Keep upper rows (70-100) generously scaled for mobile clarity while leaving
-    // breathing room on special tiles for the top icon and bottom footer label.
+    // Balanced scaling: generous legibility across 1-100 while leaving clean
+    // clearance on special tiles for top icons and bottom status banners.
     const scaleXY =
       str.length === 3
         ? isSpecial
-          ? 0.56
+          ? 0.58
           : 0.64
         : str.length === 2
         ? isSpecial
-          ? 0.68
+          ? 0.66
           : tile.number >= 70
-          ? 0.88
-          : 0.84
+          ? 0.86
+          : 0.82
         : isSpecial
-        ? 0.76
-        : 0.96;
-    const scaleDepth = isSpecial ? 0.88 : 1.0;
+        ? 0.72
+        : 0.94;
+    const scaleDepth = isSpecial ? 0.92 : 1.0;
 
     let totalAdvance = 0;
     for (let c = 0; c < str.length; c++) {
       totalAdvance += DIGIT_ADVANCE[str[c]] ?? 0.71;
     }
 
-    // Center the multi-digit string around tile.x
     let cursor = -totalAdvance * 0.5;
-    // Special tiles have an icon at top (-Z) and badge at bottom (+Z),
-    // so place the center digits cleanly inside the middle cartouche zone.
     const zOffset = isSpecial ? 0.04 : 0.02;
 
     for (let c = 0; c < str.length; c++) {
@@ -398,7 +407,9 @@ export function buildRaisedGoldNumerals(
 
       placements[ch].push({
         x: tile.x + charCenter,
-        y: 0.342,
+        // Bottom bevel (-0.018) sits flush on Layer 4 enamel (0.308);
+        // top face (+0.090) rises cleanly to 0.416 above Layer 2 rim (0.387).
+        y: 0.326,
         z: tile.z + zOffset,
         sx: scaleXY,
         sy: scaleXY,
@@ -415,7 +426,7 @@ export function buildRaisedGoldNumerals(
     const shape = createDigitShape(d);
     const geo = trackGeo(
       new THREE.ExtrudeGeometry(shape, {
-        depth: 0.068,
+        depth: 0.072,
         bevelEnabled: true,
         bevelThickness: 0.018,
         bevelSize: 0.016,
@@ -426,7 +437,7 @@ export function buildRaisedGoldNumerals(
     // and extrusion depth (+Z) protrudes toward +Y (toward the camera).
     geo.rotateX(-Math.PI / 2);
 
-    const inst = new THREE.InstancedMesh(geo, goldNumeralMat, items.length);
+    const inst = new THREE.InstancedMesh(geo, numeralMaterials, items.length);
     inst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
     inst.castShadow = true;
     inst.receiveShadow = true;
@@ -436,8 +447,6 @@ export function buildRaisedGoldNumerals(
       const p = items[k];
       dummy.position.set(p.x, p.y, p.z);
       dummy.rotation.set(0, 0, 0);
-      // Note: because geometry was pre-rotated -90° X, local Z is height in board Y,
-      // and local Y is depth along board Z. Scale (sx, sz, sy) sets width, height-relief, vertical-height.
       dummy.scale.set(p.sx, p.sz, p.sy);
       dummy.updateMatrix();
       inst.setMatrixAt(k, dummy.matrix);
@@ -449,8 +458,8 @@ export function buildRaisedGoldNumerals(
 }
 
 /**
- * Pillar 1B: Layered royal champagne-gold beveled outer bezels & corner brass studs
- * across ALL 100 tiles (2 InstancedMesh draw calls total).
+ * Layers 2 & 3: Stepped metallic outer bezel & recessed midnight-sapphire inner bevel
+ * across ALL 100 tiles (3 InstancedMesh draw calls total: outer gold rim, inner bevel, corner studs).
  */
 export function buildLayeredTileBezels(
   tiles: TileData[],
@@ -458,43 +467,94 @@ export function buildLayeredTileBezels(
   trackGeo: <T extends THREE.BufferGeometry>(g: T) => T,
   trackMat: <T extends THREE.Material>(m: T) => T
 ) {
-  const bezelShape = createHollowRoundedRectShape(2.28, 2.28, 0.18, 2.02, 2.02, 0.11);
-  const bezelGeo = trackGeo(
-    new THREE.ExtrudeGeometry(bezelShape, {
-      depth: 0.048,
+  // Layer 2: Raised champagne-gold outer metallic rim with chamfered bevels
+  const outerBezelShape = createHollowRoundedRectShape(2.32, 2.32, 0.19, 1.98, 1.98, 0.11);
+  const outerBezelGeo = trackGeo(
+    new THREE.ExtrudeGeometry(outerBezelShape, {
+      depth: 0.068,
       bevelEnabled: true,
-      bevelThickness: 0.018,
-      bevelSize: 0.016,
+      bevelThickness: 0.022,
+      bevelSize: 0.022,
       bevelSegments: 2,
     })
   );
-  bezelGeo.rotateX(Math.PI / 2);
+  outerBezelGeo.rotateX(Math.PI / 2);
 
-  const goldBezelMat = trackMat(
+  const champagneGoldTopMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0xe4be67,
-      emissive: 0x5c3a0a,
-      emissiveIntensity: 0.1,
-      roughness: 0.3,
-      metalness: 0.8,
-      envMapIntensity: 0.65,
+      color: 0xedd07a,
+      emissive: 0x4f3106,
+      emissiveIntensity: 0.08,
+      roughness: 0.24,
+      metalness: 0.86,
+      envMapIntensity: 0.7,
     })
   );
 
-  const bezelInst = new THREE.InstancedMesh(bezelGeo, goldBezelMat, tiles.length);
+  const antiqueGoldBevelMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xc28f30,
+      emissive: 0x3b2204,
+      emissiveIntensity: 0.06,
+      roughness: 0.36,
+      metalness: 0.82,
+      envMapIntensity: 0.58,
+    })
+  );
+
+  const bezelInst = new THREE.InstancedMesh(
+    outerBezelGeo,
+    [champagneGoldTopMat, antiqueGoldBevelMat],
+    tiles.length
+  );
   bezelInst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+  bezelInst.castShadow = true;
   bezelInst.receiveShadow = true;
   bezelInst.frustumCulled = false;
 
-  const studGeo = trackGeo(new THREE.OctahedronGeometry(0.068, 0));
+  // Layer 3: Dark recessed midnight-sapphire inner bevel stepping down onto the enamel face
+  const innerBevelShape = createHollowRoundedRectShape(2.02, 2.02, 0.12, 1.84, 1.84, 0.08);
+  const innerBevelGeo = trackGeo(
+    new THREE.ExtrudeGeometry(innerBevelShape, {
+      depth: 0.048,
+      bevelEnabled: true,
+      bevelThickness: 0.014,
+      bevelSize: 0.014,
+      bevelSegments: 2,
+    })
+  );
+  innerBevelGeo.rotateX(Math.PI / 2);
+
+  const recessedSapphireBevelMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x06132b,
+      emissive: 0x020714,
+      emissiveIntensity: 0.05,
+      roughness: 0.56,
+      metalness: 0.34,
+      envMapIntensity: 0.32,
+    })
+  );
+
+  const innerBevelInst = new THREE.InstancedMesh(
+    innerBevelGeo,
+    recessedSapphireBevelMat,
+    tiles.length
+  );
+  innerBevelInst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+  innerBevelInst.receiveShadow = true;
+  innerBevelInst.frustumCulled = false;
+
+  // Mitered champagne-gold corner studs crowning Layer 2
+  const studGeo = trackGeo(new THREE.OctahedronGeometry(0.064, 0));
   const studMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0xf3d078,
-      emissive: 0x4f320d,
+      color: 0xf6d77f,
+      emissive: 0x4a2f0b,
       emissiveIntensity: 0.08,
-      roughness: 0.26,
-      metalness: 0.84,
-      envMapIntensity: 0.7,
+      roughness: 0.24,
+      metalness: 0.86,
+      envMapIntensity: 0.68,
     })
   );
   const studInst = new THREE.InstancedMesh(studGeo, studMat, tiles.length * 4);
@@ -506,17 +566,25 @@ export function buildLayeredTileBezels(
 
   for (let i = 0; i < tiles.length; i++) {
     const tile = tiles[i];
-    dummy.position.set(tile.x, 0.376, tile.z);
+
+    // Layer 2 outer bezel (y span: 0.275 .. 0.387)
+    dummy.position.set(tile.x, 0.365, tile.z);
     dummy.rotation.set(0, 0, 0);
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
     bezelInst.setMatrixAt(i, dummy.matrix);
 
-    for (const cx of [-0.98, 0.98]) {
-      for (const cz of [-0.98, 0.98]) {
-        dummy.position.set(tile.x + cx, 0.405, tile.z + cz);
+    // Layer 3 recessed inner bevel (y span: 0.276 .. 0.352)
+    dummy.position.set(tile.x, 0.338, tile.z);
+    dummy.updateMatrix();
+    innerBevelInst.setMatrixAt(i, dummy.matrix);
+
+    // Corner studs seated cleanly on Layer 2 crest (0.387)
+    for (const cx of [-0.985, 0.985]) {
+      for (const cz of [-0.985, 0.985]) {
+        dummy.position.set(tile.x + cx, 0.398, tile.z + cz);
         dummy.rotation.set(0, Math.PI / 4, 0);
-        dummy.scale.set(1, 0.65, 1);
+        dummy.scale.set(1, 0.62, 1);
         dummy.updateMatrix();
         studInst.setMatrixAt(studIdx++, dummy.matrix);
       }
@@ -525,17 +593,20 @@ export function buildLayeredTileBezels(
 
   bezelInst.instanceMatrix.needsUpdate = true;
   bezelInst.computeBoundingSphere();
+  innerBevelInst.instanceMatrix.needsUpdate = true;
+  innerBevelInst.computeBoundingSphere();
   studInst.instanceMatrix.needsUpdate = true;
   studInst.computeBoundingSphere();
 
-  boardGroup.add(bezelInst, studInst);
+  boardGroup.add(bezelInst, innerBevelInst, studInst);
 }
 
 /**
- * Pillar 2: Complete Royal Architectural Board Frame
- * Multi-layered sapphire & champagne-gold stepped cornice moldings, instanced dentil frieze,
- * brass corner/rail rivets, faceted sapphire gemstone settings, North royal crest crown,
- * and four sculpted royal corner bastions — strictly outside playable tile bounds (±13.32).
+ * Royal Gold & Sapphire Board Frame
+ * Multi-layered sapphire & champagne-gold stepped cornice moldings, recessed channel fillets,
+ * instanced dentil frieze, brass rivets, quarter-span bezel-set sapphire gemstones,
+ * mid-side royal crest medallions with North crown finial, and four corner bastion towers —
+ * strictly outside playable tile bounds (±13.32).
  */
 export function buildRoyalBoardFrame(
   boardGroup: THREE.Group,
@@ -546,34 +617,34 @@ export function buildRoyalBoardFrame(
 
   const royalGoldMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0xe3b859,
-      emissive: 0x5c3908,
-      emissiveIntensity: 0.14,
-      roughness: 0.28,
-      metalness: 0.84,
-      envMapIntensity: 0.72,
+      color: 0xe6be60,
+      emissive: 0x523206,
+      emissiveIntensity: 0.12,
+      roughness: 0.26,
+      metalness: 0.86,
+      envMapIntensity: 0.7,
     })
   );
 
   const antiqueGoldMat = trackMat(
     new THREE.MeshStandardMaterial({
       color: 0xb78428,
-      emissive: 0x422605,
-      emissiveIntensity: 0.12,
+      emissive: 0x3b2204,
+      emissiveIntensity: 0.1,
       roughness: 0.36,
-      metalness: 0.78,
-      envMapIntensity: 0.62,
+      metalness: 0.8,
+      envMapIntensity: 0.58,
     })
   );
 
   const sapphireMarbleMat = trackMat(
     new THREE.MeshStandardMaterial({
       color: 0x0d2754,
-      emissive: 0x05132e,
-      emissiveIntensity: 0.14,
-      roughness: 0.36,
-      metalness: 0.56,
-      envMapIntensity: 0.62,
+      emissive: 0x041028,
+      emissiveIntensity: 0.12,
+      roughness: 0.38,
+      metalness: 0.52,
+      envMapIntensity: 0.56,
     })
   );
 
@@ -582,7 +653,7 @@ export function buildRoyalBoardFrame(
       color: 0x07142b,
       roughness: 0.52,
       metalness: 0.42,
-      envMapIntensity: 0.45,
+      envMapIntensity: 0.42,
     })
   );
 
@@ -590,17 +661,17 @@ export function buildRoyalBoardFrame(
     new THREE.MeshPhysicalMaterial({
       color: 0x26b4ff,
       emissive: 0x07569e,
-      emissiveIntensity: 0.46,
+      emissiveIntensity: 0.42,
       roughness: 0.08,
       metalness: 0.18,
       clearcoat: 1.0,
       clearcoatRoughness: 0.05,
-      envMapIntensity: 0.9,
+      envMapIntensity: 0.82,
     })
   );
 
-  // 1. Deep backing chassis ring (spans inner 26.64 [±13.32] to outer 28.78 [±14.39])
-  const chassisShape = createHollowRoundedRectShape(28.78, 28.78, 0.86, 26.64, 26.64, 0.36);
+  // 1. Deep backing chassis ring (spans inner 26.64 [±13.32] to outer 28.86 [±14.43])
+  const chassisShape = createHollowRoundedRectShape(28.86, 28.86, 0.88, 26.64, 26.64, 0.36);
   const chassisGeo = trackGeo(
     new THREE.ExtrudeGeometry(chassisShape, {
       depth: 0.36,
@@ -617,8 +688,8 @@ export function buildRoyalBoardFrame(
   chassisMesh.castShadow = true;
   frameGroup.add(chassisMesh);
 
-  // 2. Main inlaid Royal Sapphire fascia band (inner 26.74 to outer 28.54)
-  const fasciaShape = createHollowRoundedRectShape(28.54, 28.54, 0.74, 26.74, 26.74, 0.34);
+  // 2. Main inlaid Royal Sapphire fascia band (inner 26.74 to outer 28.56)
+  const fasciaShape = createHollowRoundedRectShape(28.56, 28.56, 0.74, 26.74, 26.74, 0.34);
   const fasciaGeo = trackGeo(
     new THREE.ExtrudeGeometry(fasciaShape, {
       depth: 0.14,
@@ -652,7 +723,7 @@ export function buildRoyalBoardFrame(
   frameGroup.add(innerMoldingMesh);
 
   // 4. Outer stepped gold cornice rail
-  const outerMoldingShape = createHollowRoundedRectShape(28.88, 28.88, 0.88, 28.18, 28.18, 0.64);
+  const outerMoldingShape = createHollowRoundedRectShape(28.92, 28.92, 0.9, 28.2, 28.2, 0.64);
   const outerMoldingGeo = trackGeo(
     new THREE.ExtrudeGeometry(outerMoldingShape, {
       depth: 0.18,
@@ -668,13 +739,44 @@ export function buildRoyalBoardFrame(
   outerMoldingMesh.castShadow = true;
   frameGroup.add(outerMoldingMesh);
 
+  // 4B. Twin delicate gold fillet trim rails framing the recessed sapphire dentil channel
+  const innerFilletShape = createHollowRoundedRectShape(27.4, 27.4, 0.48, 27.24, 27.24, 0.44);
+  const innerFilletGeo = trackGeo(
+    new THREE.ExtrudeGeometry(innerFilletShape, {
+      depth: 0.05,
+      bevelEnabled: true,
+      bevelThickness: 0.012,
+      bevelSize: 0.012,
+      bevelSegments: 1,
+    })
+  );
+  innerFilletGeo.rotateX(Math.PI / 2);
+  const innerFilletMesh = new THREE.Mesh(innerFilletGeo, antiqueGoldMat);
+  innerFilletMesh.position.y = 0.475;
+  frameGroup.add(innerFilletMesh);
+
+  const outerFilletShape = createHollowRoundedRectShape(28.1, 28.1, 0.62, 27.94, 27.94, 0.58);
+  const outerFilletGeo = trackGeo(
+    new THREE.ExtrudeGeometry(outerFilletShape, {
+      depth: 0.05,
+      bevelEnabled: true,
+      bevelThickness: 0.012,
+      bevelSize: 0.012,
+      bevelSegments: 1,
+    })
+  );
+  outerFilletGeo.rotateX(Math.PI / 2);
+  const outerFilletMesh = new THREE.Mesh(outerFilletGeo, antiqueGoldMat);
+  outerFilletMesh.position.y = 0.475;
+  frameGroup.add(outerFilletMesh);
+
   // 5. Instanced architectural dentil frieze blocks & brass rivets along the recessed sapphire channel
-  const dentilGeo = trackGeo(new THREE.BoxGeometry(0.44, 0.1, 0.22));
+  const dentilGeo = trackGeo(new THREE.BoxGeometry(0.42, 0.1, 0.2));
   const dentilInst = new THREE.InstancedMesh(dentilGeo, antiqueGoldMat, 128);
   dentilInst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
   dentilInst.frustumCulled = false;
 
-  const rivetGeo = trackGeo(new THREE.CylinderGeometry(0.06, 0.075, 0.08, 8));
+  const rivetGeo = trackGeo(new THREE.CylinderGeometry(0.058, 0.072, 0.08, 8));
   const rivetInst = new THREE.InstancedMesh(rivetGeo, royalGoldMat, 128);
   rivetInst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
   rivetInst.frustumCulled = false;
@@ -685,27 +787,26 @@ export function buildRoyalBoardFrame(
 
   for (let side = 0; side < 4; side++) {
     for (let k = -15; k <= 15; k++) {
-      // Leave center notch open for mid-side royal crest pediments
-      if (Math.abs(k) <= 1) continue;
+      // Leave center notch open for mid-side crest pediments and quarter-span gemstone clasps
+      if (Math.abs(k) <= 1 || Math.abs(k) === 8) continue;
       const offset = k * 0.81;
       if (side === 0) {
-        dummy.position.set(offset, 0.45, -13.84);
+        dummy.position.set(offset, 0.46, -13.84);
         dummy.rotation.set(0, 0, 0);
       } else if (side === 1) {
-        dummy.position.set(offset, 0.45, 13.84);
+        dummy.position.set(offset, 0.46, 13.84);
         dummy.rotation.set(0, 0, 0);
       } else if (side === 2) {
-        dummy.position.set(-13.84, 0.45, offset);
+        dummy.position.set(-13.84, 0.46, offset);
         dummy.rotation.set(0, Math.PI / 2, 0);
       } else {
-        dummy.position.set(13.84, 0.45, offset);
+        dummy.position.set(13.84, 0.46, offset);
         dummy.rotation.set(0, Math.PI / 2, 0);
       }
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
       dentilInst.setMatrixAt(dIdx++, dummy.matrix);
 
-      // Tiny flanking brass rivet on alternate slots
       if (Math.abs(k) % 2 === 1) {
         dummy.position.y = 0.54;
         dummy.rotation.set(0, 0, 0);
@@ -722,12 +823,54 @@ export function buildRoyalBoardFrame(
   rivetInst.computeBoundingSphere();
   frameGroup.add(dentilInst, rivetInst);
 
-  // 6. Mid-Side Royal Crest Medallions with Faceted Sapphire Cabochons
-  const crestBaseGeo = trackGeo(new THREE.BoxGeometry(2.5, 0.2, 0.88));
-  const crestWingGeo = trackGeo(new THREE.BoxGeometry(3.25, 0.13, 0.58));
-  const bezelRingGeo = trackGeo(new THREE.TorusGeometry(0.34, 0.07, 10, 20));
+  // 5B. Eight Quarter-Span Bezel-Set Sapphire Gemstone Clasps along the 4 perimeter rails
+  const claspBezelGeo = trackGeo(new THREE.CylinderGeometry(0.24, 0.28, 0.13, 8));
+  const claspBezelInst = new THREE.InstancedMesh(claspBezelGeo, royalGoldMat, 8);
+  claspBezelInst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+  claspBezelInst.frustumCulled = false;
+
+  const claspGemGeo = trackGeo(new THREE.OctahedronGeometry(0.18, 1));
+  const claspGemInst = new THREE.InstancedMesh(claspGemGeo, sapphireGemMat, 8);
+  claspGemInst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+  claspGemInst.frustumCulled = false;
+
+  const claspPositions: Array<[number, number]> = [
+    [-6.48, -13.84],
+    [6.48, -13.84],
+    [-6.48, 13.84],
+    [6.48, 13.84],
+    [-13.84, -6.48],
+    [-13.84, 6.48],
+    [13.84, -6.48],
+    [13.84, 6.48],
+  ];
+  for (let i = 0; i < claspPositions.length; i++) {
+    const [gx, gz] = claspPositions[i];
+    dummy.position.set(gx, 0.52, gz);
+    dummy.rotation.set(0, Math.PI / 8, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    claspBezelInst.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(gx, 0.59, gz);
+    dummy.rotation.set(0, Math.PI / 4, 0);
+    dummy.scale.set(1, 0.55, 1);
+    dummy.updateMatrix();
+    claspGemInst.setMatrixAt(i, dummy.matrix);
+  }
+  claspBezelInst.instanceMatrix.needsUpdate = true;
+  claspBezelInst.computeBoundingSphere();
+  claspGemInst.instanceMatrix.needsUpdate = true;
+  claspGemInst.computeBoundingSphere();
+  frameGroup.add(claspBezelInst, claspGemInst);
+
+  // 6. Mid-Side Royal Crest Medallions with Faceted Sapphire Cabochons & Side Bolsters
+  const crestBaseGeo = trackGeo(new THREE.BoxGeometry(2.54, 0.22, 0.92));
+  const crestWingGeo = trackGeo(new THREE.BoxGeometry(3.32, 0.14, 0.6));
+  const crestBolsterGeo = trackGeo(new THREE.CylinderGeometry(0.14, 0.14, 0.64, 10));
+  const bezelRingGeo = trackGeo(new THREE.TorusGeometry(0.35, 0.072, 10, 20));
   bezelRingGeo.rotateX(Math.PI / 2);
-  const cabochonGeo = trackGeo(new THREE.OctahedronGeometry(0.3, 1));
+  const cabochonGeo = trackGeo(new THREE.OctahedronGeometry(0.31, 1));
 
   const midSides: Array<{ x: number; z: number; rotY: number; isNorth?: boolean }> = [
     { x: 0, z: -13.88, rotY: 0, isNorth: true },
@@ -746,12 +889,19 @@ export function buildRoyalBoardFrame(
     const wings = new THREE.Mesh(crestWingGeo, royalGoldMat);
     wings.position.y = 0.48;
 
+    for (const bx of [-1.66, 1.66]) {
+      const bolster = new THREE.Mesh(crestBolsterGeo, antiqueGoldMat);
+      bolster.position.set(bx, 0.51, 0);
+      bolster.rotation.x = Math.PI / 2;
+      crest.add(bolster);
+    }
+
     const bezel = new THREE.Mesh(bezelRingGeo, royalGoldMat);
-    bezel.position.y = 0.62;
+    bezel.position.y = 0.63;
 
     const gem = new THREE.Mesh(cabochonGeo, sapphireGemMat);
     gem.scale.set(1.05, 0.55, 1.05);
-    gem.position.y = 0.63;
+    gem.position.y = 0.64;
 
     crest.add(base, wings, bezel, gem);
 
@@ -759,7 +909,7 @@ export function buildRoyalBoardFrame(
     if (side.isNorth) {
       for (const sx of [-0.66, -0.33, 0, 0.33, 0.66]) {
         const spire = new THREE.Mesh(crownSpireGeo, royalGoldMat);
-        const hScale = sx === 0 ? 1.3 : Math.abs(sx) < 0.45 ? 0.96 : 0.7;
+        const hScale = sx === 0 ? 1.32 : Math.abs(sx) < 0.45 ? 0.96 : 0.72;
         spire.scale.set(1, hScale, 1);
         spire.position.set(sx, 0.54, -0.44 - (sx === 0 ? 0.12 : 0.04));
         spire.rotation.x = -Math.PI / 2;
@@ -772,7 +922,19 @@ export function buildRoyalBoardFrame(
     frameGroup.add(crest);
   }
 
-  // 7. Four Sculpted Royal Corner Bastions (stepped plinth -> fluted tower -> sapphire orb finial)
+  // 7. Four Sculpted Royal Corner Bastions (gold anchor collar -> sapphire plinth -> fluted tower -> sapphire orb finial)
+  const bastionAnchorShape = createRoundedRectShape(1.62, 1.62, 0.24);
+  const bastionAnchorGeo = trackGeo(
+    new THREE.ExtrudeGeometry(bastionAnchorShape, {
+      depth: 0.1,
+      bevelEnabled: true,
+      bevelThickness: 0.025,
+      bevelSize: 0.025,
+      bevelSegments: 2,
+    })
+  );
+  bastionAnchorGeo.rotateX(Math.PI / 2);
+
   const bastionPlinthGeo = trackGeo(new THREE.BoxGeometry(1.36, 0.28, 1.36));
   const bastionCollarGeo = trackGeo(new THREE.CylinderGeometry(0.5, 0.6, 0.18, 8));
   const bastionShaftGeo = trackGeo(new THREE.CylinderGeometry(0.38, 0.44, 0.56, 8));
@@ -786,38 +948,42 @@ export function buildRoyalBoardFrame(
     for (const cz of [-13.78, 13.78]) {
       const bastion = new THREE.Group();
 
+      const anchor = new THREE.Mesh(bastionAnchorGeo, royalGoldMat);
+      anchor.position.y = 0.56;
+      anchor.castShadow = true;
+
       const plinth = new THREE.Mesh(bastionPlinthGeo, sapphireMarbleMat);
-      plinth.position.y = 0.46;
+      plinth.position.y = 0.56;
       plinth.castShadow = true;
 
       const collar = new THREE.Mesh(bastionCollarGeo, antiqueGoldMat);
-      collar.position.y = 0.65;
+      collar.position.y = 0.74;
       collar.castShadow = true;
 
       const shaft = new THREE.Mesh(bastionShaftGeo, sapphireMarbleMat);
-      shaft.position.y = 0.94;
+      shaft.position.y = 1.02;
       shaft.castShadow = true;
 
       const midRing = new THREE.Mesh(bastionRingGeo, royalGoldMat);
-      midRing.position.y = 0.94;
+      midRing.position.y = 1.02;
 
       const crown = new THREE.Mesh(bastionCrownGeo, royalGoldMat);
-      crown.position.y = 1.24;
+      crown.position.y = 1.32;
       crown.castShadow = true;
 
       for (let m = 0; m < 4; m++) {
         const ang = (m / 4) * Math.PI * 2 + Math.PI / 4;
         const merlon = new THREE.Mesh(merlonGeo, royalGoldMat);
-        merlon.position.set(Math.cos(ang) * 0.4, 1.39, Math.sin(ang) * 0.4);
+        merlon.position.set(Math.cos(ang) * 0.4, 1.47, Math.sin(ang) * 0.4);
         merlon.rotation.y = ang;
         bastion.add(merlon);
       }
 
       const gem = new THREE.Mesh(bastionGemGeo, sapphireGemMat);
-      gem.position.y = 1.54;
+      gem.position.y = 1.62;
       gem.rotation.set(0.2, Math.PI / 4, 0.16);
 
-      bastion.add(plinth, collar, shaft, midRing, crown, gem);
+      bastion.add(anchor, plinth, collar, shaft, midRing, crown, gem);
       bastion.position.set(cx, 0, cz);
       frameGroup.add(bastion);
     }

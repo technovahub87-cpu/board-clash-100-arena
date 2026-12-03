@@ -182,7 +182,7 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
         {/* Top Bar inside Menu */}
         <div className="menu-topbar flex items-center justify-between gap-3 pb-3 sm:pb-4 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            {view !== 'home' && (
+            {(view as string) !== 'home' && (
               <button
                 type="button"
                 onClick={() => setView('home')}
@@ -239,7 +239,7 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
         </div>
 
         {/* HOME VIEW — Zero Scrollbars at 100% Zoom */}
-        {view === 'home' && (
+        {(view as string) === 'home' && (
           <div className="mt-3 flex flex-col gap-3 sm:gap-3.5">
             {/* Progress Strip */}
             <div className="menu-stats astra-stat-relics grid grid-cols-3 gap-2 rounded-2xl p-3 sm:p-4 text-center shrink-0">

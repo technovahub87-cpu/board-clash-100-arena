@@ -9,19 +9,10 @@ import {
   TurnOwner,
 } from '../types/game';
 import {
-  createArenaFloorTexture,
   createContactShadowTexture,
   createDiceFaceTexture,
-  createSkyDomeTexture,
   createTileTopTexture,
-  getBiomeAtmosphere,
-  resolveAdventureBiome,
 } from './proceduralTextures';
-import {
-  buildAdventureScenery,
-  FlowingTextureHandle,
-  SceneryFloatingProp,
-} from './adventureScenery';
 import {
   buildLayeredTileBezels,
   buildRaisedGoldNumerals,
@@ -145,39 +136,17 @@ export class ArenaEngine {
   private rimLight!: THREE.DirectionalLight;
 
   private boardGroup = new THREE.Group();
-  private sceneryGroup = new THREE.Group();
   private effectsGroup = new THREE.Group();
-
-  private skyDome!: THREE.Mesh;
-  private menuStarfield!: THREE.Points;
-  private skyMat!: THREE.MeshBasicMaterial;
-  private backdropMesh!: THREE.Mesh;
-  private backdropMat!: THREE.MeshBasicMaterial;
-  private arenaFloor!: THREE.Mesh;
-  private arenaFloorMat!: THREE.MeshStandardMaterial;
-  private deckMesh!: THREE.Mesh;
-  private deckRimMesh!: THREE.Mesh;
-  private deckMat!: THREE.MeshStandardMaterial;
-  private deckRimMat!: THREE.MeshStandardMaterial;
 
   private portalRings: THREE.Mesh[] = [];
   private activePlayerRingMesh: THREE.Mesh | null = null;
   private activeEventRingMesh: THREE.Mesh | null = null;
   private activeEventRingMat: THREE.MeshStandardMaterial | null = null;
   private activeEventTileNum: number | null = null;
-  private floatingProps: SceneryFloatingProp[] = [];
-  private flowingTextures: FlowingTextureHandle[] = [];
-
-  private particlePoints!: THREE.Points;
-  private particleMat!: THREE.PointsMaterial;
-  private particleBaseY!: Float32Array;
 
   private boardTextures: THREE.Texture[] = [];
   private boardGeometries: THREE.BufferGeometry[] = [];
   private boardMaterials: THREE.Material[] = [];
-  private sceneryTextures: THREE.Texture[] = [];
-  private sceneryGeometries: THREE.BufferGeometry[] = [];
-  private sceneryMaterials: THREE.Material[] = [];
 
   private playerToken = new THREE.Group();
   private rivalToken = new THREE.Group();
@@ -283,6 +252,7 @@ export class ArenaEngine {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.0;
+    this.renderer.setClearColor(0x0e1525, 1);
     this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -301,6 +271,8 @@ export class ArenaEngine {
     });
 
     this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x0e1525);
+    this.scene.fog = null;
 
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -341,17 +313,13 @@ export class ArenaEngine {
     this.contactShadowTex = createContactShadowTexture();
 
     this.setupLights();
-    this.setupBaseEnvironment();
     this.boardGroup.rotation.x = Math.PI / 2;
     this.scene.add(this.boardGroup);
-    this.sceneryGroup.visible = false;
-    this.scene.add(this.sceneryGroup);
     this.scene.add(this.effectsGroup);
 
     this.initTokenContainers();
     this.rebuildTokenVisuals('knight', 0x06b6d4, 0xfbbf24);
     this.buildDice();
-    this.buildParticles();
 
     if (!this.isSoftwareGl) {
       this.renderer.compile(this.scene, this.camera);
@@ -374,10 +342,10 @@ export class ArenaEngine {
   }
 
   private setupLights() {
-    this.hemiLight = new THREE.HemisphereLight(0xa5d8ff, 0x162d52, 0.92);
+    this.hemiLight = new THREE.HemisphereLight(0xc2e0ff, 0x172b4d, 0.95);
     this.scene.add(this.hemiLight);
 
-    this.keyLight = new THREE.DirectionalLight(0xfffbeb, 1.52);
+    this.keyLight = new THREE.DirectionalLight(0xfff4d6, 1.54);
     this.keyLight.position.set(6, 10, 34);
     this.keyLight.castShadow = !this.isSoftwareGl;
     this.keyLight.shadow.mapSize.set(2048, 2048);
@@ -392,110 +360,9 @@ export class ArenaEngine {
     this.keyLight.shadow.normalBias = 0.02;
     this.scene.add(this.keyLight);
 
-    this.rimLight = new THREE.DirectionalLight(0x38bdf8, 0.62);
+    this.rimLight = new THREE.DirectionalLight(0x52b6ff, 0.62);
     this.rimLight.position.set(-16, 12, -20);
     this.scene.add(this.rimLight);
-  }
-
-  private setupBaseEnvironment() {
-    const skyGeo = new THREE.SphereGeometry(180, 32, 20);
-    this.skyMat = new THREE.MeshBasicMaterial({
-      side: THREE.BackSide,
-      fog: false,
-      depthWrite: false,
-      toneMapped: false,
-    });
-    this.skyDome = new THREE.Mesh(skyGeo, this.skyMat);
-    this.skyDome.renderOrder = -1000;
-    this.skyDome.frustumCulled = false;
-    this.scene.add(this.skyDome);
-
-    // Match the main-menu starfield: same midnight-blue base, 720 white-blue
-    // points, point size and spread used by AstraCosmosBackground(starfield).
-    const menuStarPositions = new Float32Array(720 * 3);
-    for (let i = 0; i < 720; i++) {
-      menuStarPositions[i * 3] = (Math.random() - 0.5) * 30;
-      menuStarPositions[i * 3 + 1] = (Math.random() - 0.5) * 22;
-      menuStarPositions[i * 3 + 2] = (Math.random() - 0.5) * 8 - 2;
-    }
-    const menuStarGeometry = new THREE.BufferGeometry();
-    menuStarGeometry.setAttribute('position', new THREE.BufferAttribute(menuStarPositions, 3));
-    const menuStarMaterial = new THREE.PointsMaterial({
-      color: 0xe4f3ff,
-      size: 0.042,
-      transparent: true,
-      opacity: 0.95,
-      sizeAttenuation: true,
-      depthWrite: false,
-    });
-    this.menuStarfield = new THREE.Points(menuStarGeometry, menuStarMaterial);
-    this.menuStarfield.frustumCulled = false;
-    this.scene.add(this.menuStarfield);
-
-    // Uploaded level art is applied to the horizontal arena surface below the board.
-    // Keep the old wall mesh hidden: scenic artwork must never stand in front of the board.
-    const backdropGeo = new THREE.PlaneGeometry(1, 1);
-    this.backdropMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false });
-    this.backdropMesh = new THREE.Mesh(backdropGeo, this.backdropMat);
-    this.backdropMesh.position.set(0, 0, -24);
-    this.backdropMesh.renderOrder = -5;
-    this.backdropMesh.frustumCulled = false;
-    this.backdropMesh.visible = true;
-    this.scene.add(this.backdropMesh);
-
-    const floorGeo = new THREE.PlaneGeometry(120, 68);
-    floorGeo.rotateX(-Math.PI / 2);
-    this.arenaFloorMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      roughness: 0.88,
-      metalness: 0.08,
-    });
-    this.arenaFloor = new THREE.Mesh(floorGeo, this.arenaFloorMat);
-    this.arenaFloor.position.y = -0.68;
-    this.arenaFloor.visible = false;
-    this.arenaFloor.receiveShadow = true;
-    this.scene.add(this.arenaFloor);
-
-    const deckShape = createRoundedSlabShape(29.2, 29.2, 1.4);
-    const deckGeo = new THREE.ExtrudeGeometry(deckShape, {
-      depth: 0.54,
-      bevelEnabled: true,
-      bevelThickness: 0.07,
-      bevelSize: 0.1,
-      bevelSegments: 2,
-    });
-    deckGeo.rotateX(Math.PI / 2);
-    this.deckMat = new THREE.MeshStandardMaterial({
-      color: 0x291d14,
-      roughness: 0.52,
-      metalness: 0.32,
-    });
-    this.deckMesh = new THREE.Mesh(deckGeo, this.deckMat);
-    this.deckMesh.position.y = -0.07;
-    this.deckMesh.visible = false;
-    this.deckMesh.receiveShadow = true;
-    this.scene.add(this.deckMesh);
-
-    const rimShape = createRoundedSlabShape(30.2, 30.2, 1.7);
-    const rimGeo = new THREE.ExtrudeGeometry(rimShape, {
-      depth: 0.24,
-      bevelEnabled: true,
-      bevelThickness: 0.04,
-      bevelSize: 0.08,
-      bevelSegments: 2,
-    });
-    rimGeo.rotateX(Math.PI / 2);
-    this.deckRimMat = new THREE.MeshStandardMaterial({
-      color: 0xfbbf24,
-      emissive: 0xd97706,
-      emissiveIntensity: 0.42,
-      roughness: 0.28,
-      metalness: 0.75,
-    });
-    this.deckRimMesh = new THREE.Mesh(rimGeo, this.deckRimMat);
-    this.deckRimMesh.position.y = -0.4;
-    this.deckRimMesh.visible = false;
-    this.scene.add(this.deckRimMesh);
   }
 
   private initTokenContainers() {
@@ -1035,43 +902,11 @@ export class ArenaEngine {
     this.scene.add(this.rivalDiceGroup);
   }
 
-  private buildParticles() {
-    const count = 180;
-    const positions = new Float32Array(count * 3);
-    this.particleBaseY = new Float32Array(count);
-
-    for (let i = 0; i < count; i++) {
-      const side = i % 2 === 0 ? -1 : 1;
-      const bandX = side * (16 + Math.random() * 24);
-      const bandY = (Math.random() - 0.5) * 34;
-      positions[i * 3] = bandX;
-      positions[i * 3 + 1] = bandY;
-      this.particleBaseY[i] = bandY;
-      positions[i * 3 + 2] = -8 - Math.random() * 28;
-    }
-
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    this.particleMat = new THREE.PointsMaterial({
-      color: 0xa3e635,
-      size: 0.28,
-      transparent: true,
-      opacity: 0.65,
-      sizeAttenuation: true,
-      depthWrite: false,
-    });
-    this.particlePoints = new THREE.Points(geo, this.particleMat);
-    this.particlePoints.frustumCulled = false;
-    this.scene.add(this.particlePoints);
-  }
-
   public loadLevel(tiles: TileData[], theme: LevelTheme) {
-    const levelNum = Math.max(1, theme.id || 1);
     this.tiles = tiles;
     this.currentTheme = theme;
-    this.applyTheme(theme, levelNum);
+    this.applyCleanBackground();
     this.rebuildBoardMeshes(tiles, theme);
-    this.rebuildAdventureScenery(theme, levelNum);
     this.rebuildTokenVisuals(
       this.currentPlayerStyle,
       this.currentPlayerPrimary,
@@ -1080,48 +915,16 @@ export class ArenaEngine {
     this.resetTokenPositions();
   }
 
-  private applyTheme(theme: LevelTheme, levelNum = 1) {
-    const atmo = getBiomeAtmosphere(theme, levelNum);
-    const biome = resolveAdventureBiome(theme.sceneryStyle, levelNum);
-    const isSkyKingdom = biome === 'sky_sanctuary';
-
-    this.scene.background = new THREE.Color(isSkyKingdom ? 0x071535 : 0x03091d);
+  private applyCleanBackground() {
+    this.scene.background = new THREE.Color(0x0e1525);
     this.scene.fog = null;
-    this.skyDome.visible = true;
-    this.menuStarfield.visible = !isSkyKingdom;
-    this.sceneryGroup.visible = isSkyKingdom;
-
-    if (this.backdropMat.map) {
-      this.backdropMat.map.dispose();
-      this.backdropMat.map = null;
-    }
-    this.backdropMesh.visible = false;
-
-    if (this.skyMat.map) this.skyMat.map.dispose();
-    this.skyMat.map = createSkyDomeTexture(theme, levelNum);
-    this.skyMat.color.setHex(0xffffff);
-    this.skyMat.needsUpdate = true;
-
-    const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
-    if (this.arenaFloorMat.map) this.arenaFloorMat.map.dispose();
-    this.arenaFloorMat.map = createArenaFloorTexture(theme, maxAniso, levelNum);
-    this.arenaFloor.visible = false;
-    this.arenaFloorMat.color.setHex(0xffffff);
-    this.arenaFloorMat.needsUpdate = true;
-
-    this.deckMat.color.setHex(atmo.deckHex);
-    this.deckRimMat.color.setHex(atmo.deckRimHex);
-    this.deckRimMat.emissive.setHex(atmo.deckRimHex);
-
-    this.keyLight.color.setHex(atmo.keyLightHex);
-    this.keyLight.intensity = THREE.MathUtils.clamp(atmo.keyIntensity * 0.66, 1.38, 1.58);
-    this.hemiLight.color.setHex(atmo.hemiSkyHex);
-    this.hemiLight.groundColor.setHex(atmo.hemiGroundHex);
-    this.rimLight.color.setHex(atmo.rimLightHex);
-    this.particleMat.color.setHex(isSkyKingdom ? 0xfde68a : atmo.particleHex);
-    this.particleMat.opacity = isSkyKingdom ? 0.52 : 0.68;
   }
   private clearBoardGroup() {
+    this.boardGroup.traverse((obj) => {
+      if ((obj as THREE.InstancedMesh).isInstancedMesh) {
+        (obj as THREE.InstancedMesh).dispose();
+      }
+    });
     while (this.boardGroup.children.length > 0) {
       this.boardGroup.remove(this.boardGroup.children[0]);
     }
@@ -1143,187 +946,153 @@ export class ArenaEngine {
 
     const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
 
-    const slabShape = createRoundedSlabShape(2.34, 2.34, 0.22);
+    // Layer 1: Structural sapphire-blue base slab (2.36x2.36 + 0.045 bevel = 2.45 outer width;
+    // safely spaced on TILE_SPACING = 2.65 and inside ±13.32 frame aperture)
+    const slabShape = createRoundedSlabShape(2.36, 2.36, 0.22);
     const slabGeo = new THREE.ExtrudeGeometry(slabShape, {
       depth: 0.28,
       bevelEnabled: true,
-      bevelThickness: 0.04,
-      bevelSize: 0.05,
+      bevelThickness: 0.035,
+      bevelSize: 0.045,
       bevelSegments: 2,
     });
     slabGeo.rotateX(Math.PI / 2);
     this.boardGeometries.push(slabGeo);
 
-    const topPlaneGeo = new THREE.PlaneGeometry(2.06, 2.06);
+    // Layer 4: Recessed tile enamel plane tucked cleanly under Layer 3 inner bevel (±0.906)
+    const topPlaneGeo = new THREE.PlaneGeometry(1.92, 1.92);
     topPlaneGeo.rotateX(-Math.PI / 2);
     this.boardGeometries.push(topPlaneGeo);
 
-    const slabMats: Record<string, THREE.MeshStandardMaterial> = {
-      normal: new THREE.MeshStandardMaterial({
-        color: 0x0e2c5a,
-        roughness: 0.42,
-        metalness: 0.38,
-        envMapIntensity: 0.52,
-      }),
-      start: new THREE.MeshStandardMaterial({
-        color: 0x0284c7,
-        roughness: 0.38,
-        metalness: 0.45,
-        envMapIntensity: 0.55,
-      }),
-      finish: new THREE.MeshStandardMaterial({
-        color: 0xb7791f,
-        emissive: 0x613808,
-        emissiveIntensity: 0.18,
-        roughness: 0.32,
-        metalness: 0.68,
-        envMapIntensity: 0.6,
-      }),
-      boost: new THREE.MeshStandardMaterial({
-        color: 0x047857,
-        emissive: 0x064e3b,
-        emissiveIntensity: 0.16,
-        roughness: 0.38,
-        metalness: 0.44,
-      }),
-      riddle: new THREE.MeshStandardMaterial({
-        color: 0x6b21a8,
-        emissive: 0x3b0764,
-        emissiveIntensity: 0.18,
-        roughness: 0.36,
-        metalness: 0.46,
-      }),
-      puzzle: new THREE.MeshStandardMaterial({
-        color: 0x5b21b6,
-        emissive: 0x2e1065,
-        emissiveIntensity: 0.18,
-        roughness: 0.36,
-        metalness: 0.46,
-      }),
-      minigame: new THREE.MeshStandardMaterial({
-        color: 0xa21caf,
-        emissive: 0x701a75,
-        emissiveIntensity: 0.2,
-        roughness: 0.34,
-        metalness: 0.5,
-      }),
-      risk: new THREE.MeshStandardMaterial({
-        color: 0xb45309,
-        emissive: 0x7c2d12,
-        emissiveIntensity: 0.18,
-        roughness: 0.36,
-        metalness: 0.46,
-      }),
-      clash: new THREE.MeshStandardMaterial({
-        color: 0x991b1b,
-        emissive: 0x450a0a,
-        emissiveIntensity: 0.2,
-        roughness: 0.34,
-        metalness: 0.48,
-      }),
-      lion: new THREE.MeshStandardMaterial({
-        color: 0x881337,
-        emissive: 0x4c0519,
-        emissiveIntensity: 0.18,
-        roughness: 0.4,
-        metalness: 0.38,
-      }),
-      mud: new THREE.MeshStandardMaterial({
-        color: 0x78350f,
-        roughness: 0.78,
-        metalness: 0.1,
-      }),
-      portal: new THREE.MeshStandardMaterial({
-        color: 0x2563eb,
-        emissive: 0x1e40af,
-        emissiveIntensity: 0.2,
-        roughness: 0.34,
-        metalness: 0.5,
-      }),
-      trap: new THREE.MeshStandardMaterial({
-        color: 0x9f1239,
-        emissive: 0x4c0519,
-        emissiveIntensity: 0.18,
-        roughness: 0.4,
-        metalness: 0.38,
-      }),
-      gotostart: new THREE.MeshStandardMaterial({
-        color: 0x7f1d1d,
-        emissive: 0x450a0a,
-        emissiveIntensity: 0.18,
-        roughness: 0.38,
-        metalness: 0.42,
-      }),
-      star: new THREE.MeshStandardMaterial({
-        color: 0xb45309,
-        emissive: 0x78350f,
-        emissiveIntensity: 0.18,
-        roughness: 0.32,
-        metalness: 0.62,
-      }),
-      chest: new THREE.MeshStandardMaterial({
-        color: 0x926012,
-        emissive: 0x4a2c04,
-        emissiveIntensity: 0.18,
-        roughness: 0.34,
-        metalness: 0.62,
-      }),
-      wind: new THREE.MeshStandardMaterial({
-        color: 0x0e7490,
-        emissive: 0x155e75,
-        emissiveIntensity: 0.18,
-        roughness: 0.36,
-        metalness: 0.48,
-      }),
+    const slabCategoryColors: Record<string, number> = {
+      normal: 0x0c2858,
+      start: 0x0b538a,
+      finish: 0xa86c14,
+      boost: 0x056b4c,
+      riddle: 0x631fa1,
+      puzzle: 0x531ea8,
+      minigame: 0x8c1b99,
+      risk: 0x9c4608,
+      clash: 0x8c1622,
+      lion: 0x7c102f,
+      mud: 0x5c3a1e,
+      portal: 0x1e4ed8,
+      trap: 0x8c1233,
+      gotostart: 0x7a1c1c,
+      star: 0x8a520d,
+      chest: 0x8f5b10,
+      wind: 0x0d6e8a,
     };
-    Object.values(slabMats).forEach((m) => this.boardMaterials.push(m));
+
+    const slabInstMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.42,
+      metalness: 0.42,
+      envMapIntensity: 0.48,
+    });
+    this.boardMaterials.push(slabInstMat);
+
+    const slabInst = new THREE.InstancedMesh(slabGeo, slabInstMat, Math.max(1, tiles.length));
+    slabInst.count = tiles.length;
+    slabInst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+    slabInst.castShadow = true;
+    slabInst.receiveShadow = true;
+    slabInst.frustumCulled = false;
+
+    const dummy = new THREE.Object3D();
+    const tmpColor = new THREE.Color();
+
+    for (let i = 0; i < tiles.length; i++) {
+      const tile = tiles[i];
+      dummy.position.set(tile.x, 0.26, tile.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      slabInst.setMatrixAt(i, dummy.matrix);
+
+      const baseHex =
+        tile.type === 'normal'
+          ? tile.number % 2 === 0
+            ? 0x0e2f66
+            : 0x0a224d
+          : slabCategoryColors[tile.type] ?? 0x0c2858;
+      tmpColor.setHex(baseHex);
+      slabInst.setColorAt(i, tmpColor);
+    }
+    slabInst.instanceMatrix.needsUpdate = true;
+    if (slabInst.instanceColor) slabInst.instanceColor.needsUpdate = true;
+    slabInst.computeBoundingSphere();
+    this.boardGroup.add(slabInst);
 
     const railMat = new THREE.MeshStandardMaterial({
       color: theme.deckRimHex,
       emissive: theme.deckRimHex,
-      emissiveIntensity: 0.18,
-      roughness: 0.38,
-      metalness: 0.55,
+      emissiveIntensity: 0.14,
+      roughness: 0.36,
+      metalness: 0.58,
+      envMapIntensity: 0.5,
     });
     const portalMat = new THREE.MeshStandardMaterial({
       color: 0x60a5fa,
-      emissive: 0x38bdf8,
-      emissiveIntensity: 0.52,
-      roughness: 0.28,
-      metalness: 0.45,
+      emissive: 0x2563eb,
+      emissiveIntensity: 0.42,
+      roughness: 0.26,
+      metalness: 0.48,
+      envMapIntensity: 0.55,
     });
     const windMat = new THREE.MeshStandardMaterial({
       color: 0x22d3ee,
-      emissive: 0x06b6d4,
-      emissiveIntensity: 0.48,
-      roughness: 0.28,
-      metalness: 0.45,
+      emissive: 0x0891b2,
+      emissiveIntensity: 0.4,
+      roughness: 0.26,
+      metalness: 0.48,
+      envMapIntensity: 0.55,
     });
     const chestBodyMat = new THREE.MeshStandardMaterial({
-      color: 0xb45309,
-      roughness: 0.4,
-      metalness: 0.38,
+      color: 0x925410,
+      roughness: 0.38,
+      metalness: 0.42,
+      envMapIntensity: 0.48,
     });
     const chestGoldMat = new THREE.MeshStandardMaterial({
-      color: 0xfacc15,
-      emissive: 0xd97706,
-      emissiveIntensity: 0.28,
-      roughness: 0.28,
-      metalness: 0.72,
+      color: 0xf6d16b,
+      emissive: 0x8a5208,
+      emissiveIntensity: 0.22,
+      roughness: 0.26,
+      metalness: 0.78,
+      envMapIntensity: 0.65,
     });
     const lionBadgeMat = new THREE.MeshStandardMaterial({
       color: 0xf97316,
-      emissive: 0xea580c,
-      emissiveIntensity: 0.32,
+      emissive: 0xc2410c,
+      emissiveIntensity: 0.28,
       roughness: 0.34,
       metalness: 0.55,
+      envMapIntensity: 0.55,
     });
     const goToStartMat = new THREE.MeshStandardMaterial({
       color: 0xef4444,
-      emissive: 0xdc2626,
-      emissiveIntensity: 0.42,
+      emissive: 0xb91c1c,
+      emissiveIntensity: 0.34,
       roughness: 0.32,
       metalness: 0.48,
+      envMapIntensity: 0.55,
+    });
+    const riddleGemMat = new THREE.MeshStandardMaterial({
+      color: 0xe9d5ff,
+      emissive: 0x9333ea,
+      emissiveIntensity: 0.42,
+      roughness: 0.22,
+      metalness: 0.55,
+      envMapIntensity: 0.6,
+    });
+    const puzzleCubeMat = new THREE.MeshStandardMaterial({
+      color: 0xc4b5fd,
+      emissive: 0x6d28d9,
+      emissiveIntensity: 0.4,
+      roughness: 0.26,
+      metalness: 0.55,
+      envMapIntensity: 0.58,
     });
     this.boardMaterials.push(
       railMat,
@@ -1332,23 +1101,56 @@ export class ArenaEngine {
       chestBodyMat,
       chestGoldMat,
       lionBadgeMat,
-      goToStartMat
+      goToStartMat,
+      riddleGemMat,
+      puzzleCubeMat
     );
 
     const railGeo = new THREE.BoxGeometry(0.42, 0.1, 0.9);
-    const portalTorusGeo = new THREE.TorusGeometry(0.88, 0.06, 10, 28);
+    const portalTorusGeo = new THREE.TorusGeometry(0.82, 0.036, 10, 28);
     portalTorusGeo.rotateX(Math.PI / 2);
-    const lionSpikeGeo = new THREE.ConeGeometry(0.11, 0.28, 4);
-    const chestBoxGeo = new THREE.BoxGeometry(0.46, 0.28, 0.32);
-    const chestLidGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.46, 8, 1, false, 0, Math.PI);
+    const lionSpikeGeo = new THREE.ConeGeometry(0.105, 0.26, 4);
+    const chestBoxGeo = new THREE.BoxGeometry(0.44, 0.26, 0.3);
+    const chestLidGeo = new THREE.CylinderGeometry(0.15, 0.15, 0.44, 8, 1, false, 0, Math.PI);
     chestLidGeo.rotateZ(Math.PI / 2);
+    const riddleGemGeo = new THREE.OctahedronGeometry(0.15, 0);
+    const puzzleCubeGeo = new THREE.BoxGeometry(0.22, 0.22, 0.22);
     this.boardGeometries.push(
       railGeo,
       portalTorusGeo,
       lionSpikeGeo,
       chestBoxGeo,
-      chestLidGeo
+      chestLidGeo,
+      riddleGemGeo,
+      puzzleCubeGeo
     );
+
+    // Batched path connector rails between consecutive tiles (1 InstancedMesh draw call)
+    if (tiles.length > 1) {
+      const railInst = new THREE.InstancedMesh(railGeo, railMat, tiles.length - 1);
+      railInst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+      railInst.receiveShadow = true;
+      railInst.frustumCulled = false;
+
+      for (let i = 0; i < tiles.length - 1; i++) {
+        const cur = tiles[i];
+        const next = tiles[i + 1];
+        const mx = (cur.x + next.x) / 2;
+        const mz = (cur.z + next.z) / 2;
+        dummy.position.set(mx, 0.05, mz);
+        dummy.rotation.set(
+          0,
+          Math.abs(next.x - cur.x) > Math.abs(next.z - cur.z) ? Math.PI / 2 : 0,
+          0
+        );
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        railInst.setMatrixAt(i, dummy.matrix);
+      }
+      railInst.instanceMatrix.needsUpdate = true;
+      railInst.computeBoundingSphere();
+      this.boardGroup.add(railInst);
+    }
 
     const trackBoardGeo = <T extends THREE.BufferGeometry>(g: T): T => {
       this.boardGeometries.push(g);
@@ -1359,177 +1161,185 @@ export class ArenaEngine {
       return m;
     };
 
-    // Pillars 1 & 2: Instanced champagne-gold layered tile bezels + studs,
-    // physically raised 3D gold numerals (1-100), and full royal architectural board frame.
+    // Layers 2, 3, 6 & Royal Frame: stepped metallic bezels, recessed midnight-sapphire inner bevels,
+    // dual-tone raised 3D champagne-gold numerals (1-100), and royal architectural board frame.
     buildLayeredTileBezels(tiles, this.boardGroup, trackBoardGeo, trackBoardMat);
     buildRaisedGoldNumerals(tiles, this.boardGroup, trackBoardGeo, trackBoardMat);
     buildRoyalBoardFrame(this.boardGroup, trackBoardGeo, trackBoardMat);
 
+    // Layer 4 & 5: Pooled procedural enamel textures & materials batched via InstancedMesh
+    const topBuckets = new Map<
+      string,
+      { mat: THREE.MeshStandardMaterial; items: TileData[] }
+    >();
+
     for (let i = 0; i < tiles.length; i++) {
       const tile = tiles[i];
+      const isSpecial = tile.type !== 'normal';
+      const cacheKey =
+        tile.type === 'normal'
+          ? `normal:${tile.number % 2 === 0 ? 'e' : 'o'}:${theme.id > 10 ? 'h' : 'l'}`
+          : tile.type === 'portal' || tile.type === 'wind'
+          ? `${tile.type}:${tile.number}:${tile.linkTo ?? ''}`
+          : tile.type;
 
-      const slab = new THREE.Mesh(slabGeo, slabMats[tile.type] ?? slabMats.normal);
-      slab.position.set(tile.x, 0.28, tile.z);
-      slab.castShadow = true;
-      slab.receiveShadow = true;
-      this.boardGroup.add(slab);
+      let bucket = topBuckets.get(cacheKey);
+      if (!bucket) {
+        const tex = createTileTopTexture(
+          tile.number,
+          tile.type,
+          theme,
+          maxAniso,
+          tile.linkTo
+        );
+        this.boardTextures.push(tex);
 
-      const tex = createTileTopTexture(
-        tile.number,
-        tile.type,
-        theme,
-        maxAniso,
-        tile.linkTo
-      );
-      this.boardTextures.push(tex);
-      const isSpecialTile = tile.type !== 'normal';
-      const topMat = new THREE.MeshStandardMaterial({
-        map: tex,
-        color: 0xffffff,
-        roughness: isSpecialTile ? 0.44 : 0.54,
-        metalness: isSpecialTile ? 0.16 : 0.14,
-        envMapIntensity: isSpecialTile ? 0.45 : 0.38,
-        emissive: isSpecialTile ? (slabMats[tile.type]?.color ?? 0x0b1d38) : 0x000000,
-        emissiveIntensity: isSpecialTile ? 0.08 : 0,
-        polygonOffset: true,
-        polygonOffsetFactor: -1,
-        polygonOffsetUnits: -1,
-      });
-      this.boardMaterials.push(topMat);
+        const isGoldEnamel =
+          tile.type === 'chest' || tile.type === 'star' || tile.type === 'finish';
+        const isMud = tile.type === 'mud';
+        const accentHex = slabCategoryColors[tile.type] ?? 0x0b1d38;
 
-      const topDecal = new THREE.Mesh(topPlaneGeo, topMat);
-      topDecal.position.set(tile.x, 0.325, tile.z);
-      topDecal.receiveShadow = true;
-      this.boardGroup.add(topDecal);
-
-      if (i < tiles.length - 1) {
-        const next = tiles[i + 1];
-        const mx = (tile.x + next.x) / 2;
-        const mz = (tile.z + next.z) / 2;
-        const rail = new THREE.Mesh(railGeo, railMat);
-        rail.position.set(mx, 0.05, mz);
-        if (Math.abs(next.x - tile.x) > Math.abs(next.z - tile.z)) {
-          rail.rotation.y = Math.PI / 2;
-        }
-        this.boardGroup.add(rail);
-      }
-
-      if (tile.type === 'riddle') {
-        const gemGeo = new THREE.OctahedronGeometry(0.16, 0);
-        const gemMat = new THREE.MeshStandardMaterial({
-          color: 0xe9d5ff,
-          emissive: 0xa855f7,
-          emissiveIntensity: 0.48,
-          roughness: 0.22,
-          metalness: 0.55,
+        const topMat = new THREE.MeshStandardMaterial({
+          map: tex,
+          color: 0xffffff,
+          roughness: isMud ? 0.72 : isGoldEnamel ? 0.4 : isSpecial ? 0.46 : 0.5,
+          metalness: isMud ? 0.08 : isGoldEnamel ? 0.36 : isSpecial ? 0.19 : 0.16,
+          envMapIntensity: isMud ? 0.26 : isGoldEnamel ? 0.44 : isSpecial ? 0.43 : 0.38,
+          emissive: isSpecial ? accentHex : 0x000000,
+          emissiveIntensity: isMud ? 0.03 : isSpecial ? 0.075 : 0,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1,
         });
-        this.boardGeometries.push(gemGeo);
-        this.boardMaterials.push(gemMat);
-        const gem = new THREE.Mesh(gemGeo, gemMat);
-        gem.position.set(tile.x + 0.78, 0.58, tile.z - 0.78);
+        this.boardMaterials.push(topMat);
+        bucket = { mat: topMat, items: [] };
+        topBuckets.set(cacheKey, bucket);
+      }
+      bucket.items.push(tile);
+
+      // Special tile 3D ornaments cleanly positioned so they never clip Layer 3 or numerals
+      if (tile.type === 'riddle') {
+        const gem = new THREE.Mesh(riddleGemGeo, riddleGemMat);
+        gem.position.set(tile.x + 0.76, 0.56, tile.z - 0.76);
         this.boardGroup.add(gem);
       } else if (tile.type === 'puzzle') {
-        const cubeGeo = new THREE.BoxGeometry(0.24, 0.24, 0.24);
-        const cubeMat = new THREE.MeshStandardMaterial({
-          color: 0xc4b5fd,
-          emissive: 0x7c3aed,
-          emissiveIntensity: 0.45,
-          roughness: 0.26,
-          metalness: 0.55,
-        });
-        this.boardGeometries.push(cubeGeo);
-        this.boardMaterials.push(cubeMat);
-        const cube = new THREE.Mesh(cubeGeo, cubeMat);
-        cube.position.set(tile.x + 0.78, 0.55, tile.z - 0.78);
+        const cube = new THREE.Mesh(puzzleCubeGeo, puzzleCubeMat);
+        cube.position.set(tile.x + 0.76, 0.54, tile.z - 0.76);
         cube.rotation.set(0.45, 0.7, 0.2);
         this.boardGroup.add(cube);
       } else if (tile.type === 'minigame') {
         const arcadeRing = new THREE.Mesh(portalTorusGeo, chestGoldMat);
-        arcadeRing.scale.setScalar(0.82);
-        arcadeRing.position.set(tile.x, 0.41, tile.z);
+        arcadeRing.position.set(tile.x, 0.385, tile.z);
         this.boardGroup.add(arcadeRing);
         this.portalRings.push(arcadeRing);
       } else if (tile.type === 'risk') {
         const corners = [
-          [-0.95, -0.95],
-          [0.95, 0.95],
+          [-0.985, -0.985],
+          [0.985, 0.985],
         ];
         corners.forEach(([cx, cz]) => {
           const beacon = new THREE.Mesh(lionSpikeGeo, chestGoldMat);
-          beacon.position.set(tile.x + cx, 0.42, tile.z + cz);
+          beacon.position.set(tile.x + cx, 0.5, tile.z + cz);
           this.boardGroup.add(beacon);
         });
       } else if (tile.type === 'clash') {
         const clashRing = new THREE.Mesh(portalTorusGeo, goToStartMat);
-        clashRing.scale.setScalar(0.84);
-        clashRing.position.set(tile.x, 0.41, tile.z);
+        clashRing.position.set(tile.x, 0.385, tile.z);
         this.boardGroup.add(clashRing);
         this.portalRings.push(clashRing);
         const corners = [
-          [-0.95, -0.95],
-          [0.95, 0.95],
+          [-0.985, -0.985],
+          [0.985, 0.985],
         ];
         corners.forEach(([cx, cz]) => {
           const spire = new THREE.Mesh(lionSpikeGeo, chestGoldMat);
-          spire.position.set(tile.x + cx, 0.44, tile.z + cz);
+          spire.position.set(tile.x + cx, 0.5, tile.z + cz);
           this.boardGroup.add(spire);
         });
       } else if (tile.type === 'portal') {
         const portalRing = new THREE.Mesh(portalTorusGeo, portalMat);
-        portalRing.position.set(tile.x, 0.42, tile.z);
+        portalRing.position.set(tile.x, 0.385, tile.z);
         this.boardGroup.add(portalRing);
         this.portalRings.push(portalRing);
       } else if (tile.type === 'lion') {
         const corners = [
-          [-0.98, -0.98],
-          [0.98, -0.98],
-          [-0.98, 0.98],
-          [0.98, 0.98],
+          [-0.985, -0.985],
+          [0.985, -0.985],
+          [-0.985, 0.985],
+          [0.985, 0.985],
         ];
         corners.forEach(([cx, cz]) => {
           const spike = new THREE.Mesh(lionSpikeGeo, lionBadgeMat);
-          spike.position.set(tile.x + cx, 0.42, tile.z + cz);
+          spike.position.set(tile.x + cx, 0.5, tile.z + cz);
           this.boardGroup.add(spike);
         });
       } else if (tile.type === 'gotostart') {
         const corners = [
-          [-0.98, -0.98],
-          [0.98, -0.98],
-          [-0.98, 0.98],
-          [0.98, 0.98],
+          [-0.985, -0.985],
+          [0.985, -0.985],
+          [-0.985, 0.985],
+          [0.985, 0.985],
         ];
         corners.forEach(([cx, cz]) => {
           const beacon = new THREE.Mesh(lionSpikeGeo, goToStartMat);
-          beacon.position.set(tile.x + cx, 0.44, tile.z + cz);
+          beacon.position.set(tile.x + cx, 0.5, tile.z + cz);
           this.boardGroup.add(beacon);
         });
       } else if (tile.type === 'chest') {
         const chestBase = new THREE.Mesh(chestBoxGeo, chestBodyMat);
-        chestBase.position.set(tile.x + 0.72, 0.46, tile.z - 0.72);
+        chestBase.position.set(tile.x + 0.72, 0.48, tile.z - 0.72);
         const chestLid = new THREE.Mesh(chestLidGeo, chestGoldMat);
-        chestLid.position.set(tile.x + 0.72, 0.6, tile.z - 0.72);
+        chestLid.position.set(tile.x + 0.72, 0.61, tile.z - 0.72);
         this.boardGroup.add(chestBase, chestLid);
       } else if (tile.type === 'wind') {
         const windRing = new THREE.Mesh(portalTorusGeo, windMat);
-        windRing.position.set(tile.x, 0.41, tile.z);
+        windRing.position.set(tile.x, 0.385, tile.z);
         this.boardGroup.add(windRing);
         this.portalRings.push(windRing);
       }
 
       if (tile.number === 100) {
         const archMat = new THREE.MeshStandardMaterial({
-          color: 0xfacc15,
-          emissive: 0xb45309,
-          emissiveIntensity: 0.4,
-          roughness: 0.2,
-          metalness: 0.88,
+          color: 0xf7d674,
+          emissive: 0x7a4908,
+          emissiveIntensity: 0.24,
+          roughness: 0.22,
+          metalness: 0.86,
+          envMapIntensity: 0.68,
         });
         this.boardMaterials.push(archMat);
-        const archGeo = new THREE.TorusGeometry(1.12, 0.11, 12, 28, Math.PI);
+        const archGeo = new THREE.TorusGeometry(1.12, 0.105, 12, 28, Math.PI);
         this.boardGeometries.push(archGeo);
         const arch = new THREE.Mesh(archGeo, archMat);
-        arch.position.set(tile.x, 0.32, tile.z - 0.55);
+        arch.position.set(tile.x, 0.38, tile.z - 0.62);
         this.boardGroup.add(arch);
+      }
+    }
+
+    for (const { mat, items } of topBuckets.values()) {
+      if (items.length === 1) {
+        const t = items[0];
+        const topDecal = new THREE.Mesh(topPlaneGeo, mat);
+        topDecal.position.set(t.x, 0.308, t.z);
+        topDecal.receiveShadow = true;
+        this.boardGroup.add(topDecal);
+      } else {
+        const topInst = new THREE.InstancedMesh(topPlaneGeo, mat, items.length);
+        topInst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+        topInst.receiveShadow = true;
+        topInst.frustumCulled = false;
+
+        for (let k = 0; k < items.length; k++) {
+          const t = items[k];
+          dummy.position.set(t.x, 0.308, t.z);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          topInst.setMatrixAt(k, dummy.matrix);
+        }
+        topInst.instanceMatrix.needsUpdate = true;
+        topInst.computeBoundingSphere();
+        this.boardGroup.add(topInst);
       }
     }
 
@@ -1549,7 +1359,7 @@ export class ArenaEngine {
       hole.lineTo(-hw, -hw + r);
       hole.quadraticCurveTo(-hw, -hw, -hw + r, -hw);
       shape.holes.push(hole);
-      const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.055, bevelEnabled: false });
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.05, bevelEnabled: false });
       geo.rotateX(Math.PI / 2);
       return geo;
     };
@@ -1558,7 +1368,7 @@ export class ArenaEngine {
     const playerRingMat = new THREE.MeshStandardMaterial({
       color: 0x38bdf8,
       emissive: 0x0ea5e9,
-      emissiveIntensity: 0.9,
+      emissiveIntensity: 0.85,
       roughness: 0.25,
       metalness: 0.35,
     });
@@ -1566,7 +1376,7 @@ export class ArenaEngine {
     const eventRingMat = new THREE.MeshStandardMaterial({
       color: 0xfde047,
       emissive: 0xf59e0b,
-      emissiveIntensity: 1.0,
+      emissiveIntensity: 0.95,
       roughness: 0.22,
       metalness: 0.4,
     });
@@ -1581,51 +1391,6 @@ export class ArenaEngine {
     this.activeEventRingMesh = new THREE.Mesh(eventRingGeo, eventRingMat);
     this.activeEventRingMesh.visible = false;
     this.boardGroup.add(this.activeEventRingMesh);
-  }
-
-  private clearSceneryGroup() {
-    while (this.sceneryGroup.children.length > 0) {
-      this.sceneryGroup.remove(this.sceneryGroup.children[0]);
-    }
-    this.floatingProps = [];
-    this.flowingTextures = [];
-    this.sceneryTextures.forEach((t) => t.dispose());
-    this.sceneryGeometries.forEach((g) => g.dispose());
-    this.sceneryMaterials.forEach((m) => m.dispose());
-    this.sceneryTextures = [];
-    this.sceneryGeometries = [];
-    this.sceneryMaterials = [];
-  }
-
-  private rebuildAdventureScenery(theme: LevelTheme, levelNum = 1) {
-    this.clearSceneryGroup();
-
-    // Build the full Ancient Sky Kingdom scenery for the opening levels too.
-
-    const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => {
-      this.sceneryGeometries.push(g);
-      return g;
-    };
-    const trackMat = <T extends THREE.Material>(m: T): T => {
-      this.sceneryMaterials.push(m);
-      return m;
-    };
-    const trackTex = <T extends THREE.Texture>(t: T): T => {
-      this.sceneryTextures.push(t);
-      return t;
-    };
-
-    buildAdventureScenery({
-      sceneryGroup: this.sceneryGroup,
-      theme,
-      levelNum,
-      maxAniso: this.renderer.capabilities.getMaxAnisotropy(),
-      trackGeo,
-      trackMat,
-      trackTex,
-      floatingProps: this.floatingProps,
-      flowingTextures: this.flowingTextures,
-    });
   }
 
   private getTileSurfacePos(tileNum: number, owner: TurnOwner): THREE.Vector3 {
@@ -3717,19 +3482,9 @@ export class ArenaEngine {
     this.camera.position.set(0, 0, camZ);
     this.camera.lookAt(0, 0, 0);
     this.controls.enabled = false;
-
-    const backdropDistance = Math.max(1, this.camera.position.z - this.backdropMesh.position.z);
-    const backdropHeight =
-      2 * backdropDistance * Math.tan(THREE.MathUtils.degToRad(this.camera.fov * 0.5));
-    this.backdropMesh.scale.set(backdropHeight * this.camera.aspect, backdropHeight, 1);
   }
 
   private updateEffects(delta: number, elapsed: number) {
-    const posAttr = this.particlePoints.geometry.attributes.position as THREE.BufferAttribute;
-    for (let i = 0; i < posAttr.count; i++) {
-      posAttr.setY(i, this.particleBaseY[i] + Math.sin(elapsed * 0.75 + i * 0.7) * 0.55);
-    }
-    posAttr.needsUpdate = true;
 
     if (this.portalPulseTimer > 0) {
       this.portalPulseTimer = Math.max(0, this.portalPulseTimer - delta);
@@ -3739,16 +3494,16 @@ export class ArenaEngine {
       const isPulsed =
         this.portalPulseTimer > 0 &&
         Math.hypot(ring.position.x - this.portalPulsePos.x, ring.position.z - this.portalPulsePos.z) < 0.8;
-      ring.rotation.z += delta * (isPulsed ? 8.5 : 2.2);
-      ring.position.y = 0.44 + Math.sin(elapsed * 3 + i) * 0.07 + (isPulsed ? 0.16 : 0);
-      ring.scale.setScalar(isPulsed ? 1.4 : 1.0);
+      ring.rotation.y += delta * (isPulsed ? 8.5 : 2.2);
+      ring.position.y = 0.385 + Math.sin(elapsed * 2.8 + i) * 0.025 + (isPulsed ? 0.14 : 0);
+      ring.scale.setScalar(isPulsed ? 1.24 : 0.96 + Math.sin(elapsed * 3.0 + i) * 0.025);
     }
 
     if (this.activePlayerRingMesh) {
       const pTile = this.tiles[Math.max(0, Math.min(this.tiles.length - 1, this.playerState.currentTile - 1))];
       if (pTile) {
         this.activePlayerRingMesh.visible = true;
-        this.activePlayerRingMesh.position.set(pTile.x, 0.435, pTile.z);
+        this.activePlayerRingMesh.position.set(pTile.x, 0.415, pTile.z);
       } else {
         this.activePlayerRingMesh.visible = false;
       }
@@ -3761,40 +3516,12 @@ export class ArenaEngine {
           : null;
       if (eTile) {
         this.activeEventRingMesh.visible = true;
-        this.activeEventRingMesh.position.set(eTile.x, 0.45, eTile.z);
+        this.activeEventRingMesh.position.set(eTile.x, 0.428, eTile.z);
         if (this.activeEventRingMat) {
-          this.activeEventRingMat.emissiveIntensity = 0.85 + Math.sin(elapsed * 5.2) * 0.25;
+          this.activeEventRingMat.emissiveIntensity = 0.85 + Math.sin(elapsed * 5.2) * 0.22;
         }
       } else {
         this.activeEventRingMesh.visible = false;
-      }
-    }
-
-    for (let i = 0; i < this.flowingTextures.length; i++) {
-      const ft = this.flowingTextures[i];
-      ft.texture.offset.x = (ft.texture.offset.x + delta * ft.speedU) % 1;
-      ft.texture.offset.y = (ft.texture.offset.y + delta * ft.speedV) % 1;
-    }
-
-    for (let i = 0; i < this.floatingProps.length; i++) {
-      const fp = this.floatingProps[i];
-      if (fp.orbitCenter && fp.orbitRadius && fp.orbitSpeed) {
-        const ang = fp.phase + elapsed * fp.orbitSpeed;
-        const nx = fp.orbitCenter.x + Math.cos(ang) * fp.orbitRadius;
-        const nz = fp.orbitCenter.z + Math.sin(ang) * fp.orbitRadius;
-        fp.mesh.position.set(
-          nx,
-          fp.baseY + Math.sin(elapsed * fp.speed + fp.phase) * 0.55,
-          nz
-        );
-        const tangentX = -Math.sin(ang) * (fp.orbitSpeed >= 0 ? 1 : -1);
-        const tangentZ = Math.cos(ang) * (fp.orbitSpeed >= 0 ? 1 : -1);
-        fp.mesh.rotation.y = Math.atan2(tangentX, tangentZ);
-        fp.mesh.rotation.z = Math.sin(elapsed * 4.5 + fp.phase) * fp.spinZ;
-      } else {
-        fp.mesh.position.y = fp.baseY + Math.sin(elapsed * fp.speed + fp.phase) * 0.35;
-        fp.mesh.rotation.y += delta * fp.spinY;
-        fp.mesh.rotation.z = Math.sin(elapsed * 1.4 + fp.phase) * fp.spinZ;
       }
     }
 
@@ -3884,9 +3611,6 @@ export class ArenaEngine {
     this.controls.target.set(0, 0, 0);
     this.camera.lookAt(0, 0, 0);
     this.controls.enabled = false;
-    const backdropDistance = Math.max(1, this.camera.position.z - this.backdropMesh.position.z);
-    const backdropHeight = 2 * backdropDistance * Math.tan(THREE.MathUtils.degToRad(this.camera.fov * 0.5));
-    this.backdropMesh.scale.set(backdropHeight * this.camera.aspect, backdropHeight, 1);
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height);
     this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
@@ -3899,20 +3623,13 @@ export class ArenaEngine {
     window.removeEventListener('resize', this.handleResize);
     this.resizeObserver.disconnect();
     this.controls.dispose();
-    if (this.backdropMat.map) this.backdropMat.map.dispose();
 
     this.flushWaitTimers();
     this.clearBoardGroup();
-    this.clearSceneryGroup();
     this.clearTempEffects();
     this.clearGroupChildren(this.playerVisual);
     this.clearGroupChildren(this.rivalVisual);
     this.contactShadowTex.dispose();
-    if (this.skyMat.map) this.skyMat.map.dispose();
-    if (this.backdropMat.map) this.backdropMat.map.dispose();
-    this.backdropMesh.geometry.dispose();
-    this.backdropMat.dispose();
-    if (this.arenaFloorMat.map) this.arenaFloorMat.map.dispose();
 
     this.renderer.dispose();
     if (this.renderer.domElement.parentNode === this.container) {
