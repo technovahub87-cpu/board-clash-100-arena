@@ -18,6 +18,7 @@ import {
   buildRaisedGoldNumerals,
   buildRoyalBoardFrame,
 } from './royalBoardAssets';
+import { createRoyalMidnightBackground, RoyalMidnightBackground } from './arenaBackground';
 
 const _vec3A = new THREE.Vector3();
 const _vec3B = new THREE.Vector3();
@@ -236,6 +237,7 @@ export class ArenaEngine {
   private portalPulseTimer = 0;
   private portalPulsePos = new THREE.Vector3();
   private currentTheme: LevelTheme | null = null;
+  private arenaBackground: RoyalMidnightBackground | null = null;
   private contactShadowTex: THREE.CanvasTexture;
   private resizeObserver: ResizeObserver;
   private onContextLost?: () => void;
@@ -905,7 +907,7 @@ export class ArenaEngine {
   public loadLevel(tiles: TileData[], theme: LevelTheme) {
     this.tiles = tiles;
     this.currentTheme = theme;
-    this.applyCleanBackground();
+    this.applyCleanBackground(theme.id);
     this.rebuildBoardMeshes(tiles, theme);
     this.rebuildTokenVisuals(
       this.currentPlayerStyle,
@@ -915,8 +917,20 @@ export class ArenaEngine {
     this.resetTokenPositions();
   }
 
-  private applyCleanBackground() {
-    this.scene.background = new THREE.Color(0x0e1525);
+  private applyCleanBackground(level: number) {
+    const useRoyalMidnight = level >= 1 && level <= 16;
+    if (useRoyalMidnight) {
+      if (!this.arenaBackground) {
+        this.arenaBackground = createRoyalMidnightBackground();
+      }
+      this.scene.background = this.arenaBackground.texture;
+    } else {
+      if (this.arenaBackground) {
+        this.arenaBackground.dispose();
+        this.arenaBackground = null;
+      }
+      this.scene.background = new THREE.Color(0x0e1525);
+    }
     this.scene.fog = null;
   }
   private clearBoardGroup() {
@@ -3597,6 +3611,7 @@ export class ArenaEngine {
       this.updateCameraFollow(delta);
       this.updateEffects(animDelta, elapsed);
       this.updateWaitTimers(animDelta);
+      this.arenaBackground?.update(delta);
 
       this.renderer.render(this.scene, this.camera);
 
@@ -3641,6 +3656,8 @@ export class ArenaEngine {
     this.clearTempEffects();
     this.clearGroupChildren(this.playerVisual);
     this.clearGroupChildren(this.rivalVisual);
+    this.arenaBackground?.dispose();
+    this.arenaBackground = null;
     this.contactShadowTex.dispose();
 
     this.renderer.dispose();
