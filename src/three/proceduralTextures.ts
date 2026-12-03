@@ -15,9 +15,9 @@ export function createTileTopTexture(
   const ctx = canvas.getContext('2d')!;
 
   const isEvenTile = tileNumber % 2 === 0;
-  let bgTop = isEvenTile ? '#16498c' : '#113a72';
-  let bgBot = isEvenTile ? '#0a224a' : '#071a3b';
-  let borderCol = isEvenTile ? '#e4be67' : '#d4aa50';
+  let bgTop = isEvenTile ? '#1b5598' : '#123d78';
+  let bgBot = isEvenTile ? '#092a59' : '#071f45';
+  let borderCol = isEvenTile ? '#c6d7e8' : '#9fb6cf';
   let badgeText = '';
   let badgeColor = '#cbd5e1';
 
@@ -141,10 +141,20 @@ export function createTileTopTexture(
   // Controlled vitreous enamel sheen: gentle upper rim glow and lower depth
   // without harsh diagonal white glare or blown-out corners.
   const enamelSheen = ctx.createLinearGradient(0, 0, 0, size);
-  enamelSheen.addColorStop(0, 'rgba(205, 232, 255, 0.08)');
-  enamelSheen.addColorStop(0.42, 'rgba(255, 255, 255, 0.01)');
-  enamelSheen.addColorStop(1, 'rgba(3, 9, 24, 0.18)');
+  enamelSheen.addColorStop(0, 'rgba(225, 242, 255, 0.17)');
+  enamelSheen.addColorStop(0.22, 'rgba(170, 211, 255, 0.075)');
+  enamelSheen.addColorStop(0.48, 'rgba(255, 255, 255, 0.015)');
+  enamelSheen.addColorStop(1, 'rgba(2, 8, 22, 0.24)');
   ctx.fillStyle = enamelSheen;
+  ctx.fillRect(0, 0, size, size);
+
+  // Restrained polished-enamel reflection band: a soft studio strip, not a white wash.
+  const reflectionBand = ctx.createLinearGradient(0, 0, size * 0.72, size * 0.34);
+  reflectionBand.addColorStop(0, 'rgba(255,255,255,0.13)');
+  reflectionBand.addColorStop(0.18, 'rgba(215,235,255,0.075)');
+  reflectionBand.addColorStop(0.46, 'rgba(255,255,255,0.012)');
+  reflectionBand.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = reflectionBand;
   ctx.fillRect(0, 0, size, size);
 
   // Subtle mineral stone grain and delicate gold filigree veins
@@ -194,12 +204,12 @@ export function createTileTopTexture(
   ctx.fillStyle = edgeAoRight;
   ctx.fillRect(size - 32, 0, 32, size);
 
-  // Double gold inlay inside visible 3D inner-bevel perimeter (14..242)
+  // Platinum-blue inlay on normal sapphire tiles; gold remains a restrained accent.
   if (tileType === 'normal') {
-    ctx.strokeStyle = 'rgba(232, 194, 104, 0.62)';
+    ctx.strokeStyle = 'rgba(205, 224, 244, 0.72)';
     ctx.lineWidth = 2;
     ctx.strokeRect(18, 18, size - 36, size - 36);
-    ctx.strokeStyle = 'rgba(6, 18, 42, 0.62)';
+    ctx.strokeStyle = 'rgba(6, 18, 42, 0.72)';
     ctx.lineWidth = 2;
     ctx.strokeRect(23, 23, size - 46, size - 46);
   } else {
