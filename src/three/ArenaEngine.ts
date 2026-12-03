@@ -1062,33 +1062,25 @@ export class ArenaEngine {
 
   private applyTheme(theme: LevelTheme, levelNum = 1) {
     const atmo = getBiomeAtmosphere(theme, levelNum);
-    // Gameplay uses the exact midnight-blue starfield treatment from the
-    // main menu rather than the previously generated horizon/nebula sky.
+    // Reuse the same deep-blue, nebula-and-stars visual language as the
+    // Astra Roll splash and main menu. No level-specific sky, moon or planet.
     this.scene.background = new THREE.Color(0x03091d);
     this.scene.fog = null;
-    this.skyDome.visible = false;
+    this.skyDome.visible = true;
     this.menuStarfield.visible = true;
 
-    if (this.skyMat.map) this.skyMat.map.dispose();
-
-    // Use a fully procedural sky for every level. No stretched image planes:
-    // each level receives its own biome palette, stars, sun/moon and atmospheric effects.
     if (this.backdropMat.map) {
       this.backdropMat.map.dispose();
       this.backdropMat.map = null;
     }
     this.backdropMesh.visible = false;
-    // Keep the full deep-space panorama active behind the exact menu-style
-    // star particles; it contains the nebula, bright stars and moon artwork.
-    this.skyDome.visible = true;
-    this.menuStarfield.visible = true;
+
     if (this.skyMat.map) this.skyMat.map.dispose();
     this.skyMat.map = createSkyDomeTexture(theme, levelNum);
     this.skyMat.color.setHex(0xffffff);
     this.skyMat.needsUpdate = true;
 
-    // Scenic artwork is loaded directly onto the horizontal floor surface above, under the board/deck.
-
+    // Keep the arena floor hidden; the cosmic backdrop stays visually clean.
     const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
     if (this.arenaFloorMat.map) this.arenaFloorMat.map.dispose();
     this.arenaFloorMat.map = createArenaFloorTexture(theme, maxAniso, levelNum);
@@ -1107,7 +1099,6 @@ export class ArenaEngine {
     this.rimLight.color.setHex(atmo.rimLightHex);
     this.particleMat.color.setHex(atmo.particleHex);
   }
-
   private clearBoardGroup() {
     while (this.boardGroup.children.length > 0) {
       this.boardGroup.remove(this.boardGroup.children[0]);
@@ -1412,52 +1403,6 @@ export class ArenaEngine {
       this.boardGroup.add(bar);
     });
 
-    // Four corner pillars sit in the narrow frame margin OUTSIDE the corner
-    // tiles. All four use mirrored coordinates so none can cover a tile number.
-    const pillarBodyMat = new THREE.MeshStandardMaterial({
-      color: 0x9b6a2b,
-      emissive: 0x4a2b0a,
-      emissiveIntensity: 0.28,
-      roughness: 0.2,
-      metalness: 0.94,
-    });
-    const pillarCapMat = new THREE.MeshStandardMaterial({
-      color: 0xd9ad55,
-      emissive: 0x70440d,
-      emissiveIntensity: 0.3,
-      roughness: 0.2,
-      metalness: 0.96,
-    });
-    this.boardMaterials.push(pillarBodyMat, pillarCapMat);
-    const pillarBodyGeo = new THREE.CylinderGeometry(0.27, 0.31, 3.45, 12, 1);
-    const pillarCapGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.18, 12);
-    const pillarFootGeo = new THREE.CylinderGeometry(0.32, 0.37, 0.18, 12);
-    this.boardGeometries.push(pillarBodyGeo, pillarCapGeo, pillarFootGeo);
-    for (const side of [-1, 1]) {
-      for (const end of [-1, 1]) {
-        // Tile corner centres are at ±11.925; the 13.28 placement keeps
-        // each column in the frame margin, just inside the outer gold rail.
-        const x = side * 13.28;
-        const z = end * 13.28;
-        // BoardGroup is rotated +90° around X: local Z is the upright axis.
-        const pillar = new THREE.Mesh(pillarBodyGeo, pillarBodyMat);
-        pillar.rotation.x = Math.PI / 2;
-        pillar.position.set(x, 0.82, z);
-        pillar.castShadow = true;
-        this.boardGroup.add(pillar);
-        const cap = new THREE.Mesh(pillarCapGeo, pillarCapMat);
-        cap.rotation.x = Math.PI / 2;
-        cap.position.set(x, 0.82, z + end * 1.82);
-        cap.castShadow = true;
-        this.boardGroup.add(cap);
-        const foot = new THREE.Mesh(pillarFootGeo, pillarCapMat);
-        foot.rotation.x = Math.PI / 2;
-        foot.position.set(x, 0.82, z - end * 1.82);
-        foot.castShadow = true;
-        this.boardGroup.add(foot);
-      }
-    }
-
     for (let i = 0; i < tiles.length; i++) {
       const tile = tiles[i];
 
@@ -1659,95 +1604,57 @@ export class ArenaEngine {
       this.boardGroup.add(cornerStudMesh);
     }
 
-    // Ancient Sky Kingdom royal board frame: engraved gold rails, sapphire
-    // energy inlays and four sculpted corner pylons. This is art-only; tile
-    // coordinates, tile data and all movement/game rules remain untouched.
-    if (theme.id >= 1 && theme.id <= 10 && theme.sceneryStyle === 'arcade') {
-      const goldFrameMat = new THREE.MeshStandardMaterial({
-        color: 0xf3c65e,
-        emissive: 0x9b6417,
-        emissiveIntensity: 0.18,
-        roughness: 0.18,
-        metalness: 1.0,
-      });
-      const blueInlayMat = new THREE.MeshStandardMaterial({
-        color: 0x38bdf8,
-        emissive: 0x0284c7,
-        emissiveIntensity: 1.15,
-        roughness: 0.18,
-        metalness: 0.48,
-      });
-      const frameRailGeo = new THREE.BoxGeometry(28.4, 0.48, 0.52);
-      const frameInlayGeo = new THREE.BoxGeometry(27.9, 0.12, 0.16);
-      const pillarBaseGeo = new THREE.CylinderGeometry(0.92, 1.08, 0.34, 8);
-      const pillarGeo = new THREE.BoxGeometry(0.78, 1.75, 0.78);
-      const pillarBandGeo = new THREE.CylinderGeometry(0.58, 0.58, 0.13, 8);
-      const pillarBlueMat = new THREE.MeshStandardMaterial({
-        color: 0x1557a6,
-        emissive: 0x063b83,
-        emissiveIntensity: 0.28,
-        roughness: 0.2,
-        metalness: 0.94,
-      });
-      const pillarCapGeo = new THREE.BoxGeometry(1.08, 0.28, 1.08);
-      const crystalGeo = new THREE.OctahedronGeometry(0.52, 1);
-      const crystalMat = new THREE.MeshStandardMaterial({
-        color: 0x7dd3fc,
-        emissive: 0x0ea5e9,
-        emissiveIntensity: 1.25,
-        roughness: 0.12,
-        metalness: 0.28,
-      });
-      this.boardGeometries.push(
-        frameRailGeo,
-        frameInlayGeo,
-        pillarBaseGeo,
-        pillarGeo,
-        pillarCapGeo,
-        pillarBandGeo,
-        crystalGeo
-      );
-      this.boardMaterials.push(goldFrameMat, blueInlayMat, pillarBlueMat, crystalMat);
+    // One consistent set of four sculpted corner pylons on every level.
+    // The board is vertical: local Y points out from its face, so the pylons
+    // rise forward from the board instead of running along or across tiles.
+    const pylonGold = new THREE.MeshStandardMaterial({
+      color: 0xffc34d,
+      emissive: 0x9a4c08,
+      emissiveIntensity: 0.38,
+      roughness: 0.14,
+      metalness: 1.0,
+    });
+    const pylonBlue = new THREE.MeshStandardMaterial({
+      color: 0x1559a8,
+      emissive: 0x063d91,
+      emissiveIntensity: 0.42,
+      roughness: 0.16,
+      metalness: 0.96,
+    });
+    const pylonCrystal = new THREE.MeshStandardMaterial({
+      color: 0x65dcff,
+      emissive: 0x08a9ff,
+      emissiveIntensity: 1.8,
+      roughness: 0.08,
+      metalness: 0.34,
+    });
+    const pylonBaseGeo = new THREE.CylinderGeometry(0.43, 0.49, 0.24, 12);
+    const pylonShaftGeo = new THREE.BoxGeometry(0.44, 1.48, 0.44);
+    const pylonBandGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.12, 12);
+    const pylonCapGeo = new THREE.BoxGeometry(0.68, 0.24, 0.68);
+    const pylonCrystalGeo = new THREE.OctahedronGeometry(0.38, 1);
+    this.boardGeometries.push(pylonBaseGeo, pylonShaftGeo, pylonBandGeo, pylonCapGeo, pylonCrystalGeo);
+    this.boardMaterials.push(pylonGold, pylonBlue, pylonCrystal);
 
-      for (const z of [-13.95, 13.95]) {
-        const rail = new THREE.Mesh(frameRailGeo, goldFrameMat);
-        rail.position.set(0, 0.62, z);
-        rail.castShadow = true;
-        this.boardGroup.add(rail);
-        const inlay = new THREE.Mesh(frameInlayGeo, blueInlayMat);
-        inlay.position.set(0, 0.91, z);
-        this.boardGroup.add(inlay);
-      }
-      for (const x of [-13.95, 13.95]) {
-        const rail = new THREE.Mesh(frameRailGeo, goldFrameMat);
-        rail.rotation.y = Math.PI / 2;
-        rail.position.set(x, 0.62, 0);
-        rail.castShadow = true;
-        this.boardGroup.add(rail);
-        const inlay = new THREE.Mesh(frameInlayGeo, blueInlayMat);
-        inlay.rotation.y = Math.PI / 2;
-        inlay.position.set(x, 0.91, 0);
-        this.boardGroup.add(inlay);
-      }
-
-      for (const x of [-13.65, 13.65]) {
-        for (const z of [-13.65, 13.65]) {
-          const base = new THREE.Mesh(pillarBaseGeo, goldFrameMat);
-          base.position.set(x, 0.72, z);
-          const shaft = new THREE.Mesh(pillarGeo, pillarBlueMat);
-          shaft.position.set(x, 1.82, z);
-          const lowerBand = new THREE.Mesh(pillarBandGeo, goldFrameMat);
-          lowerBand.position.set(x, 1.02, z);
-          const upperBand = new THREE.Mesh(pillarBandGeo, goldFrameMat);
-          upperBand.position.set(x, 2.62, z);
-          shaft.castShadow = true;
-          const cap = new THREE.Mesh(pillarCapGeo, goldFrameMat);
-          cap.position.set(x, 2.82, z);
-          const crystal = new THREE.Mesh(crystalGeo, crystalMat);
-          crystal.position.set(x, 3.55, z);
-          crystal.rotation.set(0.18, Math.PI / 4, 0.18);
-          this.boardGroup.add(base, shaft, lowerBand, upperBand, cap, crystal);
-        }
+    for (const x of [-13.48, 13.48]) {
+      for (const z of [-13.48, 13.48]) {
+        const base = new THREE.Mesh(pylonBaseGeo, pylonGold);
+        base.position.set(x, 0.48, z);
+        base.castShadow = true;
+        const shaft = new THREE.Mesh(pylonShaftGeo, pylonBlue);
+        shaft.position.set(x, 1.32, z);
+        shaft.castShadow = true;
+        const lowerBand = new THREE.Mesh(pylonBandGeo, pylonGold);
+        lowerBand.position.set(x, 0.83, z);
+        const upperBand = new THREE.Mesh(pylonBandGeo, pylonGold);
+        upperBand.position.set(x, 1.91, z);
+        const cap = new THREE.Mesh(pylonCapGeo, pylonGold);
+        cap.position.set(x, 2.19, z);
+        cap.castShadow = true;
+        const crystal = new THREE.Mesh(pylonCrystalGeo, pylonCrystal);
+        crystal.position.set(x, 2.78, z);
+        crystal.rotation.set(0.18, Math.PI / 4, 0.18);
+        this.boardGroup.add(base, shaft, lowerBand, upperBand, cap, crystal);
       }
     }
   }
