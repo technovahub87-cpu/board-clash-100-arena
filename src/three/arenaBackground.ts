@@ -329,6 +329,38 @@ function drawAtmosphericMist(
   ctx.restore();
 }
 
+function drawSubtleStars(ctx: CanvasRenderingContext2D, width: number, height: number) {
+  // Deterministic, sparse star field. Keep the board's central lane almost empty.
+  let seed = 73191;
+  const random = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  for (let i = 0; i < 112; i++) {
+    const side = random() < 0.5 ? 0 : 1;
+    const x = side === 0 ? random() * width * 0.34 : width * (0.66 + random() * 0.34);
+    const y = height * (0.035 + random() * 0.57);
+    const radius = 0.45 + random() * 1.05;
+    const alpha = 0.16 + random() * 0.30;
+    ctx.fillStyle = `rgba(190,211,239,${alpha.toFixed(3)})`;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
+    if (i % 19 === 0) {
+      const glow = ctx.createRadialGradient(x, y, 0, x, y, radius * 5.5);
+      glow.addColorStop(0, 'rgba(123,166,220,0.18)');
+      glow.addColorStop(1, 'rgba(123,166,220,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(x, y, radius * 5.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
 function paintRoyalMidnightPanorama(canvas: HTMLCanvasElement, aspect: number) {
   const height = THREE.MathUtils.clamp(WIDTH / Math.max(0.42, aspect), MIN_HEIGHT, MAX_HEIGHT);
   canvas.width = WIDTH;
@@ -339,27 +371,41 @@ function paintRoyalMidnightPanorama(canvas: HTMLCanvasElement, aspect: number) {
 
   // Deep sapphire sky with a restrained moonlit gradient.
   const sky = ctx.createLinearGradient(0, 0, 0, h);
-  sky.addColorStop(0, '#050d1c');
-  sky.addColorStop(0.30, '#0b1b32');
-  sky.addColorStop(0.60, '#102947');
-  sky.addColorStop(0.82, '#0b2039');
-  sky.addColorStop(1, '#071326');
+  sky.addColorStop(0, '#050b1c');
+  sky.addColorStop(0.24, '#0a1730');
+  sky.addColorStop(0.48, '#10264a');
+  sky.addColorStop(0.68, '#132b50');
+  sky.addColorStop(0.86, '#0b1d39');
+  sky.addColorStop(1, '#061226');
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, WIDTH, h);
 
   const moonGlow = ctx.createRadialGradient(WIDTH * 0.15, h * 0.48, 8, WIDTH * 0.15, h * 0.48, WIDTH * 0.40);
-  moonGlow.addColorStop(0, 'rgba(76,119,165,0.30)');
-  moonGlow.addColorStop(0.52, 'rgba(45,83,128,0.13)');
+  moonGlow.addColorStop(0, 'rgba(91,137,202,0.40)');
+  moonGlow.addColorStop(0.42, 'rgba(62,105,171,0.22)');
+  moonGlow.addColorStop(0.72, 'rgba(37,73,130,0.09)');
   moonGlow.addColorStop(1, 'rgba(9,23,43,0)');
   ctx.fillStyle = moonGlow;
   ctx.fillRect(0, 0, WIDTH, h);
 
   const farGlow = ctx.createRadialGradient(WIDTH * 0.87, h * 0.54, 5, WIDTH * 0.87, h * 0.54, WIDTH * 0.38);
-  farGlow.addColorStop(0, 'rgba(71,107,149,0.26)');
-  farGlow.addColorStop(0.58, 'rgba(38,70,110,0.10)');
+  farGlow.addColorStop(0, 'rgba(92,126,190,0.34)');
+  farGlow.addColorStop(0.48, 'rgba(56,91,154,0.19)');
+  farGlow.addColorStop(0.76, 'rgba(30,58,109,0.07)');
   farGlow.addColorStop(1, 'rgba(7,18,34,0)');
   ctx.fillStyle = farGlow;
   ctx.fillRect(0, 0, WIDTH, h);
+
+  // A broad, restrained indigo bloom lifts the night sky without bleaching it.
+  const indigoBloom = ctx.createRadialGradient(WIDTH * 0.50, h * 0.34, 6, WIDTH * 0.50, h * 0.34, WIDTH * 0.54);
+  indigoBloom.addColorStop(0, 'rgba(47,79,145,0.20)');
+  indigoBloom.addColorStop(0.46, 'rgba(31,59,117,0.12)');
+  indigoBloom.addColorStop(1, 'rgba(8,19,42,0)');
+  ctx.fillStyle = indigoBloom;
+  ctx.fillRect(0, 0, WIDTH, h);
+
+  // Tiny cool stars live mainly above and outside the board's central lane.
+  drawSubtleStars(ctx, WIDTH, h);
 
   // Distant mountain and citadel ridges create scale behind the architecture.
   drawRidge(ctx, WIDTH, h, h * 0.70, h * 0.10, '#142b46', 0.44);
@@ -387,22 +433,23 @@ function paintRoyalMidnightPanorama(canvas: HTMLCanvasElement, aspect: number) {
   // Soft atmospheric horizon light, with a muted champagne undertone.
   const horizon = ctx.createLinearGradient(0, h * 0.62, 0, h * 0.96);
   horizon.addColorStop(0, 'rgba(40,72,108,0)');
-  horizon.addColorStop(0.52, 'rgba(64,91,120,0.15)');
-  horizon.addColorStop(0.76, 'rgba(137,119,91,0.09)');
+  horizon.addColorStop(0.38, 'rgba(75,112,165,0.20)');
+  horizon.addColorStop(0.62, 'rgba(64,91,142,0.16)');
+  horizon.addColorStop(0.78, 'rgba(153,133,103,0.11)');
   horizon.addColorStop(1, 'rgba(8,20,37,0.52)');
   ctx.fillStyle = horizon;
   ctx.fillRect(0, h * 0.62, WIDTH, h * 0.38);
 
   // Three soft mist banks, feathered and split around the center.
-  drawAtmosphericMist(ctx, WIDTH, h * 0.48, 0.6, 0.42, h * 0.052);
-  drawAtmosphericMist(ctx, WIDTH, h * 0.66, 1.7, 0.34, h * 0.064);
-  drawAtmosphericMist(ctx, WIDTH, h * 0.81, 2.6, 0.24, h * 0.058);
+  drawAtmosphericMist(ctx, WIDTH, h * 0.47, 0.6, 0.38, h * 0.050);
+  drawAtmosphericMist(ctx, WIDTH, h * 0.64, 1.7, 0.32, h * 0.060);
+  drawAtmosphericMist(ctx, WIDTH, h * 0.79, 2.6, 0.22, h * 0.054);
 
   // A broad central vignette protects tile contrast and numeral readability.
   const centerQuiet = ctx.createRadialGradient(WIDTH * 0.5, h * 0.55, h * 0.08, WIDTH * 0.5, h * 0.55, WIDTH * 0.40);
-  centerQuiet.addColorStop(0, 'rgba(3,9,20,0.94)');
-  centerQuiet.addColorStop(0.52, 'rgba(4,12,25,0.78)');
-  centerQuiet.addColorStop(0.82, 'rgba(5,15,30,0.34)');
+  centerQuiet.addColorStop(0, 'rgba(3,9,20,0.84)');
+  centerQuiet.addColorStop(0.42, 'rgba(4,12,25,0.66)');
+  centerQuiet.addColorStop(0.72, 'rgba(5,15,30,0.25)');
   centerQuiet.addColorStop(1, 'rgba(5,15,30,0)');
   ctx.fillStyle = centerQuiet;
   ctx.fillRect(0, 0, WIDTH, h);
