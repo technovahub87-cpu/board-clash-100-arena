@@ -141,18 +141,18 @@ export function createTileTopTexture(
   // Controlled vitreous enamel sheen: gentle upper rim glow and lower depth
   // without harsh diagonal white glare or blown-out corners.
   const enamelSheen = ctx.createLinearGradient(0, 0, 0, size);
-  enamelSheen.addColorStop(0, 'rgba(104, 159, 224, 0.085)');
-  enamelSheen.addColorStop(0.22, 'rgba(83, 139, 205, 0.04)');
-  enamelSheen.addColorStop(0.48, 'rgba(190, 211, 238, 0.006)');
+  enamelSheen.addColorStop(0, 'rgba(104, 159, 224, 0.038)');
+  enamelSheen.addColorStop(0.22, 'rgba(83, 139, 205, 0.018)');
+  enamelSheen.addColorStop(0.48, 'rgba(190, 211, 238, 0.002)');
   enamelSheen.addColorStop(1, 'rgba(2, 8, 22, 0.24)');
   ctx.fillStyle = enamelSheen;
   ctx.fillRect(0, 0, size, size);
 
   // Restrained polished-enamel reflection band: a soft studio strip, not a white wash.
   const reflectionBand = ctx.createLinearGradient(0, 0, size * 0.72, size * 0.34);
-  reflectionBand.addColorStop(0, 'rgba(139,174,218,0.055)');
-  reflectionBand.addColorStop(0.18, 'rgba(115,158,211,0.026)');
-  reflectionBand.addColorStop(0.46, 'rgba(190,211,238,0.004)');
+  reflectionBand.addColorStop(0, 'rgba(139,174,218,0.018)');
+  reflectionBand.addColorStop(0.18, 'rgba(115,158,211,0.009)');
+  reflectionBand.addColorStop(0.46, 'rgba(190,211,238,0.001)');
   reflectionBand.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = reflectionBand;
   ctx.fillRect(0, 0, size, size);
@@ -161,7 +161,7 @@ export function createTileTopTexture(
   for (let i = 0; i < 120; i++) {
     const x = ((i * 73) % 247) + 4;
     const y = ((i * 139) % 247) + 4;
-    const alpha = 0.018 + ((i * 17) % 4) * 0.006;
+    const alpha = 0.01 + ((i * 17) % 4) * 0.003;
     ctx.fillStyle =
       i % 3 === 0 ? `rgba(255,255,255,${alpha})` : `rgba(6,14,30,${alpha})`;
     ctx.fillRect(x, y, 1 + (i % 2), 1 + (i % 2));
