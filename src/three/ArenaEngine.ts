@@ -3667,12 +3667,12 @@ export class ArenaEngine {
       } else if (state.submergeMode === 'mud_emerge') {
         token.visible = true;
         const ease = 1 - Math.pow(1 - p, 2.4);
-        token.position.y = state.endPos.y - (1 - ease) * 2.1;
+        token.position.z = state.endPos.z - (1 - ease) * 2.1;
         token.rotation.z = Math.sin((1 - p) * Math.PI * 2) * 0.08;
         const s = 0.32 + ease * 0.68;
         token.scale.set(s, s, s);
         if (state.submergeTimer <= 0) {
-          token.position.y = state.endPos.y;
+          token.position.z = state.endPos.z;
           token.scale.set(1, 1, 1);
           token.rotation.z = 0;
         }
@@ -3691,7 +3691,7 @@ export class ArenaEngine {
         token.position.z = state.endPos.z + (1 - ease) * 0.85;
         token.rotation.y = (1 - ease) * Math.PI * 3;
         if (state.submergeTimer <= 0) {
-          token.position.y = state.endPos.y;
+          token.position.z = state.endPos.z;
           token.scale.set(1, 1, 1);
           token.rotation.y = 0;
         }
@@ -3724,7 +3724,7 @@ export class ArenaEngine {
 
       if (state.funnyTimer <= 0) {
         state.funnyMode = 'none';
-        token.position.y = state.endPos.y;
+        token.position.z = state.endPos.z;
         token.rotation.set(0, 0, 0);
         token.scale.set(1, 1, 1);
       }
@@ -3732,11 +3732,11 @@ export class ArenaEngine {
       state.sinkTimer = Math.max(0, state.sinkTimer - delta);
       const p = 1 - state.sinkTimer / state.sinkDuration;
       const sinkWave = Math.sin(p * Math.PI);
-      token.position.y = state.endPos.y - sinkWave * 0.18;
+      token.position.z = state.endPos.z - sinkWave * 0.18;
       token.scale.set(1 + sinkWave * 0.12, 1 - sinkWave * 0.2, 1 + sinkWave * 0.12);
       token.rotation.z = Math.sin(p * Math.PI * 4) * 0.09 * sinkWave;
       if (state.sinkTimer <= 0) {
-        token.position.y = state.endPos.y;
+        token.position.z = state.endPos.z;
         token.scale.set(1, 1, 1);
         token.rotation.z = 0;
       }
@@ -3748,7 +3748,7 @@ export class ArenaEngine {
       token.rotation.z = Math.sin(p * Math.PI * 5) * 0.18 * (1 - p);
       token.scale.set(1 + wave * 0.1, 1 - wave * 0.18, 1 + wave * 0.1);
       if (state.flinchTimer <= 0) {
-        token.position.y = state.endPos.y;
+        token.position.z = state.endPos.z;
         token.scale.set(1, 1, 1);
         token.rotation.z = 0;
       }
@@ -3761,6 +3761,7 @@ export class ArenaEngine {
       const phase = token === this.playerToken ? 0 : 1.7;
       const breathe = 1 + Math.sin(elapsed * 2.4 + phase) * 0.028;
       token.position.y = state.endPos.y;
+      token.position.z = state.endPos.z;
       token.scale.set(1 / Math.sqrt(breathe), breathe, 1 / Math.sqrt(breathe));
       token.rotation.z = Math.sin(elapsed * 1.5 + phase) * 0.032;
       token.rotation.x = 0;
