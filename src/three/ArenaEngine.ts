@@ -1422,8 +1422,11 @@ export class ArenaEngine {
       this.boardTextures.push(tex);
       const topMat = new THREE.MeshStandardMaterial({
         map: tex,
-        roughness: useAncientTileTrim ? 0.19 : 0.2,
-        metalness: useAncientTileTrim ? 0.88 : 0.72,
+        color: 0xffffff,
+        roughness: 0.11,
+        metalness: 1.0,
+        emissive: 0x140b00,
+        emissiveIntensity: 0.12,
         polygonOffset: true,
         polygonOffsetFactor: -1,
         polygonOffsetUnits: -1,
