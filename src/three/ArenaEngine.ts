@@ -342,10 +342,10 @@ export class ArenaEngine {
   }
 
   private setupLights() {
-    this.hemiLight = new THREE.HemisphereLight(0xc2e0ff, 0x172b4d, 0.95);
+    this.hemiLight = new THREE.HemisphereLight(0xc2e0ff, 0x172b4d, 0.82);
     this.scene.add(this.hemiLight);
 
-    this.keyLight = new THREE.DirectionalLight(0xfff4d6, 1.54);
+    this.keyLight = new THREE.DirectionalLight(0xfff0d2, 1.34);
     this.keyLight.position.set(6, 10, 34);
     this.keyLight.castShadow = !this.isSoftwareGl;
     this.keyLight.shadow.mapSize.set(2048, 2048);
@@ -360,7 +360,7 @@ export class ArenaEngine {
     this.keyLight.shadow.normalBias = 0.02;
     this.scene.add(this.keyLight);
 
-    this.rimLight = new THREE.DirectionalLight(0xb8d8ff, 0.72);
+    this.rimLight = new THREE.DirectionalLight(0x8fb8e8, 0.42);
     this.rimLight.position.set(-16, 12, -20);
     this.scene.add(this.rimLight);
   }
@@ -986,11 +986,11 @@ export class ArenaEngine {
 
     const slabInstMat = new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
-      roughness: 0.3,
-      metalness: 0.62,
-      envMapIntensity: 0.82,
-      clearcoat: 0.48,
-      clearcoatRoughness: 0.2,
+      roughness: 0.34,
+      metalness: 0.56,
+      envMapIntensity: 0.58,
+      clearcoat: 0.4,
+      clearcoatRoughness: 0.24,
     });
     this.boardMaterials.push(slabInstMat);
 
@@ -1403,8 +1403,10 @@ export class ArenaEngine {
     if (!tile) return new THREE.Vector3(0, 0.32, 0);
 
     const sameTile = this.playerState.currentTile === this.rivalState.currentTile;
-    const offset = sameTile ? (owner === 'player' ? -0.48 : 0.48) : 0;
-    return new THREE.Vector3(tile.x + offset, -tile.z, 0.5);
+    const side = owner === 'player' ? -1 : 1;
+    const offsetX = sameTile ? side * 0.42 : 0;
+    const offsetY = sameTile ? side * 0.34 : 0;
+    return new THREE.Vector3(tile.x + offsetX, -tile.z + offsetY, 0.5);
   }
 
   public resetTokenPositions() {
