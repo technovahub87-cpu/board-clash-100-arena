@@ -358,7 +358,7 @@ export function buildRaisedGoldNumerals(
   const digitList = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
   const placements: Record<
     string,
-    Array<{ x: number; y: number; z: number; sx: number; sy: number; sz: number }>
+    Array<{ x: number; y: number; z: number; sx: number; sy: number; sz: number; upperTone: boolean }>
   > = {
     '0': [],
     '1': [],
@@ -418,6 +418,7 @@ export function buildRaisedGoldNumerals(
         sx: scaleXY,
         sy: scaleXY,
         sz: scaleDepth,
+        upperTone: tile.number >= 60,
       });
     }
   }
@@ -454,8 +455,11 @@ export function buildRaisedGoldNumerals(
       dummy.scale.set(p.sx, p.sz, p.sy);
       dummy.updateMatrix();
       inst.setMatrixAt(k, dummy.matrix);
+      // Keep the same warm numeral hue; gently lower brightness only on tiles 60–100.
+      if (p.upperTone) inst.setColorAt(k, new THREE.Color(0xd8d8d8));
     }
     inst.instanceMatrix.needsUpdate = true;
+    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
     inst.computeBoundingSphere();
     boardGroup.add(inst);
   }
