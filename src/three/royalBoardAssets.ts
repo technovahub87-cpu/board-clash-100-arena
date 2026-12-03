@@ -328,28 +328,28 @@ export function buildRaisedGoldNumerals(
   // Group 0: polished platinum/chrome numeral faces; gold is reserved for frame accents.
   const frontChampagneGoldMat = trackMat(
     new THREE.MeshPhysicalMaterial({
-      color: 0xdce8f5,
-      emissive: 0x182b45,
-      emissiveIntensity: 0.025,
-      roughness: 0.17,
-      metalness: 0.94,
-      envMapIntensity: 1.0,
-      clearcoat: 0.72,
-      clearcoatRoughness: 0.12,
+      color: 0xb8a27f,
+      emissive: 0x21170c,
+      emissiveIntensity: 0.012,
+      roughness: 0.27,
+      metalness: 0.82,
+      envMapIntensity: 0.52,
+      clearcoat: 0.56,
+      clearcoatRoughness: 0.2,
     })
   );
 
   // Group 1: dark titanium sidewalls give each raised numeral a crisp 3D silhouette.
   const sideAntiqueGoldMat = trackMat(
     new THREE.MeshPhysicalMaterial({
-      color: 0x52657d,
-      emissive: 0x0b1420,
-      emissiveIntensity: 0.02,
-      roughness: 0.26,
-      metalness: 0.9,
-      envMapIntensity: 0.82,
-      clearcoat: 0.38,
-      clearcoatRoughness: 0.2,
+      color: 0x342a2e,
+      emissive: 0x090609,
+      emissiveIntensity: 0.01,
+      roughness: 0.31,
+      metalness: 0.78,
+      envMapIntensity: 0.46,
+      clearcoat: 0.34,
+      clearcoatRoughness: 0.24,
     })
   );
 
@@ -486,27 +486,27 @@ export function buildLayeredTileBezels(
 
   const champagneGoldTopMat = trackMat(
     new THREE.MeshPhysicalMaterial({
-      color: 0xc7d5e5,
-      emissive: 0x142338,
-      emissiveIntensity: 0.025,
-      roughness: 0.18,
-      metalness: 0.94,
-      envMapIntensity: 0.98,
-      clearcoat: 0.68,
-      clearcoatRoughness: 0.12,
+      color: 0x70283d,
+      emissive: 0x17070d,
+      emissiveIntensity: 0.012,
+      roughness: 0.25,
+      metalness: 0.8,
+      envMapIntensity: 0.54,
+      clearcoat: 0.72,
+      clearcoatRoughness: 0.18,
     })
   );
 
   const antiqueGoldBevelMat = trackMat(
     new THREE.MeshPhysicalMaterial({
-      color: 0x526276,
-      emissive: 0x0a1420,
-      emissiveIntensity: 0.015,
-      roughness: 0.28,
-      metalness: 0.9,
-      envMapIntensity: 0.78,
-      clearcoat: 0.32,
-      clearcoatRoughness: 0.2,
+      color: 0x30232a,
+      emissive: 0x080609,
+      emissiveIntensity: 0.01,
+      roughness: 0.32,
+      metalness: 0.76,
+      envMapIntensity: 0.42,
+      clearcoat: 0.3,
+      clearcoatRoughness: 0.24,
     })
   );
 
@@ -557,14 +557,14 @@ export function buildLayeredTileBezels(
   const studGeo = trackGeo(new THREE.OctahedronGeometry(0.064, 0));
   const studMat = trackMat(
     new THREE.MeshPhysicalMaterial({
-      color: 0xd7ad62,
-      emissive: 0x35200a,
-      emissiveIntensity: 0.035,
-      roughness: 0.2,
-      metalness: 0.92,
-      envMapIntensity: 0.9,
-      clearcoat: 0.55,
-      clearcoatRoughness: 0.14,
+      color: 0x92734b,
+      emissive: 0x211509,
+      emissiveIntensity: 0.018,
+      roughness: 0.28,
+      metalness: 0.82,
+      envMapIntensity: 0.56,
+      clearcoat: 0.46,
+      clearcoatRoughness: 0.2,
     })
   );
   const studInst = new THREE.InstancedMesh(studGeo, studMat, tiles.length * 4);
@@ -642,28 +642,28 @@ export function buildRoyalBoardFrame(
   // Platinum/titanium is the secondary frame metal, replacing the former all-gold look.
   const antiqueGoldMat = trackMat(
     new THREE.MeshPhysicalMaterial({
-      color: 0xb9c8d9,
-      emissive: 0x152234,
-      emissiveIntensity: 0.02,
-      roughness: 0.2,
-      metalness: 0.93,
-      envMapIntensity: 0.94,
-      clearcoat: 0.55,
-      clearcoatRoughness: 0.14,
+      color: 0x81715f,
+      emissive: 0x18100a,
+      emissiveIntensity: 0.012,
+      roughness: 0.29,
+      metalness: 0.78,
+      envMapIntensity: 0.5,
+      clearcoat: 0.42,
+      clearcoatRoughness: 0.2,
     })
   );
 
   // Main frame fascia: deep metallic maroon with a glossy protective clearcoat.
   const sapphireMarbleMat = trackMat(
     new THREE.MeshPhysicalMaterial({
-      color: 0x541526,
-      emissive: 0x16050b,
-      emissiveIntensity: 0.035,
-      roughness: 0.2,
-      metalness: 0.78,
-      envMapIntensity: 0.98,
-      clearcoat: 0.92,
-      clearcoatRoughness: 0.1,
+      color: 0x65172f,
+      emissive: 0x1b050d,
+      emissiveIntensity: 0.018,
+      roughness: 0.24,
+      metalness: 0.82,
+      envMapIntensity: 0.68,
+      clearcoat: 0.94,
+      clearcoatRoughness: 0.12,
     })
   );
 
