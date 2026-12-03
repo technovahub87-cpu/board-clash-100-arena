@@ -360,7 +360,7 @@ export class ArenaEngine {
     this.keyLight.shadow.normalBias = 0.02;
     this.scene.add(this.keyLight);
 
-    this.rimLight = new THREE.DirectionalLight(0x52b6ff, 0.62);
+    this.rimLight = new THREE.DirectionalLight(0xb8d8ff, 0.72);
     this.rimLight.position.set(-16, 12, -20);
     this.scene.add(this.rimLight);
   }
@@ -984,11 +984,13 @@ export class ArenaEngine {
       wind: 0x0d6e8a,
     };
 
-    const slabInstMat = new THREE.MeshStandardMaterial({
+    const slabInstMat = new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
-      roughness: 0.42,
-      metalness: 0.42,
-      envMapIntensity: 0.48,
+      roughness: 0.3,
+      metalness: 0.62,
+      envMapIntensity: 0.82,
+      clearcoat: 0.48,
+      clearcoatRoughness: 0.2,
     });
     this.boardMaterials.push(slabInstMat);
 
@@ -1199,14 +1201,16 @@ export class ArenaEngine {
         const isMud = tile.type === 'mud';
         const accentHex = slabCategoryColors[tile.type] ?? 0x0b1d38;
 
-        const topMat = new THREE.MeshStandardMaterial({
+        const topMat = new THREE.MeshPhysicalMaterial({
           map: tex,
           color: 0xffffff,
-          roughness: isMud ? 0.72 : isGoldEnamel ? 0.4 : isSpecial ? 0.46 : 0.5,
-          metalness: isMud ? 0.08 : isGoldEnamel ? 0.36 : isSpecial ? 0.19 : 0.16,
-          envMapIntensity: isMud ? 0.26 : isGoldEnamel ? 0.44 : isSpecial ? 0.43 : 0.38,
+          roughness: isMud ? 0.72 : isGoldEnamel ? 0.27 : isSpecial ? 0.3 : 0.32,
+          metalness: isMud ? 0.08 : isGoldEnamel ? 0.62 : isSpecial ? 0.42 : 0.46,
+          envMapIntensity: isMud ? 0.26 : isGoldEnamel ? 0.78 : isSpecial ? 0.76 : 0.86,
+          clearcoat: isMud ? 0.05 : isGoldEnamel ? 0.86 : isSpecial ? 0.78 : 0.82,
+          clearcoatRoughness: isMud ? 0.6 : 0.16,
           emissive: isSpecial ? accentHex : 0x000000,
-          emissiveIntensity: isMud ? 0.03 : isSpecial ? 0.075 : 0,
+          emissiveIntensity: isMud ? 0.03 : isSpecial ? 0.045 : 0,
           polygonOffset: true,
           polygonOffsetFactor: -1,
           polygonOffsetUnits: -1,
