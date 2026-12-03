@@ -14,7 +14,7 @@ export function createTileTopTexture(
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
 
-  const ancientStoneBoard = theme.id >= 1 && theme.id <= 10 && theme.sceneryStyle === 'arcade';
+  const ancientStoneBoard = true;
   const jewelPalettes: Array<[string, string, string]> = [
     ['#1c5794', '#071c3b', '#75caff'],
     ['#087e68', '#032d2b', '#67f0c4'],
@@ -170,8 +170,8 @@ export function createTileTopTexture(
   // Glossy jewel-metal reflection: a restrained cool highlight plus deep
   // lower shadow gives each tile a polished, coloured metal finish.
   const metalSheen = ctx.createLinearGradient(0, 0, size * 0.25, size);
-  metalSheen.addColorStop(0, 'rgba(255,255,255,0.28)');
-  metalSheen.addColorStop(0.22, 'rgba(255,255,255,0.08)');
+  metalSheen.addColorStop(0, 'rgba(255,255,255,0.16)');
+  metalSheen.addColorStop(0.22, 'rgba(255,255,255,0.045)');
   metalSheen.addColorStop(0.52, 'rgba(255,255,255,0)');
   metalSheen.addColorStop(1, 'rgba(0,0,0,0.32)');
   ctx.fillStyle = metalSheen;
@@ -212,7 +212,7 @@ export function createTileTopTexture(
 
   // Soft central sheen gives the tile a polished carved-stone finish.
   const sheen = ctx.createRadialGradient(size * 0.34, size * 0.24, 4, size * 0.5, size * 0.5, 190);
-  sheen.addColorStop(0, 'rgba(255,255,255,0.13)');
+  sheen.addColorStop(0, 'rgba(255,255,255,0.055)');
   sheen.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = sheen;
   ctx.fillRect(0, 0, size, size);
