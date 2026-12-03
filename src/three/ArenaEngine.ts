@@ -3786,62 +3786,46 @@ export class ArenaEngine {
   }
 
   private updateCameraFollow(delta: number) {
-    this.camera.position.set(0, 0, this.camera.aspect < 1 ? 68 : 38.5);
-    this.camera.lookAt(0, 0, 0);
+    // Keep the familiar full-board framing, but allow scripted event focus shots.
+    // The previous early return forced a fixed camera every frame and made every
+    // focusOnTile()/focusOnTileForEvent() request visually ineffective.
     this.controls.enabled = false;
-    const backdropDistance = Math.max(1, this.camera.position.z - this.backdropMesh.position.z);
-    const backdropHeight = 2 * backdropDistance * Math.tan(THREE.MathUtils.degToRad(this.camera.fov * 0.5));
-    this.backdropMesh.scale.set(backdropHeight * this.camera.aspect, backdropHeight, 1);
-    return;
-    if (this.userInteracting) {
-      this.controls.target.x = THREE.MathUtils.clamp(this.controls.target.x, -15, 15);
-      this.controls.target.z = THREE.MathUtils.clamp(this.controls.target.z, -15, 15);
-      this.controls.update();
-      return;
-    }
-
-    if (this.focusCam.active) {
-      _vec3A.copy(this.focusCam.target);
-      _vec3B.copy(this.focusCam.camPos);
-      const lambda = 9.0;
-      this.smoothTarget.x = THREE.MathUtils.damp(this.smoothTarget.x, _vec3A.x, lambda, delta);
-      this.smoothTarget.y = THREE.MathUtils.damp(this.smoothTarget.y, _vec3A.y, lambda, delta);
-      this.smoothTarget.z = THREE.MathUtils.damp(this.smoothTarget.z, _vec3A.z, lambda, delta);
-
-      this.desiredCameraPos.x = THREE.MathUtils.damp(this.camera.position.x, _vec3B.x, lambda, delta);
-      this.desiredCameraPos.y = THREE.MathUtils.damp(this.camera.position.y, _vec3B.y, lambda, delta);
-      this.desiredCameraPos.z = THREE.MathUtils.damp(this.camera.position.z, _vec3B.z, lambda, delta);
-
-      this.camera.position.copy(this.desiredCameraPos);
-      this.controls.target.copy(this.smoothTarget);
-      this.controls.update();
-      return;
-    }
 
     const aspect = this.camera.aspect || 1.6;
     const zoomOut = aspect < 1.25 ? Math.min(1.8, 1.24 / aspect) : 1.0;
-    _vec3A.set(0, 0.3, 0.4);
-    _vec3B.set(0, 32.0 * zoomOut, 20.5 * zoomOut);
+    const baseTarget = _vec3A.set(0, 0.3, 0.4);
+    const baseCamera = _vec3B.set(0, 32.0 * zoomOut, 20.5 * zoomOut);
+
+    const target = this.focusCam.active ? this.focusCam.target : baseTarget;
+    const cameraPosition = this.focusCam.active ? this.focusCam.camPos : baseCamera;
+    const lambda = this.focusCam.active ? 7.5 : 5.5;
 
     if (this.forceCamSnap) {
-      this.smoothTarget.copy(_vec3A);
-      this.camera.position.copy(_vec3B);
-      this.controls.target.copy(this.smoothTarget);
+      this.smoothTarget.copy(target);
+      this.camera.position.copy(cameraPosition);
       this.forceCamSnap = false;
     } else {
-      const lambda = 6.2;
-      this.smoothTarget.x = THREE.MathUtils.damp(this.smoothTarget.x, _vec3A.x, lambda, delta);
-      this.smoothTarget.y = THREE.MathUtils.damp(this.smoothTarget.y, _vec3A.y, lambda, delta);
-      this.smoothTarget.z = THREE.MathUtils.damp(this.smoothTarget.z, _vec3A.z, lambda, delta);
+      this.smoothTarget.x = THREE.MathUtils.damp(this.smoothTarget.x, target.x, lambda, delta);
+      this.smoothTarget.y = THREE.MathUtils.damp(this.smoothTarget.y, target.y, lambda, delta);
+      this.smoothTarget.z = THREE.MathUtils.damp(this.smoothTarget.z, target.z, lambda, delta);
 
-      this.desiredCameraPos.x = THREE.MathUtils.damp(this.camera.position.x, _vec3B.x, lambda, delta);
-      this.desiredCameraPos.y = THREE.MathUtils.damp(this.camera.position.y, _vec3B.y, lambda, delta);
-      this.desiredCameraPos.z = THREE.MathUtils.damp(this.camera.position.z, _vec3B.z, lambda, delta);
-
-      this.camera.position.copy(this.desiredCameraPos);
-      this.controls.target.copy(this.smoothTarget);
+      this.camera.position.x = THREE.MathUtils.damp(
+        this.camera.position.x, cameraPosition.x, lambda, delta
+      );
+      this.camera.position.y = THREE.MathUtils.damp(
+        this.camera.position.y, cameraPosition.y, lambda, delta
+      );
+      this.camera.position.z = THREE.MathUtils.damp(
+        this.camera.position.z, cameraPosition.z, lambda, delta
+      );
     }
-    this.controls.update();
+
+    this.camera.lookAt(this.smoothTarget);
+
+    const backdropDistance = Math.max(1, this.camera.position.z - this.backdropMesh.position.z);
+    const backdropHeight =
+      2 * backdropDistance * Math.tan(THREE.MathUtils.degToRad(this.camera.fov * 0.5));
+    this.backdropMesh.scale.set(backdropHeight * this.camera.aspect, backdropHeight, 1);
   }
 
   private updateEffects(delta: number, elapsed: number) {
