@@ -15,9 +15,9 @@ export function createTileTopTexture(
   const ctx = canvas.getContext('2d')!;
 
   const isEvenTile = tileNumber % 2 === 0;
-  let bgTop = isEvenTile ? '#1b5598' : '#123d78';
-  let bgBot = isEvenTile ? '#092a59' : '#071f45';
-  let borderCol = isEvenTile ? '#c6d7e8' : '#9fb6cf';
+  let bgTop = isEvenTile ? '#164783' : '#10366d';
+  let bgBot = isEvenTile ? '#08234d' : '#061a3b';
+  let borderCol = isEvenTile ? '#91abc9' : '#7896b8';
   let badgeText = '';
   let badgeColor = '#cbd5e1';
 
@@ -141,18 +141,18 @@ export function createTileTopTexture(
   // Controlled vitreous enamel sheen: gentle upper rim glow and lower depth
   // without harsh diagonal white glare or blown-out corners.
   const enamelSheen = ctx.createLinearGradient(0, 0, 0, size);
-  enamelSheen.addColorStop(0, 'rgba(225, 242, 255, 0.17)');
-  enamelSheen.addColorStop(0.22, 'rgba(170, 211, 255, 0.075)');
-  enamelSheen.addColorStop(0.48, 'rgba(255, 255, 255, 0.015)');
+  enamelSheen.addColorStop(0, 'rgba(104, 159, 224, 0.085)');
+  enamelSheen.addColorStop(0.22, 'rgba(83, 139, 205, 0.04)');
+  enamelSheen.addColorStop(0.48, 'rgba(190, 211, 238, 0.006)');
   enamelSheen.addColorStop(1, 'rgba(2, 8, 22, 0.24)');
   ctx.fillStyle = enamelSheen;
   ctx.fillRect(0, 0, size, size);
 
   // Restrained polished-enamel reflection band: a soft studio strip, not a white wash.
   const reflectionBand = ctx.createLinearGradient(0, 0, size * 0.72, size * 0.34);
-  reflectionBand.addColorStop(0, 'rgba(255,255,255,0.13)');
-  reflectionBand.addColorStop(0.18, 'rgba(215,235,255,0.075)');
-  reflectionBand.addColorStop(0.46, 'rgba(255,255,255,0.012)');
+  reflectionBand.addColorStop(0, 'rgba(139,174,218,0.055)');
+  reflectionBand.addColorStop(0.18, 'rgba(115,158,211,0.026)');
+  reflectionBand.addColorStop(0.46, 'rgba(190,211,238,0.004)');
   reflectionBand.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = reflectionBand;
   ctx.fillRect(0, 0, size, size);
@@ -206,7 +206,7 @@ export function createTileTopTexture(
 
   // Platinum-blue inlay on normal sapphire tiles; gold remains a restrained accent.
   if (tileType === 'normal') {
-    ctx.strokeStyle = 'rgba(205, 224, 244, 0.72)';
+    ctx.strokeStyle = 'rgba(112, 151, 194, 0.58)';
     ctx.lineWidth = 2;
     ctx.strokeRect(18, 18, size - 36, size - 36);
     ctx.strokeStyle = 'rgba(6, 18, 42, 0.72)';
