@@ -292,14 +292,14 @@ export class ArenaEngine {
     pmrem.dispose();
 
     this.camera = new THREE.PerspectiveCamera(42, width / height, 0.2, 420);
-    this.camera.position.set(0, 0, width < height ? 105 : 58);
+    this.camera.position.set(0, 0, width < height ? 68 : 38.5);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = false;
     this.controls.enabled = false;
     this.controls.dampingFactor = 0.08;
-    this.controls.minDistance = width < height ? 84 : 37;
-    this.controls.maxDistance = width < height ? 90 : 42;
+    this.controls.minDistance = width < height ? 68 : 38.5;
+    this.controls.maxDistance = width < height ? 68 : 38.5;
     this.controls.minPolarAngle = 0.12;
     this.controls.maxPolarAngle = Math.PI / 2.25;
     this.controls.screenSpacePanning = false;
@@ -380,7 +380,7 @@ export class ArenaEngine {
 
     // Uploaded level art is applied to the horizontal arena surface below the board.
     // Keep the old wall mesh hidden: scenic artwork must never stand in front of the board.
-    const backdropGeo = new THREE.PlaneGeometry(110, 110);
+    const backdropGeo = new THREE.PlaneGeometry(1, 1);
     this.backdropMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false });
     this.backdropMesh = new THREE.Mesh(backdropGeo, this.backdropMat);
     this.backdropMesh.position.set(0, 0, -24);
@@ -1153,8 +1153,8 @@ export class ArenaEngine {
         color: theme.id >= 1 && theme.id <= 10 && theme.sceneryStyle === 'arcade'
           ? 0x777064
           : theme.tileBaseHex,
-        roughness: 0.76,
-        metalness: 0.16,
+        roughness: 0.42,
+        metalness: 0.62,
       }),
       start: new THREE.MeshStandardMaterial({
         color: 0x0284c7,
@@ -1416,8 +1416,8 @@ export class ArenaEngine {
       this.boardTextures.push(tex);
       const topMat = new THREE.MeshStandardMaterial({
         map: tex,
-        roughness: useAncientTileTrim ? 0.72 : 0.3,
-        metalness: useAncientTileTrim ? 0.12 : 0.18,
+        roughness: useAncientTileTrim ? 0.38 : 0.26,
+        metalness: useAncientTileTrim ? 0.58 : 0.42,
         polygonOffset: true,
         polygonOffsetFactor: -1,
         polygonOffsetUnits: -1,
@@ -1770,6 +1770,10 @@ export class ArenaEngine {
     this.rivalToken.visible = true;
     this.playerToken.position.copy(this.getTileSurfacePos(1, 'player'));
     this.rivalToken.position.copy(this.getTileSurfacePos(1, 'rival'));
+    this.playerState.startPos.copy(this.playerToken.position);
+    this.playerState.endPos.copy(this.playerToken.position);
+    this.rivalState.startPos.copy(this.rivalToken.position);
+    this.rivalState.endPos.copy(this.rivalToken.position);
     this.playerToken.scale.set(1, 1, 1);
     this.rivalToken.scale.set(1, 1, 1);
     this.playerToken.rotation.set(0, 0, 0);
@@ -1848,9 +1852,9 @@ export class ArenaEngine {
 
     const tokenPos = owner === 'player' ? this.playerToken.position : this.rivalToken.position;
     this.diceAnim.anchorPos.set(
-      THREE.MathUtils.clamp(tokenPos.x, -9, 9),
-      2.2,
-      THREE.MathUtils.clamp(tokenPos.z + 1.4, -10, 12)
+      THREE.MathUtils.clamp(tokenPos.x + 1.18, -12.2, 12.2),
+      tokenPos.y + 0.35,
+      tokenPos.z + 1.35
     );
     activeDice.position.copy(this.diceAnim.anchorPos);
 
@@ -1933,7 +1937,7 @@ export class ArenaEngine {
     const start = token.position.clone();
     const end = this.getTileSurfacePos(toTile, owner);
     const mid = start.clone().lerp(end, 0.5);
-    mid.y += archHeight;
+    mid.z += archHeight;
 
     state.curve = new THREE.CatmullRomCurve3([start, mid, end]);
     state.endPos.copy(end);
@@ -3623,7 +3627,7 @@ export class ArenaEngine {
       } else {
         const eased = 1 - Math.pow(1 - t, 2.2);
         _vec3A.lerpVectors(state.startPos, state.endPos, eased);
-        _vec3A.y += Math.sin(t * Math.PI) * state.arcHeight;
+        _vec3A.z += Math.sin(t * Math.PI) * state.arcHeight;
         token.position.copy(_vec3A);
 
         const stretch = 1 + Math.sin(t * Math.PI) * 0.18;
@@ -3656,7 +3660,7 @@ export class ArenaEngine {
         token.visible = p < 0.65;
         const sinkP = Math.min(1, p / 0.65);
         const ease = sinkP * sinkP;
-        token.position.y = state.endPos.y - ease * 2.4;
+        token.position.z = state.endPos.z - ease * 2.4;
         token.rotation.z = Math.sin(sinkP * Math.PI * 3) * 0.15 * (1 - sinkP);
         const s = Math.max(0.22, 1 - ease * 0.78);
         token.scale.set(s, s, s);
@@ -3676,7 +3680,7 @@ export class ArenaEngine {
         const ease = p * p;
         const s = Math.max(0.04, 1 - ease * 0.96);
         token.scale.set(s, s, s);
-        token.position.y = state.endPos.y + ease * 0.75;
+        token.position.z = state.endPos.z + ease * 0.75;
         token.rotation.y += delta * 11;
         token.visible = p < 0.85;
       } else if (state.submergeMode === 'portal_in') {
@@ -3684,7 +3688,7 @@ export class ArenaEngine {
         const ease = 1 - Math.pow(1 - p, 2.5);
         const s = 0.05 + ease * 0.95;
         token.scale.set(s, s, s);
-        token.position.y = state.endPos.y + (1 - ease) * 0.85;
+        token.position.z = state.endPos.z + (1 - ease) * 0.85;
         token.rotation.y = (1 - ease) * Math.PI * 3;
         if (state.submergeTimer <= 0) {
           token.position.y = state.endPos.y;
@@ -3697,7 +3701,7 @@ export class ArenaEngine {
       const p = 1 - state.funnyTimer / Math.max(0.01, state.funnyDuration);
 
       if (state.funnyMode === 'slip') {
-        token.position.y = state.endPos.y + Math.abs(Math.sin(p * Math.PI * 3)) * 0.62;
+        token.position.z = state.endPos.z + Math.abs(Math.sin(p * Math.PI * 3)) * 0.62;
         token.rotation.y += delta * 15;
         token.rotation.z = Math.sin(p * Math.PI * 10) * 0.38 * (1 - p * 0.35);
         token.rotation.x = Math.cos(p * Math.PI * 8) * 0.22 * (1 - p * 0.35);
@@ -3705,13 +3709,13 @@ export class ArenaEngine {
         token.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
       } else if (state.funnyMode === 'boing_flip') {
         const jump = Math.sin(p * Math.PI);
-        token.position.y = state.endPos.y + jump * 1.15;
+        token.position.z = state.endPos.z + jump * 1.15;
         token.rotation.x = p * Math.PI * 2;
         const sq = 1 + jump * 0.18;
         token.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
       } else if (state.funnyMode === 'happy_dance') {
         const hop = Math.abs(Math.sin(p * Math.PI * 6));
-        token.position.y = state.endPos.y + hop * 0.68;
+        token.position.z = state.endPos.z + hop * 0.68;
         token.rotation.z = Math.sin(p * Math.PI * 6) * 0.24;
         token.rotation.y = Math.sin(p * Math.PI * 4) * 0.65 + p * Math.PI * 2;
         const sq = 1 + hop * 0.14;
@@ -3740,7 +3744,7 @@ export class ArenaEngine {
       state.flinchTimer = Math.max(0, state.flinchTimer - delta);
       const p = 1 - state.flinchTimer / state.flinchDuration;
       const wave = Math.sin(p * Math.PI);
-      token.position.y = state.endPos.y + wave * 0.24;
+      token.position.z = state.endPos.z + wave * 0.24;
       token.rotation.z = Math.sin(p * Math.PI * 5) * 0.18 * (1 - p);
       token.scale.set(1 + wave * 0.1, 1 - wave * 0.18, 1 + wave * 0.1);
       if (state.flinchTimer <= 0) {
@@ -3781,8 +3785,8 @@ export class ArenaEngine {
       const bounce = Math.abs(Math.sin(t * Math.PI * 2.5)) * (1 - t) * 2.1;
       activeDice.position.set(
         this.diceAnim.anchorPos.x,
-        1.1 + bounce,
-        this.diceAnim.anchorPos.z
+        this.diceAnim.anchorPos.y,
+        this.diceAnim.anchorPos.z + bounce
       );
 
       const extraSpin = (1 - easeOut) * Math.PI * 6;
@@ -3794,7 +3798,7 @@ export class ArenaEngine {
       if (t >= 1) {
         this.diceAnim.active = false;
         activeDice.quaternion.copy(this.diceAnim.targetQuat);
-        activeDice.position.y = 1.1;
+        activeDice.position.copy(this.diceAnim.anchorPos);
       }
     } else {
       if (this.diceAnim.crashShake > 0) {
@@ -3810,9 +3814,12 @@ export class ArenaEngine {
   }
 
   private updateCameraFollow(delta: number) {
-    this.camera.position.set(0, 0, this.camera.aspect < 1 ? 105 : 58);
+    this.camera.position.set(0, 0, this.camera.aspect < 1 ? 68 : 38.5);
     this.camera.lookAt(0, 0, 0);
     this.controls.enabled = false;
+    const backdropDistance = Math.max(1, this.camera.position.z - this.backdropMesh.position.z);
+    const backdropHeight = 2 * backdropDistance * Math.tan(THREE.MathUtils.degToRad(this.camera.fov * 0.5));
+    this.backdropMesh.scale.set(backdropHeight * this.camera.aspect, backdropHeight, 1);
     return;
     if (this.userInteracting) {
       this.controls.target.x = THREE.MathUtils.clamp(this.controls.target.x, -15, 15);
@@ -3994,17 +4001,20 @@ export class ArenaEngine {
 
     this.camera.aspect = width / height;
     if (width < height) {
-      this.camera.position.set(0, 0, 105);
-      this.controls.minDistance = 105;
-      this.controls.maxDistance = 105;
+      this.camera.position.set(0, 0, 68);
+      this.controls.minDistance = 68;
+      this.controls.maxDistance = 68;
     } else {
-      this.camera.position.set(0, 0, 58);
-      this.controls.minDistance = 58;
-      this.controls.maxDistance = 58;
+      this.camera.position.set(0, 0, 38.5);
+      this.controls.minDistance = 38.5;
+      this.controls.maxDistance = 38.5;
     }
     this.controls.target.set(0, 0, 0);
     this.camera.lookAt(0, 0, 0);
     this.controls.enabled = false;
+    const backdropDistance = Math.max(1, this.camera.position.z - this.backdropMesh.position.z);
+    const backdropHeight = 2 * backdropDistance * Math.tan(THREE.MathUtils.degToRad(this.camera.fov * 0.5));
+    this.backdropMesh.scale.set(backdropHeight * this.camera.aspect, backdropHeight, 1);
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height);
     this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
