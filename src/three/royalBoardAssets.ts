@@ -325,27 +325,31 @@ export function buildRaisedGoldNumerals(
   trackGeo: <T extends THREE.BufferGeometry>(g: T) => T,
   trackMat: <T extends THREE.Material>(m: T) => T
 ) {
-  // Group 0: bright brushed champagne-gold face
+  // Group 0: polished platinum/chrome numeral faces; gold is reserved for frame accents.
   const frontChampagneGoldMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0xf7d674,
-      emissive: 0x5c3405,
-      emissiveIntensity: 0.1,
-      roughness: 0.22,
-      metalness: 0.88,
-      envMapIntensity: 0.68,
+    new THREE.MeshPhysicalMaterial({
+      color: 0xdce8f5,
+      emissive: 0x182b45,
+      emissiveIntensity: 0.025,
+      roughness: 0.17,
+      metalness: 0.94,
+      envMapIntensity: 1.0,
+      clearcoat: 0.72,
+      clearcoatRoughness: 0.12,
     })
   );
 
-  // Group 1: darker burnished antique-gold extruded sidewalls & bevel chamfers
+  // Group 1: dark titanium sidewalls give each raised numeral a crisp 3D silhouette.
   const sideAntiqueGoldMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0x9e6c1a,
-      emissive: 0x2e1902,
-      emissiveIntensity: 0.08,
-      roughness: 0.38,
-      metalness: 0.82,
-      envMapIntensity: 0.52,
+    new THREE.MeshPhysicalMaterial({
+      color: 0x52657d,
+      emissive: 0x0b1420,
+      emissiveIntensity: 0.02,
+      roughness: 0.26,
+      metalness: 0.9,
+      envMapIntensity: 0.82,
+      clearcoat: 0.38,
+      clearcoatRoughness: 0.2,
     })
   );
 
@@ -467,7 +471,7 @@ export function buildLayeredTileBezels(
   trackGeo: <T extends THREE.BufferGeometry>(g: T) => T,
   trackMat: <T extends THREE.Material>(m: T) => T
 ) {
-  // Layer 2: Raised champagne-gold outer metallic rim with chamfered bevels
+  // Layer 2: Raised polished-platinum outer rim; champagne gold remains a fine accent.
   const outerBezelShape = createHollowRoundedRectShape(2.32, 2.32, 0.19, 1.98, 1.98, 0.11);
   const outerBezelGeo = trackGeo(
     new THREE.ExtrudeGeometry(outerBezelShape, {
@@ -481,24 +485,28 @@ export function buildLayeredTileBezels(
   outerBezelGeo.rotateX(Math.PI / 2);
 
   const champagneGoldTopMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0xedd07a,
-      emissive: 0x4f3106,
-      emissiveIntensity: 0.08,
-      roughness: 0.24,
-      metalness: 0.86,
-      envMapIntensity: 0.7,
+    new THREE.MeshPhysicalMaterial({
+      color: 0xc7d5e5,
+      emissive: 0x142338,
+      emissiveIntensity: 0.025,
+      roughness: 0.18,
+      metalness: 0.94,
+      envMapIntensity: 0.98,
+      clearcoat: 0.68,
+      clearcoatRoughness: 0.12,
     })
   );
 
   const antiqueGoldBevelMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0xc28f30,
-      emissive: 0x3b2204,
-      emissiveIntensity: 0.06,
-      roughness: 0.36,
-      metalness: 0.82,
-      envMapIntensity: 0.58,
+    new THREE.MeshPhysicalMaterial({
+      color: 0x526276,
+      emissive: 0x0a1420,
+      emissiveIntensity: 0.015,
+      roughness: 0.28,
+      metalness: 0.9,
+      envMapIntensity: 0.78,
+      clearcoat: 0.32,
+      clearcoatRoughness: 0.2,
     })
   );
 
@@ -548,13 +556,15 @@ export function buildLayeredTileBezels(
   // Mitered champagne-gold corner studs crowning Layer 2
   const studGeo = trackGeo(new THREE.OctahedronGeometry(0.064, 0));
   const studMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0xf6d77f,
-      emissive: 0x4a2f0b,
-      emissiveIntensity: 0.08,
-      roughness: 0.24,
-      metalness: 0.86,
-      envMapIntensity: 0.68,
+    new THREE.MeshPhysicalMaterial({
+      color: 0xd7ad62,
+      emissive: 0x35200a,
+      emissiveIntensity: 0.035,
+      roughness: 0.2,
+      metalness: 0.92,
+      envMapIntensity: 0.9,
+      clearcoat: 0.55,
+      clearcoatRoughness: 0.14,
     })
   );
   const studInst = new THREE.InstancedMesh(studGeo, studMat, tiles.length * 4);
@@ -615,45 +625,57 @@ export function buildRoyalBoardFrame(
 ) {
   const frameGroup = new THREE.Group();
 
+  // Restrained champagne-gold hardware: thin rails, clasps and crest details only.
   const royalGoldMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0xe6be60,
-      emissive: 0x523206,
-      emissiveIntensity: 0.12,
-      roughness: 0.26,
-      metalness: 0.86,
-      envMapIntensity: 0.7,
+    new THREE.MeshPhysicalMaterial({
+      color: 0xd6aa52,
+      emissive: 0x392407,
+      emissiveIntensity: 0.035,
+      roughness: 0.2,
+      metalness: 0.94,
+      envMapIntensity: 0.92,
+      clearcoat: 0.58,
+      clearcoatRoughness: 0.14,
     })
   );
 
+  // Platinum/titanium is the secondary frame metal, replacing the former all-gold look.
   const antiqueGoldMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0xb78428,
-      emissive: 0x3b2204,
-      emissiveIntensity: 0.1,
-      roughness: 0.36,
-      metalness: 0.8,
-      envMapIntensity: 0.58,
+    new THREE.MeshPhysicalMaterial({
+      color: 0xb9c8d9,
+      emissive: 0x152234,
+      emissiveIntensity: 0.02,
+      roughness: 0.2,
+      metalness: 0.93,
+      envMapIntensity: 0.94,
+      clearcoat: 0.55,
+      clearcoatRoughness: 0.14,
     })
   );
 
+  // Main frame fascia: deep metallic maroon with a glossy protective clearcoat.
   const sapphireMarbleMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0x0d2754,
-      emissive: 0x041028,
-      emissiveIntensity: 0.12,
-      roughness: 0.38,
-      metalness: 0.52,
-      envMapIntensity: 0.56,
+    new THREE.MeshPhysicalMaterial({
+      color: 0x541526,
+      emissive: 0x16050b,
+      emissiveIntensity: 0.035,
+      roughness: 0.2,
+      metalness: 0.78,
+      envMapIntensity: 0.98,
+      clearcoat: 0.92,
+      clearcoatRoughness: 0.1,
     })
   );
 
+  // Deep gunmetal chassis anchors the maroon fascia and bright metal trim.
   const deepChassisMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0x07142b,
-      roughness: 0.52,
-      metalness: 0.42,
-      envMapIntensity: 0.42,
+    new THREE.MeshPhysicalMaterial({
+      color: 0x111c2b,
+      roughness: 0.3,
+      metalness: 0.78,
+      envMapIntensity: 0.72,
+      clearcoat: 0.42,
+      clearcoatRoughness: 0.2,
     })
   );
 
@@ -734,7 +756,7 @@ export function buildRoyalBoardFrame(
     })
   );
   outerMoldingGeo.rotateX(Math.PI / 2);
-  const outerMoldingMesh = new THREE.Mesh(outerMoldingGeo, royalGoldMat);
+  const outerMoldingMesh = new THREE.Mesh(outerMoldingGeo, antiqueGoldMat);
   outerMoldingMesh.position.y = 0.54;
   outerMoldingMesh.castShadow = true;
   frameGroup.add(outerMoldingMesh);
@@ -751,7 +773,7 @@ export function buildRoyalBoardFrame(
     })
   );
   innerFilletGeo.rotateX(Math.PI / 2);
-  const innerFilletMesh = new THREE.Mesh(innerFilletGeo, antiqueGoldMat);
+  const innerFilletMesh = new THREE.Mesh(innerFilletGeo, royalGoldMat);
   innerFilletMesh.position.y = 0.475;
   frameGroup.add(innerFilletMesh);
 
@@ -766,7 +788,7 @@ export function buildRoyalBoardFrame(
     })
   );
   outerFilletGeo.rotateX(Math.PI / 2);
-  const outerFilletMesh = new THREE.Mesh(outerFilletGeo, antiqueGoldMat);
+  const outerFilletMesh = new THREE.Mesh(outerFilletGeo, royalGoldMat);
   outerFilletMesh.position.y = 0.475;
   frameGroup.add(outerFilletMesh);
 
