@@ -1178,16 +1178,14 @@ export class ArenaEngine {
     for (let i = 0; i < tiles.length; i++) {
       const tile = tiles[i];
       const isSpecial = tile.type !== 'normal';
-      // Upper-row tiles use a separate, slightly darker neutral material multiplier.
-      // This preserves every enamel hue while matching the lower board's perceived brightness.
-      const isUpperBoardTile = tile.number >= 60;
-      const upperToneKey = isUpperBoardTile ? ':upper-tone' : ':base-tone';
+      // All board positions use the same material treatment on every level.
+      // Do not apply a separate upper-row brightness or color multiplier.
       const cacheKey =
         tile.type === 'normal'
-          ? `normal:${tile.number % 2 === 0 ? 'e' : 'o'}:${theme.id > 10 ? 'h' : 'l'}${upperToneKey}`
+          ? `normal:${tile.number % 2 === 0 ? 'e' : 'o'}:${theme.id > 10 ? 'h' : 'l'}`
           : tile.type === 'portal' || tile.type === 'wind'
-          ? `${tile.type}:${tile.number}:${tile.linkTo ?? ''}${upperToneKey}`
-          : `${tile.type}${upperToneKey}`;
+          ? `${tile.type}:${tile.number}:${tile.linkTo ?? ''}`
+          : tile.type;
 
       let bucket = topBuckets.get(cacheKey);
       if (!bucket) {
@@ -1207,8 +1205,7 @@ export class ArenaEngine {
 
         const topMat = new THREE.MeshPhysicalMaterial({
           map: tex,
-          // Neutral darkening only: no hue shift, no silver/white wash on tiles 60–100.
-          color: isUpperBoardTile ? 0xd8d8d8 : 0xffffff,
+          color: 0xffffff,
           roughness: isMud ? 0.72 : isGoldEnamel ? 0.38 : isSpecial ? 0.4 : 0.44,
           metalness: isMud ? 0.08 : isGoldEnamel ? 0.48 : isSpecial ? 0.3 : 0.26,
           envMapIntensity: isMud ? 0.26 : isGoldEnamel ? 0.48 : isSpecial ? 0.42 : 0.36,
