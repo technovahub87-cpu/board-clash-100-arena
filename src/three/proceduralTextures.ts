@@ -15,107 +15,107 @@ export function createTileTopTexture(
   const ctx = canvas.getContext('2d')!;
 
   const isEvenTile = tileNumber % 2 === 0;
-  let bgTop = isEvenTile ? '#164783' : '#10366d';
-  let bgBot = isEvenTile ? '#08234d' : '#061a3b';
+  let bgTop = isEvenTile ? '#10335e' : '#0b264c';
+  let bgBot = isEvenTile ? '#061832' : '#041226';
   let borderCol = isEvenTile ? '#91abc9' : '#7896b8';
   let badgeText = '';
   let badgeColor = '#cbd5e1';
 
   if (tileType === 'start') {
-    bgTop = '#0c4f82';
-    bgBot = '#072745';
+    bgTop = '#083557';
+    bgBot = '#041a2e';
     borderCol = '#38bdf8';
     badgeText = 'START';
     badgeColor = '#7dd3fc';
   } else if (tileType === 'finish') {
-    bgTop = '#8f5912';
-    bgBot = '#421e05';
+    bgTop = '#603807';
+    bgBot = '#2b1203';
     borderCol = '#facc15';
     badgeText = 'GOAL';
     badgeColor = '#fde047';
   } else if (tileType === 'boost') {
     // Emerald Green Enamel
-    bgTop = '#057a55';
-    bgBot = '#022c22';
+    bgTop = '#034b36';
+    bgBot = '#011b15';
     borderCol = '#34d399';
     badgeText = 'BOOST +2';
     badgeColor = '#6ee7b7';
   } else if (tileType === 'riddle') {
     // Amethyst Purple Enamel
-    bgTop = '#7e22ce';
-    bgBot = '#3b0764';
+    bgTop = '#53148c';
+    bgBot = '#260642';
     borderCol = '#d8b4fe';
     badgeText = 'RIDDLE';
     badgeColor = '#e9d5ff';
   } else if (tileType === 'puzzle') {
     // Deep Amethyst-Indigo Enamel
-    bgTop = '#5b21b6';
-    bgBot = '#1e1b4b';
+    bgTop = '#3b167c';
+    bgBot = '#12102f';
     borderCol = '#c4b5fd';
     badgeText = 'PUZZLE';
     badgeColor = '#ddd6fe';
   } else if (tileType === 'minigame') {
-    bgTop = '#9d1daa';
-    bgBot = '#46064b';
+    bgTop = '#681273';
+    bgBot = '#2b0330';
     borderCol = '#f0abfc';
     badgeText = 'ARCADE';
     badgeColor = '#f5d0fe';
   } else if (tileType === 'risk') {
-    bgTop = '#a34a08';
-    bgBot = '#451208';
+    bgTop = '#713006';
+    bgBot = '#2b0b05';
     borderCol = '#fbbf24';
     badgeText = 'RISK ±5';
     badgeColor = '#fde68a';
   } else if (tileType === 'clash') {
     // Deep Crimson with Restrained Gold Accents
-    bgTop = '#8c1622';
-    bgBot = '#3d070c';
+    bgTop = '#5c0e17';
+    bgBot = '#260408';
     borderCol = '#e6c16a';
     badgeText = 'CLASH';
     badgeColor = '#fde047';
   } else if (tileType === 'lion') {
     // Deep Crimson Danger with Gold Accents
-    bgTop = '#821132';
-    bgBot = '#340612';
+    bgTop = '#580b21';
+    bgBot = '#21030b';
     borderCol = '#f59e0b';
     badgeText = 'LION -4';
     badgeColor = '#fdba74';
   } else if (tileType === 'mud') {
-    bgTop = '#5e3f23';
-    bgBot = '#2f1e0f';
+    bgTop = '#402a18';
+    bgBot = '#1e1309';
     borderCol = '#f59e0b';
     badgeText = 'MUD';
     badgeColor = '#fcd34d';
   } else if (tileType === 'portal') {
-    bgTop = '#1d4ed8';
-    bgBot = '#1a1b4f';
+    bgTop = '#14368f';
+    bgBot = '#10112f';
     borderCol = '#60a5fa';
     badgeText = linkTo !== undefined ? `→ ${linkTo}` : 'WARP';
     badgeColor = '#93c5fd';
   } else if (tileType === 'gotostart') {
     // Deep Crimson Danger
-    bgTop = '#7f1d1d';
-    bgBot = '#2d060a';
+    bgTop = '#541313';
+    bgBot = '#1b0306';
     borderCol = '#f87171';
     badgeText = 'TO 1';
     badgeColor = '#fca5a5';
   } else if (tileType === 'trap') {
     // Ruby Red Enamel
-    bgTop = '#9f1239';
-    bgBot = '#4c0519';
+    bgTop = '#6d0c27';
+    bgBot = '#300311';
     borderCol = '#fb7185';
     badgeText = 'TRAP -2';
     badgeColor = '#fda4af';
   } else if (tileType === 'star') {
-    bgTop = '#854d0e';
-    bgBot = '#422006';
+    bgTop = '#5b3409';
+    bgBot = '#2a1404';
     borderCol = '#fbbf24';
     badgeText = 'STAR +50';
     badgeColor = '#fde047';
   } else if (tileType === 'chest') {
     // Antique Gold Enamel
-    bgTop = '#8e5a10';
-    bgBot = '#3b2004';
+    bgTop = '#603c0a';
+    bgBot = '#251402';
     borderCol = '#fcd34d';
     badgeText = 'CHEST';
     badgeColor = '#fef08a';
@@ -127,8 +127,8 @@ export function createTileTopTexture(
     badgeText = windDelta >= 0 ? `WIND +${windDelta}` : `WIND ${windDelta}`;
     badgeColor = windDelta >= 0 ? '#67e8f9' : '#fbbf24';
   } else if (theme.id > 10 && tileType === 'normal') {
-    bgTop = isEvenTile ? '#154787' : '#10376d';
-    bgBot = isEvenTile ? '#092147' : '#071836';
+    bgTop = isEvenTile ? '#10335e' : '#0b264c';
+    bgBot = isEvenTile ? '#061832' : '#041226';
   }
 
   const grad = ctx.createLinearGradient(0, 0, 0, size);
@@ -141,18 +141,18 @@ export function createTileTopTexture(
   // Controlled vitreous enamel sheen: gentle upper rim glow and lower depth
   // without harsh diagonal white glare or blown-out corners.
   const enamelSheen = ctx.createLinearGradient(0, 0, 0, size);
-  enamelSheen.addColorStop(0, 'rgba(104, 159, 224, 0.038)');
-  enamelSheen.addColorStop(0.22, 'rgba(83, 139, 205, 0.018)');
-  enamelSheen.addColorStop(0.48, 'rgba(190, 211, 238, 0.002)');
+  enamelSheen.addColorStop(0, 'rgba(34, 66, 112, 0.018)');
+  enamelSheen.addColorStop(0.22, 'rgba(28, 55, 96, 0.008)');
+  enamelSheen.addColorStop(0.48, 'rgba(70, 92, 126, 0)');
   enamelSheen.addColorStop(1, 'rgba(2, 8, 22, 0.24)');
   ctx.fillStyle = enamelSheen;
   ctx.fillRect(0, 0, size, size);
 
   // Restrained polished-enamel reflection band: a soft studio strip, not a white wash.
   const reflectionBand = ctx.createLinearGradient(0, 0, size * 0.72, size * 0.34);
-  reflectionBand.addColorStop(0, 'rgba(139,174,218,0.018)');
-  reflectionBand.addColorStop(0.18, 'rgba(115,158,211,0.009)');
-  reflectionBand.addColorStop(0.46, 'rgba(190,211,238,0.001)');
+  reflectionBand.addColorStop(0, 'rgba(40,76,124,0.006)');
+  reflectionBand.addColorStop(0.18, 'rgba(34,65,108,0.003)');
+  reflectionBand.addColorStop(0.46, 'rgba(70,92,126,0)');
   reflectionBand.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = reflectionBand;
   ctx.fillRect(0, 0, size, size);
@@ -161,9 +161,9 @@ export function createTileTopTexture(
   for (let i = 0; i < 120; i++) {
     const x = ((i * 73) % 247) + 4;
     const y = ((i * 139) % 247) + 4;
-    const alpha = 0.01 + ((i * 17) % 4) * 0.003;
+    const alpha = 0.006 + ((i * 17) % 4) * 0.002;
     ctx.fillStyle =
-      i % 3 === 0 ? `rgba(255,255,255,${alpha})` : `rgba(6,14,30,${alpha})`;
+      i % 3 === 0 ? `rgba(150,170,198,${alpha})` : `rgba(2,8,22,${alpha})`;
     ctx.fillRect(x, y, 1 + (i % 2), 1 + (i % 2));
   }
   ctx.save();
