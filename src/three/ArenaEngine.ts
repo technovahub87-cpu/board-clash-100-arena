@@ -919,19 +919,28 @@ export class ArenaEngine {
 
   private applyCleanBackground(level: number) {
     const useRoyalMidnight = level >= 1 && level <= 16;
+    this.scene.background = new THREE.Color(0x0e1525);
     if (useRoyalMidnight) {
       if (!this.arenaBackground) {
-        this.arenaBackground = createRoyalMidnightBackground();
+        this.arenaBackground = createRoyalMidnightBackground(this.camera.aspect);
+        this.scene.add(this.arenaBackground.mesh);
       }
-      this.scene.background = this.arenaBackground.texture;
-    } else {
-      if (this.arenaBackground) {
-        this.arenaBackground.dispose();
-        this.arenaBackground = null;
-      }
-      this.scene.background = new THREE.Color(0x0e1525);
+      this.fitRoyalMidnightBackground();
+    } else if (this.arenaBackground) {
+      this.scene.remove(this.arenaBackground.mesh);
+      this.arenaBackground.dispose();
+      this.arenaBackground = null;
     }
     this.scene.fog = null;
+  }
+
+  private fitRoyalMidnightBackground() {
+    if (!this.arenaBackground) return;
+    const backdropZ = this.arenaBackground.mesh.position.z;
+    const distance = this.camera.position.z - backdropZ;
+    const viewHeight = 2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov * 0.5)) * distance;
+    this.arenaBackground.resize(this.camera.aspect);
+    this.arenaBackground.mesh.scale.set(viewHeight * this.camera.aspect * 1.035, viewHeight * 1.035, 1);
   }
   private clearBoardGroup() {
     this.boardGroup.traverse((obj) => {
@@ -3639,6 +3648,7 @@ export class ArenaEngine {
     this.camera.lookAt(0, 0, 0);
     this.controls.enabled = false;
     this.camera.updateProjectionMatrix();
+    this.fitRoyalMidnightBackground();
     this.renderer.setSize(width, height);
     this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
   };
@@ -3656,8 +3666,11 @@ export class ArenaEngine {
     this.clearTempEffects();
     this.clearGroupChildren(this.playerVisual);
     this.clearGroupChildren(this.rivalVisual);
-    this.arenaBackground?.dispose();
-    this.arenaBackground = null;
+    if (this.arenaBackground) {
+      this.scene.remove(this.arenaBackground.mesh);
+      this.arenaBackground.dispose();
+      this.arenaBackground = null;
+    }
     this.contactShadowTex.dispose();
 
     this.renderer.dispose();
