@@ -34,12 +34,13 @@ function paintLevelImage(
   canvas: HTMLCanvasElement,
   image: HTMLImageElement,
   aspect: number,
-  horizontalShift: number
+  zoneIndex: number
 ) {
   const width = aspect < 0.9 ? MOBILE_TEXTURE_WIDTH : DESKTOP_TEXTURE_WIDTH;
   const height = Math.round(
     THREE.MathUtils.clamp(width / Math.max(0.42, aspect), MIN_TEXTURE_HEIGHT, MAX_TEXTURE_HEIGHT)
   );
+  const horizontalShift = (zoneIndex % 2 === 0 ? 1 : -1) * (aspect < 0.9 ? 0.075 : 0.13);
   canvas.width = width;
   canvas.height = height;
 
@@ -131,7 +132,6 @@ export function createLevelImageBackground(
   // Alternate the reveal side by zone so the composition does not feel static
   // across every arena. The first WOW zone reveals its centerpiece to the right.
   const zoneIndex = Math.max(0, LEVEL_BACKGROUND_IMAGES.indexOf(imageUrl as (typeof LEVEL_BACKGROUND_IMAGES)[number]));
-  const horizontalShift = (zoneIndex % 2 === 0 ? -1 : 1) * (aspect < 0.9 ? 0.075 : 0.13);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -164,7 +164,7 @@ export function createLevelImageBackground(
   let currentAspect = aspect;
   const repaint = () => {
     if (disposed) return;
-    paintLevelImage(canvas, image, currentAspect, horizontalShift);
+    paintLevelImage(canvas, image, currentAspect, zoneIndex);
     texture.needsUpdate = true;
   };
 
