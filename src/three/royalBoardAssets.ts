@@ -328,28 +328,28 @@ export function buildRaisedGoldNumerals(
   // Group 0: polished platinum/chrome numeral faces; gold is reserved for frame accents.
   const frontChampagneGoldMat = trackMat(
     new THREE.MeshPhysicalMaterial({
-      color: 0xb8a27f,
-      emissive: 0x21170c,
-      emissiveIntensity: 0.012,
-      roughness: 0.27,
-      metalness: 0.82,
-      envMapIntensity: 0.52,
-      clearcoat: 0.56,
-      clearcoatRoughness: 0.2,
+      color: 0x9a825f,
+      emissive: 0x120d08,
+      emissiveIntensity: 0.006,
+      roughness: 0.35,
+      metalness: 0.72,
+      envMapIntensity: 0.34,
+      clearcoat: 0.42,
+      clearcoatRoughness: 0.26,
     })
   );
 
   // Group 1: dark titanium sidewalls give each raised numeral a crisp 3D silhouette.
   const sideAntiqueGoldMat = trackMat(
     new THREE.MeshPhysicalMaterial({
-      color: 0x342a2e,
-      emissive: 0x090609,
-      emissiveIntensity: 0.01,
-      roughness: 0.31,
-      metalness: 0.78,
-      envMapIntensity: 0.46,
-      clearcoat: 0.34,
-      clearcoatRoughness: 0.24,
+      color: 0x292127,
+      emissive: 0x060407,
+      emissiveIntensity: 0.006,
+      roughness: 0.37,
+      metalness: 0.68,
+      envMapIntensity: 0.3,
+      clearcoat: 0.26,
+      clearcoatRoughness: 0.3,
     })
   );
 
