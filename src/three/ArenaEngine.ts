@@ -18,7 +18,7 @@ import {
   buildRaisedGoldNumerals,
   buildRoyalBoardFrame,
 } from './royalBoardAssets';
-import { createLevelImageBackground, LevelImageBackground } from './arenaBackground';
+import { createLevelImageBackground, getLevelBackgroundImage, LevelImageBackground } from './arenaBackground';
 
 const _vec3A = new THREE.Vector3();
 const _vec3B = new THREE.Vector3();
@@ -918,11 +918,23 @@ export class ArenaEngine {
   }
 
   private applyCleanBackground(level: number) {
-    const useLevelImage = level >= 1 && level <= 10;
+    const imageUrl = getLevelBackgroundImage(level);
     this.scene.background = new THREE.Color(0x0e1525);
-    if (useLevelImage) {
-      if (!this.arenaBackground) {
-        this.arenaBackground = createLevelImageBackground(this.camera.aspect, this.renderer.capabilities.getMaxAnisotropy());
+
+    if (imageUrl) {
+      // Reuse the active texture within a ten-level zone; replace and dispose it
+      // only when the player enters a different zone.
+      if (this.arenaBackground?.sourceUrl !== imageUrl) {
+        if (this.arenaBackground) {
+          this.scene.remove(this.arenaBackground.mesh);
+          this.arenaBackground.dispose();
+          this.arenaBackground = null;
+        }
+        this.arenaBackground = createLevelImageBackground(
+          this.camera.aspect,
+          this.renderer.capabilities.getMaxAnisotropy(),
+          imageUrl
+        );
         this.scene.add(this.arenaBackground.mesh);
       }
       this.fitLevelImageBackground();
@@ -931,6 +943,7 @@ export class ArenaEngine {
       this.arenaBackground.dispose();
       this.arenaBackground = null;
     }
+
     this.scene.fog = null;
   }
 
