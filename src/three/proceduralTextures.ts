@@ -399,11 +399,28 @@ export function createTileTopTexture(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
-  ctx.fillText(String(tileNumber), size / 2 + 3, numY + 4);
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 10;
+  ctx.strokeStyle = 'rgba(3, 8, 22, 0.94)';
+  ctx.shadowColor = ancientStoneBoard && tileType === 'normal'
+    ? 'rgba(255, 205, 105, 0.62)'
+    : badgeColor;
+  ctx.shadowBlur = 13;
+  ctx.strokeText(String(tileNumber), size / 2, numY);
 
-  ctx.fillStyle = numColor;
+  const numberGradient = ctx.createLinearGradient(0, numY - 48, 0, numY + 48);
+  if (tileType === 'normal') {
+    numberGradient.addColorStop(0, '#fffbe9');
+    numberGradient.addColorStop(0.42, ancientStoneBoard ? '#ffe4a0' : '#f8f2dc');
+    numberGradient.addColorStop(1, ancientStoneBoard ? '#c58a36' : numColor);
+  } else {
+    numberGradient.addColorStop(0, '#ffffff');
+    numberGradient.addColorStop(0.36, numColor);
+    numberGradient.addColorStop(1, numColor);
+  }
+  ctx.fillStyle = numberGradient;
   ctx.fillText(String(tileNumber), size / 2, numY);
+  ctx.shadowBlur = 0;
 
   if (hasBadge) {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.68)';
