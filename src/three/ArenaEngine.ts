@@ -155,7 +155,6 @@ export class ArenaEngine {
   private playerVisual = new THREE.Group();
   private rivalVisual = new THREE.Group();
   private tokenVisualRequestId = 0;
-  private lionAssetTemplate: THREE.Group | null = null;
   private lionAssetPromise: Promise<THREE.Group> | null = null;
   private readonly tokenGltfLoader = new GLTFLoader();
   private shieldBubble!: THREE.Mesh;
@@ -587,7 +586,6 @@ export class ArenaEngine {
       this.lionAssetPromise = this.tokenGltfLoader
         .loadAsync('/assets/african-lion.glb')
         .then((gltf) => {
-          this.lionAssetTemplate = gltf.scene;
           return gltf.scene;
         })
         .catch((error) => {
