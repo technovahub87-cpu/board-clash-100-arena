@@ -1112,5 +1112,81 @@ export function buildRoyalBoardFrame(
     );
   }
 
+  // Optional event showcase assets: Card Container and Fireball.
+  // These are fitted from their actual GLB bounds so source scale/pivot is not assumed.
+  const eventLoader = new GLTFLoader();
+  const eventModules = [
+    {
+      url: '/assets/board/cards-events/Card_Container.glb',
+      name: 'event-card-container',
+      x: -9.2,
+      z: -14.18,
+      rotationY: 0,
+    },
+    {
+      url: '/assets/board/cards-events/Fireball.glb',
+      name: 'event-fireball',
+      x: 9.2,
+      z: 14.18,
+      rotationY: Math.PI,
+    },
+  ] as const;
+
+  for (const module of eventModules) {
+    eventLoader.load(
+      module.url,
+      (gltf) => {
+        if (frameGroup.parent !== boardGroup) {
+          gltf.scene.traverse((obj) => {
+            const mesh = obj as THREE.Mesh;
+            if (!mesh.isMesh) return;
+            mesh.geometry.dispose();
+            const materials = Array.isArray(mesh.material)
+              ? mesh.material
+              : [mesh.material];
+            materials.forEach((material) => material.dispose());
+          });
+          return;
+        }
+
+        const model = gltf.scene;
+        model.updateMatrixWorld(true);
+        const bounds = new THREE.Box3().setFromObject(model);
+        const size = bounds.getSize(new THREE.Vector3());
+        const center = bounds.getCenter(new THREE.Vector3());
+        const sx = Math.max(size.x, 0.001);
+        const sy = Math.max(size.y, 0.001);
+        const sz = Math.max(size.z, 0.001);
+
+        model.position.sub(center);
+        const fitScale = Math.min(2.35 / sx, 2.05 / sy, 1.05 / sz);
+        const showcase = new THREE.Group();
+        showcase.name = module.name;
+        showcase.rotation.y = module.rotationY;
+        showcase.position.set(module.x, 0.9, module.z);
+        showcase.scale.setScalar(fitScale);
+        showcase.add(model);
+
+        model.traverse((obj) => {
+          const mesh = obj as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          trackGeo(mesh.geometry);
+          const materials = Array.isArray(mesh.material)
+            ? mesh.material
+            : [mesh.material];
+          materials.forEach((material) => trackMat(material));
+        });
+
+        frameGroup.add(showcase);
+      },
+      undefined,
+      (error) => {
+        console.warn(`Optional event asset failed: ${module.url}`, error);
+      }
+    );
+  }
+
   boardGroup.add(frameGroup);
 }
