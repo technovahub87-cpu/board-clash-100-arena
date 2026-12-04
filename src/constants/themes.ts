@@ -11,7 +11,7 @@ import {
 export const TOKEN_SKINS: TokenSkin[] = [
   {
     id: 'savanna_lion',
-    name: 'Savanna Lion',
+    name: 'African Lion',
     subtitle: 'Citrine mane · Sun-forged guardian',
     cost: 0,
     primaryHex: 0xe7a52d,
