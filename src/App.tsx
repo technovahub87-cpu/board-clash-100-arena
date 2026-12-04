@@ -4026,7 +4026,17 @@ export default function App() {
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#070b1a]">
-      <div ref={canvasMountRef} className="fixed inset-0 h-full w-full" />
+      <div className="astra-arena-cosmos" aria-hidden="true" />
+      <div ref={canvasMountRef} className="fixed inset-0 z-[1] h-full w-full" />
+      {phase === 'playing' && (
+        <div className="astra-arena-brand-stack" aria-label="Astra Roll game header">
+          <div className="astra-arena-brand">
+            <span className="astra-arena-die" aria-hidden="true"><span>⚄</span></span>
+            <span className="astra-arena-wordmark"><strong>ASTRA</strong><em>ROLL</em></span>
+          </div>
+          <div className="astra-arena-ad-reserve" aria-hidden="true" />
+        </div>
+      )}
 
       {webglLost && (
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#090d1a] p-6 text-center">
