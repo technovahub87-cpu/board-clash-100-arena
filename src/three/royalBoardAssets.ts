@@ -1130,6 +1130,27 @@ export function buildRoyalBoardFrame(
       z: 14.18,
       rotationY: Math.PI,
     },
+    {
+      url: '/assets/board/cards-events/card-art/Card_Back.glb',
+      name: 'event-card-back',
+      x: -6.2,
+      z: -14.18,
+      rotationY: 0,
+    },
+    {
+      url: '/assets/board/cards-events/card-art/Card_Front.glb',
+      name: 'event-card-front',
+      x: 6.2,
+      z: 14.18,
+      rotationY: Math.PI,
+    },
+    {
+      url: '/assets/board/cards-events/card-art/Coin.glb',
+      name: 'event-card-coin',
+      x: 14.18,
+      z: -6.2,
+      rotationY: -Math.PI / 2,
+    },
   ] as const;
 
   for (const module of eventModules) {
