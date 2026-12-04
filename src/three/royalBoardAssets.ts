@@ -1188,5 +1188,95 @@ export function buildRoyalBoardFrame(
     );
   }
 
+  // Optional special event character/creature assets displayed as compact frame showcases.
+  // Gameplay card activation will be wired separately; these GLBs are visual assets only.
+  const specialCardLoader = new GLTFLoader();
+  const specialCardModules = [
+    {
+      url: '/assets/board/cards-events/special-cards/Mimic.glb',
+      name: 'mimic',
+      x: 3.2,
+      z: -14.18,
+      rotationY: 0,
+    },
+    {
+      url: '/assets/board/cards-events/special-cards/LightningWizard.glb',
+      name: 'lightning-wizard',
+      x: -3.2,
+      z: 14.18,
+      rotationY: Math.PI,
+    },
+    {
+      url: '/assets/board/cards-events/special-cards/Executioner.glb',
+      name: 'executioner',
+      x: 14.18,
+      z: 3.2,
+      rotationY: -Math.PI / 2,
+    },
+    {
+      url: '/assets/board/cards-events/special-cards/EnchantedMushrooms.glb',
+      name: 'enchanted-mushrooms',
+      x: -14.18,
+      z: -3.2,
+      rotationY: Math.PI / 2,
+    },
+  ] as const;
+
+  for (const module of specialCardModules) {
+    specialCardLoader.load(
+      module.url,
+      (gltf) => {
+        if (frameGroup.parent !== boardGroup) {
+          gltf.scene.traverse((obj) => {
+            const mesh = obj as THREE.Mesh;
+            if (!mesh.isMesh) return;
+            mesh.geometry.dispose();
+            const materials = Array.isArray(mesh.material)
+              ? mesh.material
+              : [mesh.material];
+            materials.forEach((material) => material.dispose());
+          });
+          return;
+        }
+
+        const model = gltf.scene;
+        model.updateMatrixWorld(true);
+        const bounds = new THREE.Box3().setFromObject(model);
+        const size = bounds.getSize(new THREE.Vector3());
+        const center = bounds.getCenter(new THREE.Vector3());
+        const sx = Math.max(size.x, 0.001);
+        const sy = Math.max(size.y, 0.001);
+        const sz = Math.max(size.z, 0.001);
+
+        model.position.sub(center);
+        const fitScale = Math.min(1.65 / sx, 1.85 / sy, 1.05 / sz);
+        const showcase = new THREE.Group();
+        showcase.name = `special-card-${module.name}`;
+        showcase.rotation.y = module.rotationY;
+        showcase.position.set(module.x, 0.92, module.z);
+        showcase.scale.setScalar(fitScale);
+        showcase.add(model);
+
+        model.traverse((obj) => {
+          const mesh = obj as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          trackGeo(mesh.geometry);
+          const materials = Array.isArray(mesh.material)
+            ? mesh.material
+            : [mesh.material];
+          materials.forEach((material) => trackMat(material));
+        });
+
+        frameGroup.add(showcase);
+      },
+      undefined,
+      (error) => {
+        console.warn(`Optional special card asset failed: ${module.url}`, error);
+      }
+    );
+  }
+
   boardGroup.add(frameGroup);
 }
