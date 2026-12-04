@@ -1327,5 +1327,71 @@ export function buildRoyalBoardFrame(
     );
   }
 
+
+  // Optional Medieval Kingdom environment ring. These structures sit OUTSIDE
+  // the playable 10x10 board and are fitted from their GLB bounds at runtime.
+  const medievalLoader = new GLTFLoader();
+  const medievalModules = [
+    { url: '/assets/board/scene-decor/medieval-kingdom/Castle_Blue.glb', name: 'medieval-castle-blue', x: 0, z: -19.2, rotY: 0 },
+    { url: '/assets/board/scene-decor/medieval-kingdom/Church.glb', name: 'medieval-church', x: 0, z: 19.2, rotY: Math.PI },
+    { url: '/assets/board/scene-decor/medieval-kingdom/Market.glb', name: 'medieval-market', x: -19.2, z: 0, rotY: Math.PI / 2 },
+    { url: '/assets/board/scene-decor/medieval-kingdom/Bridge_A.glb', name: 'medieval-bridge', x: 19.2, z: 0, rotY: -Math.PI / 2 },
+    { url: '/assets/board/scene-decor/medieval-kingdom/Tower_A.glb', name: 'medieval-tower', x: -18.2, z: -18.2, rotY: Math.PI / 4 },
+    { url: '/assets/board/scene-decor/medieval-kingdom/Wall_Gate.glb', name: 'medieval-wall-gate', x: 18.2, z: 18.2, rotY: -3 * Math.PI / 4 },
+  ] as const;
+
+  for (const module of medievalModules) {
+    medievalLoader.load(
+      module.url,
+      (gltf) => {
+        if (frameGroup.parent !== boardGroup) {
+          gltf.scene.traverse((obj) => {
+            const mesh = obj as THREE.Mesh;
+            if (!mesh.isMesh) return;
+            mesh.geometry.dispose();
+            const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+            materials.forEach((material) => material.dispose());
+          });
+          return;
+        }
+
+        const model = gltf.scene;
+        model.updateMatrixWorld(true);
+        const bounds = new THREE.Box3().setFromObject(model);
+        const size = bounds.getSize(new THREE.Vector3());
+        const center = bounds.getCenter(new THREE.Vector3());
+        const sx = Math.max(size.x, 0.001);
+        const sy = Math.max(size.y, 0.001);
+        const sz = Math.max(size.z, 0.001);
+
+        // Center the source pivot, then place its lowest point just above the arena floor.
+        model.position.sub(center);
+        const fitScale = Math.min(5.2 / sx, 4.8 / sy, 5.2 / sz);
+        const scenic = new THREE.Group();
+        scenic.name = module.name;
+        scenic.rotation.y = module.rotY;
+        scenic.scale.setScalar(fitScale);
+        scenic.position.set(module.x, 0.42 + (sy * fitScale) / 2, module.z);
+        scenic.add(model);
+
+        model.traverse((obj) => {
+          const mesh = obj as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          trackGeo(mesh.geometry);
+          const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          materials.forEach((material) => trackMat(material));
+        });
+
+        frameGroup.add(scenic);
+      },
+      undefined,
+      (error) => {
+        console.warn(`Optional medieval scene asset failed: ${module.url}`, error);
+      }
+    );
+  }
+
   boardGroup.add(frameGroup);
 }
