@@ -574,8 +574,10 @@ export class ArenaEngine {
     piece.position.set(-center.x, -bounds.min.y, -center.z);
     const normalized = new THREE.Group();
     normalized.add(piece);
-    normalized.scale.setScalar(1.62 / height);
-    normalized.position.y = 0.025;
+    // Shared imported-token standard: strong tile readability against the rival sculpt.
+    normalized.scale.setScalar(2.0 / height);
+    // Bounding-box normalization places the lowest paw exactly on the board plane.
+    normalized.position.y = 0;
     return normalized;
   }
 
@@ -602,6 +604,7 @@ export class ArenaEngine {
         }
         this.clearGroupChildren(this.playerVisual);
         this.playerVisual.add(this.createImportedLionPiece(template));
+        this.playerVisual.visible = true;
       })
       .catch(() => {
         // Keep the sculpted lion fallback visible if the GLB cannot be fetched.
@@ -617,11 +620,13 @@ export class ArenaEngine {
     this.clearGroupChildren(this.playerVisual);
     this.clearGroupChildren(this.rivalVisual);
 
-    // Always show a valid token immediately; replace it with the real GLB when ready.
-    const pMesh = this.buildSculptedPiece(playerStyle, playerPrimary, playerAccent);
-    this.playerVisual.add(pMesh);
     if (playerStyle === 'savanna_lion') {
+      // Keep the player slot blank until the actual GLB is ready; never flash the old Savannah sculpt.
+      this.playerVisual.visible = false;
       this.loadLionBoardToken(requestId);
+    } else {
+      this.playerVisual.visible = true;
+      this.playerVisual.add(this.buildSculptedPiece(playerStyle, playerPrimary, playerAccent));
     }
 
     const rMesh = this.buildRivalGladiatorPiece();
