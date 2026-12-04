@@ -1393,5 +1393,66 @@ export function buildRoyalBoardFrame(
     );
   }
 
+
+  // Curated scenery from the uploaded Nature, Props and Village Details folders.
+  // Hexagonal grass is intentionally excluded so the square gameplay board stays unchanged.
+  const sceneDecorModules = [
+    { url: '/assets/board/scene-decor/nature/tree_A.glb', name: 'decor-tree-a', x: -23, z: -12, rotY: 0, max: 4.2 },
+    { url: '/assets/board/scene-decor/nature/tree_B.glb', name: 'decor-tree-b', x: 23, z: -12, rotY: Math.PI / 3, max: 4.2 },
+    { url: '/assets/board/scene-decor/nature/tree.glb', name: 'decor-tree-main', x: -23, z: 12, rotY: Math.PI / 2, max: 4.2 },
+    { url: '/assets/board/scene-decor/nature/hill_treeA.glb', name: 'decor-hill-tree-a', x: -23, z: 0, rotY: 0, max: 5.0 },
+    { url: '/assets/board/scene-decor/nature/hill_treeB.glb', name: 'decor-hill-tree-b', x: 23, z: 0, rotY: Math.PI, max: 5.0 },
+    { url: '/assets/board/scene-decor/nature/Mountain_A.glb', name: 'decor-mountain', x: 0, z: -24, rotY: 0, max: 6.0 },
+    { url: '/assets/board/scene-decor/nature/Rock_A.glb', name: 'decor-rock-a', x: -16, z: 22, rotY: 0, max: 2.0 },
+    { url: '/assets/board/scene-decor/nature/bush_large.glb', name: 'decor-bush', x: 16, z: 22, rotY: Math.PI / 2, max: 2.0 },
+    { url: '/assets/board/scene-decor/nature/grass.glb', name: 'decor-grass', x: 0, z: 23, rotY: 0, max: 1.8 },
+    { url: '/assets/board/scene-decor/props/building_tarven_blue.glb', name: 'decor-blue-tavern', x: -22, z: -22, rotY: Math.PI / 4, max: 4.8 },
+    { url: '/assets/board/scene-decor/props/building_well_blue.glb', name: 'decor-blue-well', x: 22, z: -22, rotY: -Math.PI / 4, max: 2.6 },
+    { url: '/assets/board/scene-decor/props/barrel.glb', name: 'decor-barrel', x: -16, z: -20, rotY: 0, max: 1.5 },
+    { url: '/assets/board/scene-decor/props/Crate_A_big.glb', name: 'decor-crate', x: 16, z: -20, rotY: Math.PI / 2, max: 1.5 },
+    { url: '/assets/board/scene-decor/props/Fence_wood.glb', name: 'decor-wood-fence', x: -22, z: 18, rotY: Math.PI / 2, max: 3.4 },
+    { url: '/assets/board/scene-decor/props/Fence_stone.glb', name: 'decor-stone-fence', x: 22, z: 18, rotY: -Math.PI / 2, max: 3.4 },
+    { url: '/assets/board/scene-decor/props/flag_blue.glb', name: 'decor-blue-flag', x: 0, z: 24, rotY: 0, max: 2.4 },
+    { url: '/assets/board/scene-decor/props/tourch.glb', name: 'decor-torch', x: -16, z: 20, rotY: 0, max: 1.8 },
+    { url: '/assets/board/scene-decor/village-details/building_home_A.glb', name: 'decor-home-a', x: -22, z: 22, rotY: Math.PI / 4, max: 4.0 },
+    { url: '/assets/board/scene-decor/village-details/building_home_b.glb', name: 'decor-home-b', x: 22, z: 22, rotY: -Math.PI / 4, max: 4.0 },
+  ] as const;
+
+  const sceneDecorLoader = new GLTFLoader();
+  for (const module of sceneDecorModules) {
+    sceneDecorLoader.load(
+      module.url,
+      (gltf) => {
+        if (frameGroup.parent !== boardGroup) return;
+        const model = gltf.scene;
+        model.updateMatrixWorld(true);
+        const bounds = new THREE.Box3().setFromObject(model);
+        const size = bounds.getSize(new THREE.Vector3());
+        const center = bounds.getCenter(new THREE.Vector3());
+        const maxDimension = Math.max(size.x, size.y, size.z, 0.001);
+        model.position.sub(center);
+        const scale = module.max / maxDimension;
+        const scenic = new THREE.Group();
+        scenic.name = module.name;
+        scenic.rotation.y = module.rotY;
+        scenic.scale.setScalar(scale);
+        scenic.position.set(module.x, 0.42 + (size.y * scale) / 2, module.z);
+        scenic.add(model);
+        model.traverse((obj) => {
+          const mesh = obj as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          trackGeo(mesh.geometry);
+          const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          materials.forEach((material) => trackMat(material));
+        });
+        frameGroup.add(scenic);
+      },
+      undefined,
+      (error) => console.warn(`Optional scene decor asset failed: ${module.url}`, error)
+    );
+  }
+
   boardGroup.add(frameGroup);
 }
