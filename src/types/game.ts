@@ -50,7 +50,9 @@ export type TokenStyleId =
   | 'storm_falcon'
   | 'abyss_hydra'
   | 'astral_wolf'
-  | 'chrono_monarch';
+  | 'chrono_monarch'
+  | 'giant_panda_cub'
+  | 'mandrill_monkey';
 
 export interface TokenSkin {
   id: TokenStyleId;
