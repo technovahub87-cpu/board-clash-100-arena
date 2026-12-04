@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { TileData } from '../types/game';
 
 function pushRingPoints(
@@ -1009,6 +1010,106 @@ export function buildRoyalBoardFrame(
       bastion.position.set(cx, 0, cz);
       frameGroup.add(bastion);
     }
+  }
+
+  // Load the four modular architectural GLBs as optional frame ornaments.
+  // The procedural frame above remains the guaranteed fallback if a file fails.
+  const frameLoader = new GLTFLoader();
+  const frameModules = [
+    {
+      url: '/assets/board/frame/Arch_Gothic_RoundColumn.glb',
+      side: 'north',
+      x: -6.4,
+      z: -13.88,
+    },
+    {
+      url: '/assets/board/frame/Arch_Round_RoundColumn.glb',
+      side: 'south',
+      x: 6.4,
+      z: 13.88,
+    },
+    {
+      url: '/assets/board/frame/Arch_Gothic.glb',
+      side: 'east',
+      x: 13.88,
+      z: -6.4,
+    },
+    {
+      url: '/assets/board/frame/BridgeSection.glb',
+      side: 'west',
+      x: -13.88,
+      z: 6.4,
+    },
+  ] as const;
+
+  for (const module of frameModules) {
+    frameLoader.load(
+      module.url,
+      (gltf) => {
+        // A level change can remove this frame while an asset is downloading.
+        if (frameGroup.parent !== boardGroup) {
+          gltf.scene.traverse((obj) => {
+            const mesh = obj as THREE.Mesh;
+            if (!mesh.isMesh) return;
+            mesh.geometry.dispose();
+            const materials = Array.isArray(mesh.material)
+              ? mesh.material
+              : [mesh.material];
+            materials.forEach((material) => material.dispose());
+          });
+          return;
+        }
+
+        const model = gltf.scene;
+        model.updateMatrixWorld(true);
+        const bounds = new THREE.Box3().setFromObject(model);
+        const size = bounds.getSize(new THREE.Vector3());
+        const center = bounds.getCenter(new THREE.Vector3());
+        const horizontalSize = Math.max(size.x, size.z, 0.001);
+        const depthSize = Math.max(Math.min(size.x, size.z), 0.001);
+        const heightSize = Math.max(size.y, 0.001);
+
+        // Center the source pivot and fit the complete model into a safe frame bay.
+        model.position.sub(center);
+        const fitScale = Math.min(
+          4.6 / horizontalSize,
+          1.85 / heightSize,
+          1.65 / depthSize
+        );
+        const longestAxisIsX = size.x >= size.z;
+        const runsAcrossBoard = module.side === 'north' || module.side === 'south';
+        const rotationY = longestAxisIsX === runsAcrossBoard ? 0 : Math.PI / 2;
+
+        const placedModule = new THREE.Group();
+        placedModule.name = `frame-module-${module.side}`;
+        placedModule.rotation.y = rotationY;
+        placedModule.scale.setScalar(fitScale);
+        placedModule.position.set(
+          module.x,
+          0.42 + (heightSize * fitScale) / 2,
+          module.z
+        );
+        placedModule.add(model);
+
+        model.traverse((obj) => {
+          const mesh = obj as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          trackGeo(mesh.geometry);
+          const materials = Array.isArray(mesh.material)
+            ? mesh.material
+            : [mesh.material];
+          materials.forEach((material) => trackMat(material));
+        });
+
+        frameGroup.add(placedModule);
+      },
+      undefined,
+      (error) => {
+        console.warn(`Optional board frame asset failed: ${module.url}`, error);
+      }
+    );
   }
 
   boardGroup.add(frameGroup);
