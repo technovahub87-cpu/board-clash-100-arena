@@ -41,17 +41,16 @@ export type GamePhase =
   | 'finished';
 
 export type TokenStyleId =
-  | 'knight'
-  | 'lion'
-  | 'fox'
-  | 'crown'
-  | 'dragon'
-  | 'crystal_boy'
-  | 'crystal_girl'
-  | 'crystal_mom'
-  | 'crystal_dad'
-  | 'crystal_grandparent'
-  | 'crystal_friend';
+  | 'savanna_lion'
+  | 'swift_fox'
+  | 'crown_rook'
+  | 'sky_dragon'
+  | 'titan_golem'
+  | 'solar_phoenix'
+  | 'storm_falcon'
+  | 'abyss_hydra'
+  | 'astral_wolf'
+  | 'chrono_monarch';
 
 export interface TokenSkin {
   id: TokenStyleId;
@@ -61,6 +60,8 @@ export interface TokenSkin {
   primaryHex: number;
   accentHex: number;
   badgeColor: string;
+  powerName: string;
+  powerDescription: string;
 }
 
 export interface PowerUpsState {

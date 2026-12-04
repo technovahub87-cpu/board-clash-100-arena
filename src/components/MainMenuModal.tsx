@@ -22,7 +22,8 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { getRankTierForLevel, getThemeForLevel, TOKEN_SKINS } from '../constants/themes';
-import { GameMode, TokenStyleId, VoiceLanguage } from '../types/game';
+import { GameMode, TokenSkin, TokenStyleId, VoiceLanguage } from '../types/game';
+import { TokenInspectionModal } from './TokenInspectionModal';
 import { LevelTierGrid } from './LevelTierGrid';
 import { AstraCosmosBackground } from './AstraCosmosBackground';
 
@@ -90,6 +91,7 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
   onOpenMiniGames,
 }) => {
   const [view, setView] = useState<MenuView>('home');
+  const [inspectingSkin, setInspectingSkin] = useState<TokenSkin | null>(null);
 
   if (!visible) return null;
 
@@ -450,93 +452,55 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
         {/* 3D TOKENS & CRYSTAL AVATARS VIEW */}
         {view === 'tokens' && (
           <div className="mt-4 flex flex-col min-h-0 flex-1">
-            <p className="mb-3 text-xs text-slate-300">
-              Unlock sculpted 3D Crystal Avatars (Friends &amp; Family) and Classic pieces using free virtual coins earned in matches.
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 overflow-y-auto pr-1 max-h-[54vh]">
+            <div className="mb-3 rounded-xl border border-cyan-400/20 bg-slate-950/65 p-3">
+              <p className="text-xs text-slate-200">THE CRYSTAL GUARDIANS · 10 UNIQUE RELICS</p>
+              <p className="mt-1 text-[11px] text-slate-400">Tap any guardian to inspect every facet in a 360° view. Drag to rotate or let it auto-spin.</p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 overflow-y-auto pr-1 max-h-[58vh]">
               {TOKEN_SKINS.map((skin) => {
                 const isUnlocked = unlockedTokens.includes(skin.id);
                 const isEquipped = selectedToken === skin.id;
                 const canAfford = coins >= skin.cost;
-                const isCrystal = skin.id.startsWith('crystal_');
-
                 return (
-                  <div
-                    key={skin.id}
-                    className={`flex items-center justify-between gap-3 rounded-xl border p-3 ${
-                      isEquipped
-                        ? 'border-amber-400 bg-amber-400/10'
-                        : 'border-slate-800 bg-slate-900/80'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div
-                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15"
-                        style={{ backgroundColor: `${skin.badgeColor}22` }}
-                      >
-                        {isCrystal ? (
-                          <Sparkles
-                            className="h-5 w-5"
-                            style={{ color: skin.badgeColor }}
-                          />
-                        ) : (
-                          <Shield
-                            className="h-5 w-5"
-                            style={{ color: skin.badgeColor }}
-                          />
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-display text-sm font-bold text-white truncate">
-                            {skin.name}
-                          </span>
-                          {isCrystal && (
-                            <span className="rounded bg-cyan-500/15 border border-cyan-400/30 px-1.5 py-0.5 text-[9px] font-bold text-cyan-300 shrink-0">
-                              CRYSTAL
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-[11px] text-slate-400 truncate">
-                          {skin.subtitle}
-                        </div>
-                      </div>
-                    </div>
-
-                    {isEquipped ? (
-                      <span className="flex items-center gap-1 rounded-lg bg-amber-400/20 px-2.5 py-1.5 text-xs font-bold text-amber-300 shrink-0">
-                        <Check className="h-3.5 w-3.5" />
-                        <span>Equipped</span>
+                  <div key={skin.id} className={`token-roster-card ${isEquipped ? 'is-equipped' : ''}`}>
+                    <button type="button" className="token-roster-inspect" onClick={() => setInspectingSkin(skin)} aria-label={`Inspect ${skin.name} in 360 degrees`}>
+                      <span className="token-roster-gem" style={{'--token-accent': skin.badgeColor} as React.CSSProperties}>
+                        <span className="token-roster-gem-core" />
                       </span>
-                    ) : isUnlocked ? (
-                      <button
-                        type="button"
-                        onClick={() => onSelectToken(skin.id)}
-                        className="rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-bold text-cyan-200 hover:bg-cyan-500/25 cursor-pointer shrink-0"
-                      >
-                        Equip
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={!canAfford}
-                        onClick={() => onUnlockToken(skin.id, skin.cost)}
-                        className={`flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-bold shrink-0 ${
-                          canAfford
-                            ? 'bg-amber-400 text-slate-950 hover:bg-amber-300 cursor-pointer'
-                            : 'bg-slate-800 text-slate-500 cursor-not-allowed'
-                        }`}
-                      >
-                        <Coins className="h-3.5 w-3.5" />
-                        <span>{skin.cost}</span>
-                      </button>
-                    )}
+                      <span className="min-w-0 flex-1 text-left">
+                        <strong>{skin.name}</strong>
+                        <small>{skin.subtitle}</small>
+                        <em>{skin.powerName} · {skin.powerDescription}</em>
+                      </span>
+                      <span className="token-roster-360">360°</span>
+                    </button>
+                    <div className="token-roster-footer">
+                      {isEquipped ? <span className="token-roster-status">✓ EQUIPPED</span> : isUnlocked ? (
+                        <button type="button" onClick={() => onSelectToken(skin.id)} className="token-roster-equip">EQUIP</button>
+                      ) : (
+                        <button type="button" disabled={!canAfford} onClick={() => onUnlockToken(skin.id, skin.cost)} className="token-roster-unlock">
+                          <Coins className="h-3.5 w-3.5" /> {skin.cost.toLocaleString()}
+                        </button>
+                      )}
+                      <button type="button" className="token-roster-inspect-link" onClick={() => setInspectingSkin(skin)}>INSPECT RELIC</button>
+                    </div>
                   </div>
                 );
               })}
             </div>
+            {inspectingSkin && (
+              <TokenInspectionModal
+                skin={inspectingSkin}
+                unlocked={unlockedTokens.includes(inspectingSkin.id)}
+                canAfford={coins >= inspectingSkin.cost}
+                equipped={selectedToken === inspectingSkin.id}
+                onClose={() => setInspectingSkin(null)}
+                onUnlock={() => { onUnlockToken(inspectingSkin.id, inspectingSkin.cost); setInspectingSkin(null); }}
+                onEquip={() => { onSelectToken(inspectingSkin.id); setInspectingSkin(null); }}
+              />
+            )}
           </div>
-        )}
+        )}}
       </div>
     </div>
   );

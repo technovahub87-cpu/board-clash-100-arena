@@ -139,6 +139,25 @@ const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
   sfxVolume: 85,
 };
 
+const TOKEN_ID_MIGRATION: Record<string, TokenStyleId> = {
+  knight: 'savanna_lion',
+  lion: 'savanna_lion',
+  fox: 'swift_fox',
+  crown: 'crown_rook',
+  dragon: 'sky_dragon',
+  crystal_boy: 'storm_falcon',
+  crystal_girl: 'solar_phoenix',
+  crystal_friend: 'astral_wolf',
+  crystal_mom: 'chrono_monarch',
+  crystal_dad: 'titan_golem',
+  crystal_grandparent: 'abyss_hydra',
+};
+function migrateTokenId(value: unknown): TokenStyleId | null {
+  if (typeof value !== 'string') return null;
+  const id = TOKEN_ID_MIGRATION[value] ?? value;
+  return TOKEN_SKINS.some((skin) => skin.id === id) ? id as TokenStyleId : null;
+}
+
 function clampPercent(val: unknown, fallback: number): number {
   const num = Number(val);
   if (!Number.isFinite(num)) return fallback;
@@ -173,17 +192,17 @@ function loadSavedProgress(): SavedProgress {
               Boolean(c) && typeof c.id === 'string' && typeof c.reason === 'string'
           )
         : [];
+      const migratedUnlocked = Array.isArray(parsed.unlockedTokens)
+        ? parsed.unlockedTokens.map(migrateTokenId).filter((id): id is TokenStyleId => id !== null)
+        : [];
       return {
         maxUnlockedLevel: Math.max(1, Math.min(100, parsed.maxUnlockedLevel ?? 1)),
         coins: Math.max(0, parsed.coins ?? 50),
         totalScore: Math.max(0, parsed.totalScore ?? 0),
         winStreak,
         bestStreak,
-        unlockedTokens:
-          Array.isArray(parsed.unlockedTokens) && parsed.unlockedTokens.length > 0
-            ? parsed.unlockedTokens
-            : ['knight'],
-        selectedToken: parsed.selectedToken ?? 'knight',
+        unlockedTokens: Array.from(new Set([...migratedUnlocked, 'savanna_lion' as TokenStyleId])),
+        selectedToken: migrateTokenId(parsed.selectedToken) ?? 'savanna_lion',
         voiceLanguage: parsed.voiceLanguage === 'hi' ? 'hi' : 'en',
         voiceStyle:
           parsed.voiceStyle === 'masti_host' ||
@@ -223,8 +242,8 @@ function loadSavedProgress(): SavedProgress {
     totalScore: 0,
     winStreak: 0,
     bestStreak: 0,
-    unlockedTokens: ['knight'],
-    selectedToken: 'knight',
+    unlockedTokens: ['savanna_lion'],
+    selectedToken: 'savanna_lion',
     voiceLanguage: 'en',
     voiceStyle: 'chulbul_kid',
     audioSettings: { ...DEFAULT_AUDIO_SETTINGS },
