@@ -18,7 +18,6 @@ import {
   buildRaisedGoldNumerals,
   buildRoyalBoardFrame,
 } from './royalBoardAssets';
-import { createLevelImageBackground, getLevelBackgroundImage, LevelImageBackground } from './arenaBackground';
 
 const _vec3A = new THREE.Vector3();
 const _vec3B = new THREE.Vector3();
@@ -237,7 +236,6 @@ export class ArenaEngine {
   private portalPulseTimer = 0;
   private portalPulsePos = new THREE.Vector3();
   private currentTheme: LevelTheme | null = null;
-  private arenaBackground: LevelImageBackground | null = null;
   private contactShadowTex: THREE.CanvasTexture;
   private resizeObserver: ResizeObserver;
   private onContextLost?: () => void;
@@ -248,13 +246,14 @@ export class ArenaEngine {
     this.isSoftwareGl = detectSoftwareWebGL();
 
     this.renderer = new THREE.WebGLRenderer({
+      alpha: true,
       antialias: !this.isSoftwareGl,
       powerPreference: 'high-performance',
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.0;
-    this.renderer.setClearColor(0x0e1525, 1);
+    this.renderer.setClearColor(0x000000, 0);
     this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -273,7 +272,7 @@ export class ArenaEngine {
     });
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x0e1525);
+    this.scene.background = null;
     this.scene.fog = null;
 
     const pmrem = new THREE.PMREMGenerator(this.renderer);
@@ -917,45 +916,14 @@ export class ArenaEngine {
     this.resetTokenPositions();
   }
 
-  private applyCleanBackground(level: number) {
-    const imageUrl = getLevelBackgroundImage(level);
-    this.scene.background = new THREE.Color(0x0e1525);
-
-    if (imageUrl) {
-      // Reuse the active texture within a ten-level zone; replace and dispose it
-      // only when the player enters a different zone.
-      if (this.arenaBackground?.sourceUrl !== imageUrl) {
-        if (this.arenaBackground) {
-          this.scene.remove(this.arenaBackground.mesh);
-          this.arenaBackground.dispose();
-          this.arenaBackground = null;
-        }
-        this.arenaBackground = createLevelImageBackground(
-          this.camera.aspect,
-          this.renderer.capabilities.getMaxAnisotropy(),
-          imageUrl
-        );
-        this.scene.add(this.arenaBackground.mesh);
-      }
-      this.fitLevelImageBackground();
-    } else if (this.arenaBackground) {
-      this.scene.remove(this.arenaBackground.mesh);
-      this.arenaBackground.dispose();
-      this.arenaBackground = null;
-    }
-
+  private applyCleanBackground(_level: number) {
+    // One shared CSS cosmic background is rendered behind the transparent WebGL canvas.
+    // No per-level images, skyboxes, panorama textures or scenery meshes are created.
+    this.scene.background = null;
     this.scene.fog = null;
   }
 
-  private fitLevelImageBackground() {
-    if (!this.arenaBackground) return;
-    const backdropZ = this.arenaBackground.mesh.position.z;
-    const distance = this.camera.position.z - backdropZ;
-    const viewHeight = 2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov * 0.5)) * distance;
-    this.arenaBackground.resize(this.camera.aspect);
-    this.arenaBackground.mesh.scale.set(viewHeight * this.camera.aspect, viewHeight, 1);
-  }
-  private clearBoardGroup() {
+    private clearBoardGroup() {
     this.boardGroup.traverse((obj) => {
       if ((obj as THREE.InstancedMesh).isInstancedMesh) {
         (obj as THREE.InstancedMesh).dispose();
@@ -3633,7 +3601,6 @@ export class ArenaEngine {
       this.updateCameraFollow(delta);
       this.updateEffects(animDelta, elapsed);
       this.updateWaitTimers(animDelta);
-      this.arenaBackground?.update(delta);
 
       this.renderer.render(this.scene, this.camera);
 
@@ -3661,7 +3628,6 @@ export class ArenaEngine {
     this.camera.lookAt(0, 0, 0);
     this.controls.enabled = false;
     this.camera.updateProjectionMatrix();
-    this.fitLevelImageBackground();
     this.renderer.setSize(width, height);
     this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
   };
@@ -3679,11 +3645,6 @@ export class ArenaEngine {
     this.clearTempEffects();
     this.clearGroupChildren(this.playerVisual);
     this.clearGroupChildren(this.rivalVisual);
-    if (this.arenaBackground) {
-      this.scene.remove(this.arenaBackground.mesh);
-      this.arenaBackground.dispose();
-      this.arenaBackground = null;
-    }
     this.contactShadowTex.dispose();
 
     this.renderer.dispose();
