@@ -8,6 +8,17 @@ import { TokenSkin, TokenStyleId } from '../types/game';
 // The first uploaded asset currently lives at public/assets/african-lion.glb.
 const TOKEN_ASSET_PATHS: Partial<Record<TokenStyleId, string>> = {
   savanna_lion: '/assets/african-lion.glb',
+  crown_rook: '/assets/african-elephant.glb',
+  storm_falcon: '/assets/arctic-fox.glb',
+  astral_wolf: '/assets/black-leopard.glb',
+  chrono_monarch: '/assets/chimpanzee.glb',
+  giant_panda_cub: '/assets/giant-panda-cub.glb',
+  titan_golem: '/assets/giant-tortoise.glb',
+  abyss_hydra: '/assets/king-cobra.glb',
+  mandrill_monkey: '/assets/mandrill-monkey.glb',
+  swift_fox: '/assets/red-fox.glb',
+  solar_phoenix: '/assets/snowy-owl.glb',
+  sky_dragon: '/assets/white-tiger.glb',
 };
 
 interface TokenInspectionModalProps {
@@ -44,7 +55,7 @@ function prepareImportedModel(source: THREE.Object3D): THREE.Group {
   const center = bounds.getCenter(new THREE.Vector3());
   const height = Math.max(size.y, 0.001);
   // Keep a consistent inspection size with enough headroom for full 360° rotation.
-  const scale = THREE.MathUtils.clamp(1.72 / height, 0.001, 100);
+  const scale = THREE.MathUtils.clamp(2.5 / height, 0.001, 100);
 
   // Center the asset on the inspection plinth and place its feet at ground level.
   source.position.x -= center.x;
@@ -99,7 +110,7 @@ export const TokenInspectionModal: React.FC<TokenInspectionModalProps> = ({
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x07152f);
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 60);
-    camera.position.set(4.15, 2.75, 5.85);
+    camera.position.set(3.25, 2.2, 4.65);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -148,7 +159,7 @@ export const TokenInspectionModal: React.FC<TokenInspectionModalProps> = ({
 
     // Never show the legacy sculpted avatar while the imported GLB is loading.
     const loadingLabel = document.createElement('div');
-    loadingLabel.textContent = 'LOADING AFRICAN LION…';
+    loadingLabel.textContent = 'LOADING ' + skin.name.toUpperCase() + '…';
     Object.assign(loadingLabel.style, {
       position: 'absolute', inset: '0', display: 'grid', placeItems: 'center',
       color: '#b9d9ff', fontSize: '12px', fontWeight: '700', letterSpacing: '0.16em',
@@ -162,8 +173,8 @@ export const TokenInspectionModal: React.FC<TokenInspectionModalProps> = ({
     controls.enableDamping = true;
     controls.dampingFactor = 0.065;
     controls.enablePan = false;
-    controls.minDistance = 5.4;
-    controls.maxDistance = 9.2;
+    controls.minDistance = 4.35;
+    controls.maxDistance = 7.6;
     controls.minPolarAngle = 0.42;
     controls.maxPolarAngle = 2.35;
     controls.autoRotate = true;
@@ -187,7 +198,7 @@ export const TokenInspectionModal: React.FC<TokenInspectionModalProps> = ({
         controls.target.set(0, 0.78, 0);
         controls.update();
       }).catch((error) => {
-        loadingLabel.textContent = 'AFRICAN LION COULD NOT LOAD';
+        loadingLabel.textContent = skin.name.toUpperCase() + ' COULD NOT LOAD';
         console.warn('Token GLB could not be loaded:', assetPath, error);
       });
     }
