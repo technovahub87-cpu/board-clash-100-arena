@@ -794,3 +794,46 @@
 @keyframes astraArenaDieSpin{0%{transform:rotateX(-18deg) rotateY(0deg) rotateZ(-8deg)}50%{transform:rotateX(18deg) rotateY(180deg) rotateZ(8deg)}100%{transform:rotateX(-18deg) rotateY(360deg) rotateZ(-8deg)}}
 @media(prefers-reduced-motion:reduce){.astra-arena-die{animation:none}}
 @media(min-width:700px){.astra-arena-brand-stack{top:52px;right:14px;width:160px;gap:2px}.astra-arena-brand{min-height:36px}.astra-arena-wordmark{font-size:15px}.astra-arena-ad-reserve{height:28px}}
+
+
+/* Desktop + mobile arena cosmos refinement: stronger atmospheric depth using static CSS only. */
+.astra-arena-cosmos{
+ background:
+ radial-gradient(ellipse 58% 46% at 50% 37%,rgba(35,104,207,.31) 0%,rgba(22,64,143,.16) 43%,transparent 76%),
+ radial-gradient(ellipse 42% 56% at 7% 56%,rgba(20,157,218,.19) 0%,transparent 72%),
+ radial-gradient(ellipse 43% 58% at 94% 62%,rgba(117,67,206,.23) 0%,transparent 72%),
+ radial-gradient(ellipse 72% 35% at 50% 100%,rgba(29,67,145,.16) 0%,transparent 75%),
+ linear-gradient(180deg,#0a1b3c 0%,#07132f 48%,#030918 100%);
+}
+.astra-arena-cosmos::before{opacity:.76}
+.astra-arena-cosmos::after{
+ width:min(110vw,1200px);height:min(95vw,900px);top:49%;
+ background:radial-gradient(ellipse,rgba(52,126,235,.14) 0%,rgba(40,91,190,.09) 35%,rgba(104,65,192,.07) 58%,transparent 76%);
+ filter:blur(12px);
+}
+.astra-arena-brand-stack{
+ top:max(5px,env(safe-area-inset-top));left:50%;right:auto;transform:translateX(-50%);
+ width:164px;align-items:center;gap:0;
+}
+.astra-arena-brand{min-height:38px;gap:7px;padding:2px 10px}
+.astra-arena-die{position:relative;width:43px;height:43px;display:block;flex:0 0 43px;overflow:visible}
+.astra-arena-die .astra-brand-dice-canvas{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:block;pointer-events:none;
+}
+.astra-arena-wordmark{font-size:14px;letter-spacing:.085em}
+.astra-arena-ad-reserve{width:min(72vw,150px);height:clamp(14px,2vh,20px)}
+@media(min-width:700px){
+ .astra-arena-cosmos{
+  background:
+   radial-gradient(ellipse 54% 58% at 50% 43%,rgba(39,105,213,.34) 0%,rgba(22,65,150,.18) 42%,transparent 76%),
+   radial-gradient(ellipse 35% 66% at 8% 54%,rgba(19,157,222,.22) 0%,transparent 74%),
+   radial-gradient(ellipse 37% 66% at 94% 55%,rgba(123,70,211,.26) 0%,transparent 74%),
+   radial-gradient(ellipse 72% 35% at 50% 100%,rgba(38,79,164,.18) 0%,transparent 75%),
+   linear-gradient(180deg,#0b1d40 0%,#07132f 48%,#030918 100%);
+ }
+ .astra-arena-cosmos::before{opacity:.84}
+ .astra-arena-brand-stack{top:52px;left:50%;right:auto;transform:translateX(-50%);width:176px}
+ .astra-arena-brand{min-height:40px}
+ .astra-arena-wordmark{font-size:15px}
+ .astra-arena-ad-reserve{height:22px}
+}
