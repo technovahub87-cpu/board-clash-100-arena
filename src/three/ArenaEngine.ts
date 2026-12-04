@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { createGuardianTokenMesh } from './tokenModels';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -468,14 +467,6 @@ export class ArenaEngine {
     }
   }
 
-  private buildSculptedPiece(
-    style: TokenStyleId,
-    primaryHex: number,
-    accentHex: number
-  ): THREE.Group {
-    return createGuardianTokenMesh(style, primaryHex, accentHex);
-  }
-
   private buildRivalGladiatorPiece(): THREE.Group {
     const piece = new THREE.Group();
 
@@ -625,8 +616,8 @@ export class ArenaEngine {
       this.playerVisual.visible = false;
       this.loadLionBoardToken(requestId);
     } else {
-      this.playerVisual.visible = true;
-      this.playerVisual.add(this.buildSculptedPiece(playerStyle, playerPrimary, playerAccent));
+      // Legacy procedural player avatars are retired; keep the slot blank until that skin gets its GLB.
+      this.playerVisual.visible = false;
     }
 
     const rMesh = this.buildRivalGladiatorPiece();
