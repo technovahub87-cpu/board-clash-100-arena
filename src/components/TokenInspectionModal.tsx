@@ -221,11 +221,6 @@ export const TokenInspectionModal: React.FC<TokenInspectionModalProps> = ({
       scene.remove(floor);
       floor.geometry.dispose();
       (floor.material as THREE.Material).dispose();
-      scene.traverse((object) => {
-        if (object instanceof THREE.Light) {
-          object.dispose?.();
-        }
-      });
       renderer.dispose();
       renderer.domElement.remove();
     };
