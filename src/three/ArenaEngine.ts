@@ -154,7 +154,7 @@ export class ArenaEngine {
   private playerVisual = new THREE.Group();
   private rivalVisual = new THREE.Group();
   private tokenVisualRequestId = 0;
-  private lionAssetPromise: Promise<THREE.Group> | null = null;
+  private readonly tokenAssetPromises = new Map<TokenStyleId, Promise<THREE.Group>>();
   private readonly tokenGltfLoader = new GLTFLoader();
   private shieldBubble!: THREE.Mesh;
   private freezeCage!: THREE.Group;
@@ -541,7 +541,7 @@ export class ArenaEngine {
     this.rebuildTokenVisuals(style, primaryHex, accentHex);
   }
 
-  private createImportedLionPiece(template: THREE.Group): THREE.Group {
+  private createImportedTokenPiece(template: THREE.Group): THREE.Group {
     const piece = template.clone(true);
     piece.traverse((object) => {
       const mesh = object as THREE.Mesh;
@@ -561,45 +561,53 @@ export class ArenaEngine {
     const center = bounds.getCenter(new THREE.Vector3());
     const height = Math.max(size.y, 0.001);
 
-    // Keep the imported lion grounded, centered and proportionate to the existing board token.
     piece.position.set(-center.x, -bounds.min.y, -center.z);
     const normalized = new THREE.Group();
     normalized.add(piece);
-    // Shared imported-token standard: strong tile readability against the rival sculpt.
-    normalized.scale.setScalar(2.0 / height);
-    // Bounding-box normalization places the lowest paw exactly on the board plane.
+    // Shared animal-token size standard; feet stay on the board plane.
+    normalized.scale.setScalar(2.35 / height);
     normalized.position.y = 0;
+    // 3/4 presentation: reveal the animal's body, mane and tail from the board camera.
+    normalized.rotation.y = THREE.MathUtils.degToRad(40);
     return normalized;
   }
 
-  private loadLionBoardToken(requestId: number) {
-    if (this.currentPlayerStyle !== 'savanna_lion') return;
+  private loadPlayerBoardToken(style: TokenStyleId, requestId: number) {
+    const assetPaths: Partial<Record<TokenStyleId, string>> = {
+      savanna_lion: '/assets/african-lion.glb',
+      crown_rook: '/assets/african-elephant.glb',
+      storm_falcon: '/assets/arctic-fox.glb',
+      astral_wolf: '/assets/black-leopard.glb',
+      chrono_monarch: '/assets/chimpanzee.glb',
+      giant_panda_cub: '/assets/giant-panda-cub.glb',
+      titan_golem: '/assets/giant-tortoise.glb',
+      abyss_hydra: '/assets/king-cobra.glb',
+      mandrill_monkey: '/assets/mandrill-monkey.glb',
+      swift_fox: '/assets/red-fox.glb',
+      solar_phoenix: '/assets/snowy-owl.glb',
+      sky_dragon: '/assets/white-tiger.glb',
+    };
+    const assetPath = assetPaths[style];
+    if (!assetPath) return;
 
-    if (!this.lionAssetPromise) {
-      this.lionAssetPromise = this.tokenGltfLoader
-        .loadAsync('/assets/african-lion.glb')
-        .then((gltf) => {
-          return gltf.scene;
-        })
-        .catch((error) => {
-          this.lionAssetPromise = null;
-          console.error('African Lion board GLB failed to load:', error);
-          throw error;
-        });
+    let assetPromise = this.tokenAssetPromises.get(style);
+    if (!assetPromise) {
+      assetPromise = this.tokenGltfLoader.loadAsync(assetPath).then((gltf) => gltf.scene);
+      this.tokenAssetPromises.set(style, assetPromise);
+      assetPromise.catch((error) => {
+        this.tokenAssetPromises.delete(style);
+        console.error('Player token GLB failed to load:', assetPath, error);
+      });
     }
 
-    this.lionAssetPromise
-      .then((template) => {
-        if (this.disposed || requestId !== this.tokenVisualRequestId || this.currentPlayerStyle !== 'savanna_lion') {
-          return;
-        }
-        this.clearGroupChildren(this.playerVisual);
-        this.playerVisual.add(this.createImportedLionPiece(template));
-        this.playerVisual.visible = true;
-      })
-      .catch(() => {
-        // Keep the sculpted lion fallback visible if the GLB cannot be fetched.
-      });
+    assetPromise.then((template) => {
+      if (this.disposed || requestId !== this.tokenVisualRequestId || this.currentPlayerStyle !== style) return;
+      this.clearGroupChildren(this.playerVisual);
+      this.playerVisual.add(this.createImportedTokenPiece(template));
+      this.playerVisual.visible = true;
+    }).catch(() => {
+      // Keep the player slot clean rather than showing a retired procedural avatar.
+    });
   }
 
   private rebuildTokenVisuals(
@@ -611,14 +619,9 @@ export class ArenaEngine {
     this.clearGroupChildren(this.playerVisual);
     this.clearGroupChildren(this.rivalVisual);
 
-    if (playerStyle === 'savanna_lion') {
-      // Keep the player slot blank until the actual GLB is ready; never flash the old Savannah sculpt.
-      this.playerVisual.visible = false;
-      this.loadLionBoardToken(requestId);
-    } else {
-      // Legacy procedural player avatars are retired; keep the slot blank until that skin gets its GLB.
-      this.playerVisual.visible = false;
-    }
+    // Every player avatar is now loaded from its matching GLB. No legacy sculpted fallback.
+    this.playerVisual.visible = false;
+    this.loadPlayerBoardToken(playerStyle, requestId);
 
     const rMesh = this.buildRivalGladiatorPiece();
     this.rivalVisual.add(rMesh);
