@@ -1013,3 +1013,98 @@
     radial-gradient(ellipse at 50% 48%,rgba(68,142,255,.17) 0%,transparent 68%) !important;
   filter:blur(17px) !important;
 }
+
+
+/* ASTRA ROLL — final sparkling starfield + responsive brand placement.
+   CSS-only twinkle layers keep the effect lightweight on Android. */
+.astra-arena-twinkle-layer{
+  position:absolute;inset:0;display:block;pointer-events:none;
+  background-repeat:no-repeat;will-change:opacity;
+  mix-blend-mode:screen;
+}
+.astra-arena-twinkle-a{
+  opacity:.76;
+  background-image:
+    radial-gradient(3px 3px at 3% 18%,#fff 0 25%,rgba(126,220,255,.95) 48%,transparent 100%),
+    radial-gradient(2px 2px at 11% 52%,#fff 0 28%,rgba(112,192,255,.9) 55%,transparent 100%),
+    radial-gradient(3px 3px at 19% 83%,#fff 0 25%,rgba(170,154,255,.9) 52%,transparent 100%),
+    radial-gradient(2px 2px at 27% 38%,#fff 0 30%,rgba(125,210,255,.9) 58%,transparent 100%),
+    radial-gradient(3px 3px at 36% 14%,#fff 0 24%,rgba(255,220,154,.9) 52%,transparent 100%),
+    radial-gradient(2px 2px at 44% 67%,#fff 0 28%,rgba(127,194,255,.9) 55%,transparent 100%),
+    radial-gradient(3px 3px at 53% 31%,#fff 0 25%,rgba(167,150,255,.9) 52%,transparent 100%),
+    radial-gradient(2px 2px at 62% 87%,#fff 0 28%,rgba(113,207,255,.9) 55%,transparent 100%),
+    radial-gradient(3px 3px at 71% 47%,#fff 0 25%,rgba(255,224,164,.9) 52%,transparent 100%),
+    radial-gradient(2px 2px at 80% 16%,#fff 0 28%,rgba(126,203,255,.9) 55%,transparent 100%),
+    radial-gradient(3px 3px at 91% 72%,#fff 0 25%,rgba(173,149,255,.9) 52%,transparent 100%),
+    radial-gradient(2px 2px at 97% 34%,#fff 0 28%,rgba(122,205,255,.9) 55%,transparent 100%);
+  filter:drop-shadow(0 0 3px rgba(163,224,255,.95)) drop-shadow(0 0 8px rgba(82,150,255,.58));
+  animation:astraStarPulseA 3.8s ease-in-out infinite alternate;
+}
+.astra-arena-twinkle-b{
+  opacity:.56;
+  background-image:
+    radial-gradient(2px 2px at 7% 7%,#fff 0 30%,rgba(111,208,255,.9) 58%,transparent 100%),
+    radial-gradient(3px 3px at 16% 34%,#fff 0 25%,rgba(171,146,255,.9) 55%,transparent 100%),
+    radial-gradient(2px 2px at 24% 61%,#fff 0 30%,rgba(119,201,255,.9) 58%,transparent 100%),
+    radial-gradient(3px 3px at 33% 92%,#fff 0 25%,rgba(255,219,151,.9) 55%,transparent 100%),
+    radial-gradient(2px 2px at 41% 44%,#fff 0 30%,rgba(124,194,255,.9) 58%,transparent 100%),
+    radial-gradient(3px 3px at 50% 8%,#fff 0 25%,rgba(157,151,255,.9) 55%,transparent 100%),
+    radial-gradient(2px 2px at 59% 59%,#fff 0 30%,rgba(113,209,255,.9) 58%,transparent 100%),
+    radial-gradient(3px 3px at 68% 25%,#fff 0 25%,rgba(255,223,164,.9) 55%,transparent 100%),
+    radial-gradient(2px 2px at 77% 79%,#fff 0 30%,rgba(130,199,255,.9) 58%,transparent 100%),
+    radial-gradient(3px 3px at 86% 43%,#fff 0 25%,rgba(166,146,255,.9) 55%,transparent 100%),
+    radial-gradient(2px 2px at 95% 91%,#fff 0 30%,rgba(119,205,255,.9) 58%,transparent 100%);
+  filter:drop-shadow(0 0 3px rgba(163,224,255,.9)) drop-shadow(0 0 7px rgba(124,94,255,.48));
+  animation:astraStarPulseB 4.6s ease-in-out -1.7s infinite alternate;
+}
+.astra-arena-twinkle-c{
+  opacity:.42;
+  background-image:
+    radial-gradient(4px 4px at 14% 18%,rgba(255,255,255,.98) 0 12%,rgba(141,222,255,.85) 28%,transparent 74%),
+    radial-gradient(3px 3px at 29% 76%,rgba(255,255,255,.98) 0 15%,rgba(165,150,255,.82) 32%,transparent 76%),
+    radial-gradient(4px 4px at 48% 52%,rgba(255,255,255,.98) 0 12%,rgba(128,207,255,.85) 28%,transparent 74%),
+    radial-gradient(3px 3px at 67% 11%,rgba(255,255,255,.98) 0 15%,rgba(255,220,155,.82) 32%,transparent 76%),
+    radial-gradient(4px 4px at 84% 64%,rgba(255,255,255,.98) 0 12%,rgba(163,148,255,.85) 28%,transparent 74%);
+  filter:drop-shadow(0 0 5px rgba(177,228,255,.95)) drop-shadow(0 0 12px rgba(112,133,255,.6));
+  animation:astraStarPulseC 5.2s ease-in-out -2.3s infinite alternate;
+}
+@keyframes astraStarPulseA{0%{opacity:.42}45%{opacity:.96}100%{opacity:.62}}
+@keyframes astraStarPulseB{0%{opacity:.28}55%{opacity:.82}100%{opacity:.48}}
+@keyframes astraStarPulseC{0%{opacity:.2}50%{opacity:.72}100%{opacity:.34}}
+@media(prefers-reduced-motion:reduce){
+  .astra-arena-twinkle-layer{animation:none!important;opacity:.68}
+}
+
+/* Mobile: one compact logo centered just below the level/pause top row. */
+@media(max-width:699px){
+  .astra-arena-brand-stack{
+    top:max(46px,calc(env(safe-area-inset-top) + 42px)) !important;
+    width:142px !important;
+    z-index:18 !important;
+  }
+  .astra-arena-brand{min-height:35px!important;height:35px!important}
+  .astra-arena-die{width:33px!important;height:33px!important;flex-basis:33px!important}
+  .astra-arena-wordmark{font-size:12px!important}
+  .astra-arena-brand-pair{display:none!important}
+}
+/* Desktop: paired matching emblems flank the arena; the top-center trial banner stays clear. */
+@media(min-width:700px){
+  .astra-arena-brand-stack{display:none!important}
+  .astra-arena-brand-pair{
+    position:fixed;inset:0;z-index:16;display:block;pointer-events:none;
+  }
+  .astra-arena-side-brand{
+    position:absolute;top:48%;width:136px;transform:translateY(-50%);
+  }
+  .astra-arena-side-brand-left{left:clamp(10px,calc((100vw - 1500px)/2 + 18px),6vw)}
+  .astra-arena-side-brand-right{right:clamp(10px,calc((100vw - 1500px)/2 + 18px),6vw)}
+  .astra-arena-side-brand .astra-arena-brand{
+    min-height:38px!important;height:38px!important;width:100%;
+    padding:2px 8px!important;gap:6px!important;
+    border-color:rgba(132,205,255,.48)!important;
+    background:linear-gradient(110deg,rgba(5,19,49,.9),rgba(19,24,68,.88))!important;
+    box-shadow:0 4px 20px rgba(0,0,0,.34),0 0 18px rgba(54,155,255,.24),inset 0 1px rgba(255,255,255,.16)!important;
+  }
+  .astra-arena-side-brand .astra-arena-die{width:34px!important;height:34px!important;flex-basis:34px!important}
+  .astra-arena-side-brand .astra-arena-wordmark{font-size:12px!important}
+}
