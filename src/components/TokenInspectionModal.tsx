@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { TokenSkin, TokenStyleId } from '../types/game';
-import { createGuardianTokenMesh } from '../three/tokenModels';
 
 // Add each future GLB here. Public files are served from the /assets URL.
 // The first uploaded asset currently lives at public/assets/african-lion.glb.
@@ -44,7 +43,8 @@ function prepareImportedModel(source: THREE.Object3D): THREE.Group {
   const size = bounds.getSize(new THREE.Vector3());
   const center = bounds.getCenter(new THREE.Vector3());
   const height = Math.max(size.y, 0.001);
-  const scale = THREE.MathUtils.clamp(2.15 / height, 0.001, 100);
+  // Keep a consistent inspection size with enough headroom for full 360° rotation.
+  const scale = THREE.MathUtils.clamp(1.72 / height, 0.001, 100);
 
   // Center the asset on the inspection plinth and place its feet at ground level.
   source.position.x -= center.x;
@@ -81,7 +81,9 @@ function prepareImportedModel(source: THREE.Object3D): THREE.Group {
 
   modelRoot.add(source);
   modelRoot.scale.setScalar(scale);
-  modelRoot.position.y = -bounds.min.y * scale - 0.08;
+  // The source has already been shifted so its lowest point is Y=0.
+  // Seat the paws just onto the top of the circular plinth (top surface = -0.085).
+  modelRoot.position.y = -0.078;
   return modelRoot;
 }
 
@@ -97,7 +99,7 @@ export const TokenInspectionModal: React.FC<TokenInspectionModalProps> = ({
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x07152f);
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 60);
-    camera.position.set(3.25, 2.15, 4.35);
+    camera.position.set(4.15, 2.75, 5.85);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -144,18 +146,24 @@ export const TokenInspectionModal: React.FC<TokenInspectionModalProps> = ({
     floor.receiveShadow = true;
     scene.add(floor);
 
-    // Keep a joined sculpted model visible while the GLB downloads or if it is absent.
-    const fallback = createGuardianTokenMesh(skin.id, skin.primaryHex, skin.accentHex);
-    fallback.position.y = -0.12;
-    scene.add(fallback);
+    // Never show the legacy sculpted avatar while the imported GLB is loading.
+    const loadingLabel = document.createElement('div');
+    loadingLabel.textContent = 'LOADING AFRICAN LION…';
+    Object.assign(loadingLabel.style, {
+      position: 'absolute', inset: '0', display: 'grid', placeItems: 'center',
+      color: '#b9d9ff', fontSize: '12px', fontWeight: '700', letterSpacing: '0.16em',
+      textAlign: 'center', pointerEvents: 'none', zIndex: '2',
+    });
+    mount.style.position = 'relative';
+    mount.appendChild(loadingLabel);
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(0, 0.95, 0);
+    controls.target.set(0, 0.82, 0);
     controls.enableDamping = true;
     controls.dampingFactor = 0.065;
     controls.enablePan = false;
-    controls.minDistance = 3.1;
-    controls.maxDistance = 7.4;
+    controls.minDistance = 5.4;
+    controls.maxDistance = 9.2;
     controls.minPolarAngle = 0.42;
     controls.maxPolarAngle = 2.35;
     controls.autoRotate = true;
@@ -174,13 +182,12 @@ export const TokenInspectionModal: React.FC<TokenInspectionModalProps> = ({
           return;
         }
         importedModel = prepareImportedModel(gltf.scene);
-        scene.remove(fallback);
-        disposeObject3D(fallback);
         scene.add(importedModel);
-        controls.target.set(0, 0.98, 0);
+        loadingLabel.remove();
+        controls.target.set(0, 0.78, 0);
         controls.update();
       }).catch((error) => {
-        // The fallback remains usable if an asset has not been committed or cannot load.
+        loadingLabel.textContent = 'AFRICAN LION COULD NOT LOAD';
         console.warn('Token GLB could not be loaded:', assetPath, error);
       });
     }
@@ -212,8 +219,7 @@ export const TokenInspectionModal: React.FC<TokenInspectionModalProps> = ({
       cancelAnimationFrame(raf);
       resizeObserver?.disconnect();
       controls.dispose();
-      scene.remove(fallback);
-      disposeObject3D(fallback);
+      loadingLabel.remove();
       if (importedModel) {
         scene.remove(importedModel);
         disposeObject3D(importedModel);
