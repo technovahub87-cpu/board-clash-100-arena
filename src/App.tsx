@@ -4031,7 +4031,7 @@ export default function App() {
       {phase === 'playing' && (
         <div className="astra-arena-brand-stack" aria-label="Astra Roll game header">
           <div className="astra-arena-brand">
-            <span className="astra-arena-die" aria-hidden="true"><span>⚄</span></span>
+            <span className="astra-arena-die" aria-hidden="true"><span className="astra-arena-die-cube"><i className="astra-arena-die-face front" /><i className="astra-arena-die-face right" /><i className="astra-arena-die-face top" /></span></span>
             <span className="astra-arena-wordmark"><strong>ASTRA</strong><em>ROLL</em></span>
           </div>
           <div className="astra-arena-ad-reserve" aria-hidden="true" />
