@@ -500,7 +500,7 @@ export const MainMenuModal: React.FC<MainMenuModalProps> = ({
               />
             )}
           </div>
-        )}}
+        )}
       </div>
     </div>
   );
