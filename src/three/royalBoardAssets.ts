@@ -1416,6 +1416,10 @@ export function buildRoyalBoardFrame(
     { url: '/assets/board/scene-decor/props/tourch.glb', name: 'decor-torch', x: -16, z: 20, rotY: 0, max: 1.8 },
     { url: '/assets/board/scene-decor/village-details/building_home_A.glb', name: 'decor-home-a', x: -22, z: 22, rotY: Math.PI / 4, max: 4.0 },
     { url: '/assets/board/scene-decor/village-details/building_home_b.glb', name: 'decor-home-b', x: 22, z: 22, rotY: -Math.PI / 4, max: 4.0 },
+    { url: '/assets/board/scene-decor/village-details/market_stall_blue.glb', name: 'decor-market-stall-blue', x: -19, z: -8, rotY: Math.PI / 2, max: 3.0 },
+    { url: '/assets/board/scene-decor/village-details/market_stall_red.glb', name: 'decor-market-stall-red', x: 19, z: 8, rotY: -Math.PI / 2, max: 3.0 },
+    { url: '/assets/board/scene-decor/village-details/bench.glb', name: 'decor-village-bench', x: -18, z: 8, rotY: 0, max: 1.8 },
+    { url: '/assets/board/scene-decor/village-details/signpost.glb', name: 'decor-village-signpost', x: 18, z: -8, rotY: Math.PI, max: 2.2 },
   ] as const;
 
   const sceneDecorLoader = new GLTFLoader();
