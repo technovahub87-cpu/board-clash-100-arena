@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createGuardianTokenMesh } from './tokenModels';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   LevelTheme,
   TileData,
@@ -153,6 +154,10 @@ export class ArenaEngine {
   private rivalToken = new THREE.Group();
   private playerVisual = new THREE.Group();
   private rivalVisual = new THREE.Group();
+  private tokenVisualRequestId = 0;
+  private lionAssetTemplate: THREE.Group | null = null;
+  private lionAssetPromise: Promise<THREE.Group> | null = null;
+  private readonly tokenGltfLoader = new GLTFLoader();
   private shieldBubble!: THREE.Mesh;
   private freezeCage!: THREE.Group;
   private playerMudRing!: THREE.Mesh;
@@ -546,16 +551,80 @@ export class ArenaEngine {
     this.rebuildTokenVisuals(style, primaryHex, accentHex);
   }
 
+  private createImportedLionPiece(template: THREE.Group): THREE.Group {
+    const piece = template.clone(true);
+    piece.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.geometry = mesh.geometry.clone();
+      const sourceMaterials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      const clonedMaterials = sourceMaterials.map((sourceMaterial) => sourceMaterial.clone());
+      mesh.material = Array.isArray(mesh.material) ? clonedMaterials : clonedMaterials[0];
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.frustumCulled = true;
+    });
+
+    piece.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(piece);
+    const size = bounds.getSize(new THREE.Vector3());
+    const center = bounds.getCenter(new THREE.Vector3());
+    const height = Math.max(size.y, 0.001);
+
+    // Keep the imported lion grounded, centered and proportionate to the existing board token.
+    piece.position.set(-center.x, -bounds.min.y, -center.z);
+    const normalized = new THREE.Group();
+    normalized.add(piece);
+    normalized.scale.setScalar(1.62 / height);
+    normalized.position.y = 0.025;
+    return normalized;
+  }
+
+  private loadLionBoardToken(requestId: number) {
+    if (this.currentPlayerStyle !== 'savanna_lion') return;
+
+    if (!this.lionAssetPromise) {
+      this.lionAssetPromise = this.tokenGltfLoader
+        .loadAsync('/assets/african-lion.glb')
+        .then((gltf) => {
+          this.lionAssetTemplate = gltf.scene;
+          return gltf.scene;
+        })
+        .catch((error) => {
+          this.lionAssetPromise = null;
+          console.error('African Lion board GLB failed to load:', error);
+          throw error;
+        });
+    }
+
+    this.lionAssetPromise
+      .then((template) => {
+        if (this.disposed || requestId !== this.tokenVisualRequestId || this.currentPlayerStyle !== 'savanna_lion') {
+          return;
+        }
+        this.clearGroupChildren(this.playerVisual);
+        this.playerVisual.add(this.createImportedLionPiece(template));
+      })
+      .catch(() => {
+        // Keep the sculpted lion fallback visible if the GLB cannot be fetched.
+      });
+  }
+
   private rebuildTokenVisuals(
     playerStyle: TokenStyleId,
     playerPrimary: number,
     playerAccent: number
   ) {
+    const requestId = ++this.tokenVisualRequestId;
     this.clearGroupChildren(this.playerVisual);
     this.clearGroupChildren(this.rivalVisual);
 
+    // Always show a valid token immediately; replace it with the real GLB when ready.
     const pMesh = this.buildSculptedPiece(playerStyle, playerPrimary, playerAccent);
     this.playerVisual.add(pMesh);
+    if (playerStyle === 'savanna_lion') {
+      this.loadLionBoardToken(requestId);
+    }
 
     const rMesh = this.buildRivalGladiatorPiece();
     this.rivalVisual.add(rMesh);
