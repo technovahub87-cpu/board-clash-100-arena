@@ -1220,6 +1220,34 @@ export function buildRoyalBoardFrame(
       z: -3.2,
       rotationY: Math.PI / 2,
     },
+    {
+      url: '/assets/board/cards-events/special-cards/King.glb',
+      name: 'king',
+      x: -9.2,
+      z: -14.18,
+      rotationY: 0,
+    },
+    {
+      url: '/assets/board/cards-events/special-cards/Monk.glb',
+      name: 'monk',
+      x: 9.2,
+      z: -14.18,
+      rotationY: 0,
+    },
+    {
+      url: '/assets/board/cards-events/special-cards/18_WaterDragon.glb',
+      name: 'water-dragon',
+      x: -9.2,
+      z: 14.18,
+      rotationY: Math.PI,
+    },
+    {
+      url: '/assets/board/cards-events/special-cards/24_Element_Dark.glb',
+      name: 'element-dark',
+      x: 9.2,
+      z: 14.18,
+      rotationY: Math.PI,
+    },
   ] as const;
 
   for (const module of specialCardModules) {
