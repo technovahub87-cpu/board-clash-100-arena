@@ -929,3 +929,87 @@
 @media(prefers-reduced-motion:reduce){
   .astra-arena-brand-stack{scroll-behavior:auto}
 }
+
+
+/* Final layout correction: keep the arena brand in the slim top safe strip.
+   Desktop badge is deliberately reduced to HUD-label scale so it cannot cover
+   the top board row; mobile keeps its own compact, slightly higher slot. */
+.astra-arena-brand-stack{
+  z-index:18 !important;
+  left:50% !important;
+  right:auto !important;
+  transform:translateX(-50%) !important;
+  width:146px !important;
+  top:max(82px,calc(env(safe-area-inset-top) + 76px)) !important;
+  gap:0 !important;
+}
+.astra-arena-brand{
+  width:100% !important;
+  min-height:36px !important;
+  height:36px !important;
+  gap:6px !important;
+  padding:1px 8px !important;
+  border-radius:10px !important;
+  box-shadow:0 3px 14px rgba(0,0,0,.28),0 0 13px rgba(54,155,255,.18),inset 0 1px rgba(255,255,255,.13) !important;
+}
+.astra-arena-die{
+  width:34px !important;
+  height:34px !important;
+  flex:0 0 34px !important;
+}
+.astra-arena-wordmark{
+  font-size:12px !important;
+  letter-spacing:.065em !important;
+}
+.astra-arena-ad-reserve{
+  height:14px !important;
+  min-height:14px !important;
+  width:100% !important;
+}
+@media(min-width:700px){
+  .astra-arena-brand-stack{
+    top:max(4px,env(safe-area-inset-top)) !important;
+    width:132px !important;
+  }
+  .astra-arena-brand{
+    min-height:30px !important;
+    height:30px !important;
+    gap:5px !important;
+    padding:1px 6px !important;
+    border-radius:9px !important;
+  }
+  .astra-arena-die{
+    width:28px !important;
+    height:28px !important;
+    flex:0 0 28px !important;
+  }
+  .astra-arena-wordmark{
+    font-size:11px !important;
+    letter-spacing:.045em !important;
+  }
+  .astra-arena-ad-reserve{
+    height:0 !important;
+    min-height:0 !important;
+  }
+}
+
+/* Richer splash-style nebula shine, kept behind the 3D arena canvas. */
+.astra-arena-cosmos{
+  background:
+    radial-gradient(ellipse 58% 48% at 22% 25%,rgba(27,139,213,.34) 0%,rgba(27,139,213,.13) 34%,transparent 66%),
+    radial-gradient(ellipse 52% 56% at 80% 66%,rgba(129,59,217,.32) 0%,rgba(129,59,217,.12) 38%,transparent 70%),
+    radial-gradient(ellipse 58% 44% at 50% 43%,rgba(48,126,239,.30) 0%,rgba(27,76,173,.15) 44%,transparent 76%),
+    radial-gradient(ellipse 78% 40% at 50% 100%,rgba(45,88,190,.22) 0%,transparent 75%),
+    linear-gradient(180deg,#0b1d43 0%,#071431 48%,#03091b 100%) !important;
+}
+.astra-arena-cosmos::before{
+  opacity:1 !important;
+  filter:drop-shadow(0 0 3px rgba(122,207,255,.82)) drop-shadow(0 0 8px rgba(91,151,255,.36));
+}
+.astra-arena-cosmos::after{
+  background:
+    radial-gradient(ellipse at 22% 25%,rgba(27,139,213,.18) 0%,transparent 54%),
+    radial-gradient(ellipse at 80% 66%,rgba(129,59,217,.17) 0%,transparent 58%),
+    radial-gradient(ellipse at 50% 48%,rgba(68,142,255,.17) 0%,transparent 68%) !important;
+  filter:blur(17px) !important;
+}
