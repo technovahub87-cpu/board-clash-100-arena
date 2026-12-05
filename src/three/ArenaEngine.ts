@@ -311,7 +311,7 @@ export class ArenaEngine {
     const initCamZ = this.computeCameraDistance(width / height);
     this.camera = new THREE.PerspectiveCamera(42, width / height, 0.2, 420);
     // A subtle 3/4 angle gives the board real depth without sacrificing tile readability.
-    this.camera.position.set(0, initCamZ * 0.22, initCamZ * 0.976);
+    this.camera.position.set(0, initCamZ * 0.68, initCamZ * 0.733);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = false;
@@ -344,7 +344,7 @@ export class ArenaEngine {
     this.contactShadowTex = createContactShadowTexture();
 
     this.setupLights();
-    this.boardGroup.rotation.x = Math.PI / 2;
+    // Board meshes are authored on the XZ tabletop plane; keep the board horizontal.
     this.scene.add(this.environmentGroup);
     this.environmentGroup.position.set(0, -0.15, -25);
     this.environmentGroup.visible = false;
@@ -1510,7 +1510,7 @@ export class ArenaEngine {
     this.rivalVisual.scale.setScalar(sameTile ? 0.74 : 1);
     const offsetX = sameTile ? side * 0.46 : 0;
     const offsetY = sameTile ? side * 0.5 : 0;
-    return new THREE.Vector3(tile.x + offsetX, -tile.z + offsetY, 0.5);
+    return new THREE.Vector3(tile.x + offsetX, 0.308, tile.z + offsetY);
   }
 
   public resetTokenPositions() {
@@ -1710,7 +1710,7 @@ export class ArenaEngine {
     const start = token.position.clone();
     const end = this.getTileSurfacePos(toTile, owner);
     const mid = start.clone().lerp(end, 0.5);
-    mid.z += archHeight;
+    mid.y += archHeight;
 
     state.curve = new THREE.CatmullRomCurve3([start, mid, end]);
     state.endPos.copy(end);
@@ -3509,7 +3509,7 @@ export class ArenaEngine {
       if (this.disposed) return;
       await this.runCinematicCameraShot(
         new THREE.Vector3(0, 0.3, 0),
-        new THREE.Vector3(0, this.computeCameraDistance(this.camera.aspect) * 0.22, this.computeCameraDistance(this.camera.aspect) * 0.976),
+        new THREE.Vector3(0, this.computeCameraDistance(this.camera.aspect) * 0.68, this.computeCameraDistance(this.camera.aspect) * 0.733),
         700
       );
     }
@@ -3529,7 +3529,7 @@ export class ArenaEngine {
     if (this.disposed) return;
     await this.runCinematicCameraShot(
       new THREE.Vector3(0, 0.3, 0),
-      new THREE.Vector3(0, this.computeCameraDistance(this.camera.aspect) * 0.22, this.computeCameraDistance(this.camera.aspect) * 0.976),
+      new THREE.Vector3(0, this.computeCameraDistance(this.camera.aspect) * 0.68, this.computeCameraDistance(this.camera.aspect) * 0.733),
       900
     );
   }
@@ -3584,7 +3584,7 @@ export class ArenaEngine {
     const normalDistance = this.computeCameraDistance(this.camera.aspect);
     await this.runCinematicCameraShot(
       new THREE.Vector3(0, 0.3, 0),
-      new THREE.Vector3(0, normalDistance * 0.22, normalDistance * 0.976),
+      new THREE.Vector3(0, normalDistance * 0.68, normalDistance * 0.733),
       1050
     );
     if (this.disposed) return;
@@ -3792,7 +3792,7 @@ export class ArenaEngine {
       } else {
         const eased = 1 - Math.pow(1 - t, 2.2);
         _vec3A.lerpVectors(state.startPos, state.endPos, eased);
-        _vec3A.z += Math.sin(t * Math.PI) * state.arcHeight;
+        _vec3A.y += Math.sin(t * Math.PI) * state.arcHeight;
         token.position.copy(_vec3A);
 
         const stretch = 1 + Math.sin(t * Math.PI) * 0.18;
@@ -3825,19 +3825,19 @@ export class ArenaEngine {
         token.visible = p < 0.65;
         const sinkP = Math.min(1, p / 0.65);
         const ease = sinkP * sinkP;
-        token.position.z = state.endPos.z - ease * 2.4;
+        token.position.y = state.endPos.y - ease * 2.4;
         token.rotation.z = Math.sin(sinkP * Math.PI * 3) * 0.15 * (1 - sinkP);
         const s = Math.max(0.22, 1 - ease * 0.78);
         token.scale.set(s, s, s);
       } else if (state.submergeMode === 'mud_emerge') {
         token.visible = true;
         const ease = 1 - Math.pow(1 - p, 2.4);
-        token.position.z = state.endPos.z - (1 - ease) * 2.1;
+        token.position.y = state.endPos.y - (1 - ease) * 2.1;
         token.rotation.z = Math.sin((1 - p) * Math.PI * 2) * 0.08;
         const s = 0.32 + ease * 0.68;
         token.scale.set(s, s, s);
         if (state.submergeTimer <= 0) {
-          token.position.z = state.endPos.z;
+          token.position.y = state.endPos.y;
           token.scale.set(1, 1, 1);
           token.rotation.z = 0;
         }
@@ -3845,7 +3845,7 @@ export class ArenaEngine {
         const ease = p * p;
         const s = Math.max(0.04, 1 - ease * 0.96);
         token.scale.set(s, s, s);
-        token.position.z = state.endPos.z + ease * 0.75;
+        token.position.y = state.endPos.y + ease * 0.75;
         token.rotation.y += delta * 11;
         token.visible = p < 0.85;
       } else if (state.submergeMode === 'portal_in') {
@@ -3853,10 +3853,10 @@ export class ArenaEngine {
         const ease = 1 - Math.pow(1 - p, 2.5);
         const s = 0.05 + ease * 0.95;
         token.scale.set(s, s, s);
-        token.position.z = state.endPos.z + (1 - ease) * 0.85;
+        token.position.y = state.endPos.y + (1 - ease) * 0.85;
         token.rotation.y = (1 - ease) * Math.PI * 3;
         if (state.submergeTimer <= 0) {
-          token.position.z = state.endPos.z;
+          token.position.y = state.endPos.y;
           token.scale.set(1, 1, 1);
           token.rotation.y = 0;
         }
@@ -3866,7 +3866,7 @@ export class ArenaEngine {
       const p = 1 - state.funnyTimer / Math.max(0.01, state.funnyDuration);
 
       if (state.funnyMode === 'slip') {
-        token.position.z = state.endPos.z + Math.abs(Math.sin(p * Math.PI * 3)) * 0.62;
+        token.position.y = state.endPos.y + Math.abs(Math.sin(p * Math.PI * 3)) * 0.62;
         token.rotation.y += delta * 15;
         token.rotation.z = Math.sin(p * Math.PI * 10) * 0.38 * (1 - p * 0.35);
         token.rotation.x = Math.cos(p * Math.PI * 8) * 0.22 * (1 - p * 0.35);
@@ -3874,13 +3874,13 @@ export class ArenaEngine {
         token.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
       } else if (state.funnyMode === 'boing_flip') {
         const jump = Math.sin(p * Math.PI);
-        token.position.z = state.endPos.z + jump * 1.15;
+        token.position.y = state.endPos.y + jump * 1.15;
         token.rotation.x = p * Math.PI * 2;
         const sq = 1 + jump * 0.18;
         token.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
       } else if (state.funnyMode === 'happy_dance') {
         const hop = Math.abs(Math.sin(p * Math.PI * 6));
-        token.position.z = state.endPos.z + hop * 0.68;
+        token.position.y = state.endPos.y + hop * 0.68;
         token.rotation.z = Math.sin(p * Math.PI * 6) * 0.24;
         token.rotation.y = Math.sin(p * Math.PI * 4) * 0.65 + p * Math.PI * 2;
         const sq = 1 + hop * 0.14;
@@ -3889,7 +3889,7 @@ export class ArenaEngine {
 
       if (state.funnyTimer <= 0) {
         state.funnyMode = 'none';
-        token.position.z = state.endPos.z;
+        token.position.y = state.endPos.y;
         token.rotation.set(0, 0, 0);
         token.scale.set(1, 1, 1);
       }
@@ -3897,11 +3897,11 @@ export class ArenaEngine {
       state.sinkTimer = Math.max(0, state.sinkTimer - delta);
       const p = 1 - state.sinkTimer / state.sinkDuration;
       const sinkWave = Math.sin(p * Math.PI);
-      token.position.z = state.endPos.z - sinkWave * 0.18;
+      token.position.y = state.endPos.y - sinkWave * 0.18;
       token.scale.set(1 + sinkWave * 0.12, 1 - sinkWave * 0.2, 1 + sinkWave * 0.12);
       token.rotation.z = Math.sin(p * Math.PI * 4) * 0.09 * sinkWave;
       if (state.sinkTimer <= 0) {
-        token.position.z = state.endPos.z;
+        token.position.y = state.endPos.y;
         token.scale.set(1, 1, 1);
         token.rotation.z = 0;
       }
@@ -3909,11 +3909,11 @@ export class ArenaEngine {
       state.flinchTimer = Math.max(0, state.flinchTimer - delta);
       const p = 1 - state.flinchTimer / state.flinchDuration;
       const wave = Math.sin(p * Math.PI);
-      token.position.z = state.endPos.z + wave * 0.24;
+      token.position.y = state.endPos.y + wave * 0.24;
       token.rotation.z = Math.sin(p * Math.PI * 5) * 0.18 * (1 - p);
       token.scale.set(1 + wave * 0.1, 1 - wave * 0.18, 1 + wave * 0.1);
       if (state.flinchTimer <= 0) {
-        token.position.z = state.endPos.z;
+        token.position.y = state.endPos.y;
         token.scale.set(1, 1, 1);
         token.rotation.z = 0;
       }
@@ -3934,7 +3934,7 @@ export class ArenaEngine {
 
     const shadow = token === this.playerToken ? this.playerContactShadow : this.rivalContactShadow;
     if (shadow) {
-      const lift = Math.max(0, token.position.z - state.endPos.z);
+      const lift = Math.max(0, token.position.y - state.endPos.y);
       const moving = state.isMoving || state.bouncePhase > 0 || state.funnyTimer > 0;
       const spread = 1 + Math.min(0.42, lift * 0.22);
       shadow.scale.set(spread, spread, 1);
@@ -4013,7 +4013,7 @@ export class ArenaEngine {
     }
     const camZ = this.computeCameraDistance(this.camera.aspect);
     // Keep a restrained 3/4 perspective on every frame; do not flatten the arena back to a top-down view.
-    this.camera.position.set(0, camZ * 0.22, camZ * 0.976);
+    this.camera.position.set(0, camZ * 0.68, camZ * 0.733);
     this.camera.lookAt(0, 0, 0);
   }
 
@@ -4147,7 +4147,7 @@ export class ArenaEngine {
 
     this.camera.aspect = width / height;
     const nextCamZ = this.computeCameraDistance(this.camera.aspect);
-    this.camera.position.set(0, nextCamZ * 0.22, nextCamZ * 0.976);
+    this.camera.position.set(0, nextCamZ * 0.68, nextCamZ * 0.733);
     this.controls.minDistance = nextCamZ;
     this.controls.maxDistance = nextCamZ;
     this.controls.target.set(0, 0, 0);
