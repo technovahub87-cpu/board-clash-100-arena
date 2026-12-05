@@ -365,6 +365,9 @@ export default function App() {
   const [showFireworks, setShowFireworks] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [matchResult, setMatchResult] = useState<MatchResult | null>(null);
+  const [bossHealth, setBossHealth] = useState(100);
+  const [playerHealth, setPlayerHealth] = useState(100);
+  const [bossStrikeUsed, setBossStrikeUsed] = useState(false);
   const [showLevelTwist, setShowLevelTwist] = useState(false);
   const [crashActor, setCrashActor] = useState<string | null>(null);
   const [dramaticEvent, setDramaticEvent] = useState<DramaticEventNotice | null>(null);
@@ -422,6 +425,9 @@ export default function App() {
   const tileStreakRef = useRef(0);
   const finalStretchAnnouncedRef = useRef(false);
   const bossTwistTriggeredRef = useRef(false);
+  const bossHealthRef = useRef(100);
+  const playerHealthRef = useRef(100);
+  const bossStrikeUsedRef = useRef(false);
   const curiosityCooldownRef = useRef(0);
   const lastMiniGameIdxRef = useRef(-1);
   const hiddenSurpriseTilesRef = useRef<Set<number>>(
@@ -1269,6 +1275,12 @@ export default function App() {
       tileStreakRef.current = 0;
       finalStretchAnnouncedRef.current = false;
       bossTwistTriggeredRef.current = false;
+      bossHealthRef.current = 100;
+      playerHealthRef.current = 100;
+      bossStrikeUsedRef.current = false;
+      setBossHealth(100);
+      setPlayerHealth(100);
+      setBossStrikeUsed(false);
       curiosityCooldownRef.current = 0;
       rivalFrozenRef.current = false;
       playerMudRef.current = false;
@@ -1528,6 +1540,49 @@ export default function App() {
     [recordMissionProgress]
   );
 
+  const handleBossStrike = useCallback(async () => {
+    if (
+      levelRef.current % 20 !== 0 ||
+      phaseRef.current !== 'playing' ||
+      turnRef.current !== 'player' ||
+      isBusyRef.current ||
+      pausedRef.current ||
+      bossStrikeUsedRef.current ||
+      bossHealthRef.current <= 0
+    ) return;
+
+    const engine = engineRef.current;
+    if (!engine) return;
+    bossStrikeUsedRef.current = true;
+    setBossStrikeUsed(true);
+    const damage = lastRoll === 6 ? 34 : 20 + (lastRoll ?? 1) * 2;
+    const nextBossHealth = Math.max(0, bossHealthRef.current - damage);
+    bossHealthRef.current = nextBossHealth;
+    setBossHealth(nextBossHealth);
+    soundEngine.playBossTwist();
+    engine.playBossCombatImpact(levelRef.current, 0xfbbf24, damage >= 30 ? 2 : 1);
+    const strikeText = nextBossHealth <= 0
+      ? `${rivalNameRef.current} defeated! The arena is yours!`
+      : `Direct hit! ${damage} damage dealt to ${rivalNameRef.current}.`;
+    setStatusBanner(strikeText);
+    setDramaticEvent({
+      kind: nextBossHealth <= 0 ? 'victory' : 'boss_twist',
+      title: nextBossHealth <= 0 ? 'BOSS SHATTERED!' : 'HERO STRIKE!',
+      reason: `${rivalNameRef.current} · ${damage} damage`,
+      detail: strikeText,
+    });
+    await delay(720);
+    if (matchIdRef.current === 0 || phaseRef.current !== 'playing') return;
+    if (nextBossHealth <= 0) {
+      soundEngine.playVictoryCheer();
+      soundEngine.playFireworkBurst();
+      await engine.playVictoryZoom('player');
+      finishMatch('player');
+    } else {
+      setDramaticEvent(null);
+      setStatusBanner(`Boss HP ${nextBossHealth}/100 · Roll to advance or strike again next turn.`);
+    }
+  }, [finishMatch, lastRoll]);
   const resolveMovementAndTile = useCallback(
     async (owner: TurnOwner, rawSteps: number, rollSummary: string) => {
       const currentMatchId = matchIdRef.current;
@@ -3509,6 +3564,34 @@ export default function App() {
         }
         await runRivalTurn();
       } else {
+        if (levelRef.current % 20 === 0) {
+          const baseDamage = 11 + Math.floor(Math.random() * 6);
+          const shielded = powerUpsRef.current.shieldArmed;
+          const damage = shielded ? Math.ceil(baseDamage * 0.35) : baseDamage;
+          const nextPlayerHealth = Math.max(0, playerHealthRef.current - damage);
+          playerHealthRef.current = nextPlayerHealth;
+          setPlayerHealth(nextPlayerHealth);
+          engine.playBossCombatImpact(playerTileRef.current, 0xef4444, 1);
+          const counterText = shielded
+            ? `Shield absorbed most of the Boss counterstrike · ${damage} vitality lost.`
+            : `${rivalNameRef.current} counterstrikes! ${damage} vitality lost.`;
+          setStatusBanner(counterText);
+          setDramaticEvent({
+            kind: 'boss_twist',
+            title: 'BOSS COUNTERSTRIKE!',
+            reason: `${rivalNameRef.current} attacks back`,
+            detail: counterText,
+          });
+          await delay(620);
+          if (!(await waitWhilePaused(currentMatchId))) return;
+          setDramaticEvent(null);
+          if (nextPlayerHealth <= 0) {
+            finishMatch('rival');
+            return;
+          }
+          bossStrikeUsedRef.current = false;
+          setBossStrikeUsed(false);
+        }
         turnRef.current = 'player';
         setTurn('player');
         isBusyRef.current = false;
@@ -4110,6 +4193,12 @@ export default function App() {
           voiceLang={voiceLang}
           isFinalStretch={isFinalStretch}
           claimableMissionsCount={claimableMissionsCount}
+          isBossLevel={Boolean(specialTwist?.isBoss)}
+          bossName={rivalProfile.name}
+          bossHealth={bossHealth}
+          playerHealth={playerHealth}
+          bossStrikeUsed={bossStrikeUsed}
+          onBossStrike={handleBossStrike}
           onRollDice={handleRollDice}
           onToggleTurbo={handleToggleTurbo}
           onToggleShield={handleToggleShield}
