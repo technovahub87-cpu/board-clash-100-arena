@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Bot,
   ChevronDown,
@@ -124,6 +124,12 @@ export const GameHUD: React.FC<GameHUDProps> = ({
     typeof window !== 'undefined' ? window.innerWidth >= 768 : true
   );
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    const syncOrientationLayout = () => setStatusOpen(window.innerWidth >= 768);
+    window.addEventListener('resize', syncOrientationLayout, { passive: true });
+    return () => window.removeEventListener('resize', syncOrientationLayout);
+  }, []);
 
   const canPlayerAct = turn === 'player' && !isBusy && !isPaused;
   const totalPowerUpsLeft =
