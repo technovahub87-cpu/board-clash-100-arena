@@ -951,12 +951,19 @@ export class ArenaEngine {
           { x: 18.0, z: 17.0, yaw: -(3 * Math.PI) / 4 },
         ];
         const anchor = perimeter[index % perimeter.length];
-        model.scale.setScalar(fitScale);
-        model.rotation.y = anchor.yaw;
+        // Each individual level rotates its landmark ring a little, so the
+        // same world family gets a fresh silhouette across its ten stages.
+        const stageRotation = ((theme.id - 1) % 10) * (Math.PI / 45);
+        const stageCos = Math.cos(stageRotation);
+        const stageSin = Math.sin(stageRotation);
+        const anchorX = anchor.x * stageCos - anchor.z * stageSin;
+        const anchorZ = anchor.x * stageSin + anchor.z * stageCos;
+        model.scale.setScalar(fitScale * (0.96 + ((theme.id + index) % 3) * 0.025));
+        model.rotation.y = anchor.yaw + stageRotation;
         model.position.set(
-          anchor.x - center.x * fitScale,
+          anchorX - center.x * fitScale,
           -bounds.min.y * fitScale,
-          anchor.z - center.z * fitScale
+          anchorZ - center.z * fitScale
         );
 
         // Every landmark sits on a matching low stone dais. The top is aligned
@@ -973,7 +980,7 @@ export class ArenaEngine {
           })
         );
         dais.name = 'scenery-grounded-stone-dais';
-        dais.position.set(anchor.x, -0.13, anchor.z);
+        dais.position.set(anchorX, -0.13, anchorZ);
         dais.castShadow = true;
         dais.receiveShadow = true;
         this.environmentGroup.add(dais);
@@ -989,7 +996,7 @@ export class ArenaEngine {
           })
         );
         daisTrim.rotation.x = Math.PI / 2;
-        daisTrim.position.set(anchor.x, -0.012, anchor.z);
+        daisTrim.position.set(anchorX, -0.012, anchorZ);
         this.environmentGroup.add(daisTrim);
         this.environmentGroup.add(model);
       });
