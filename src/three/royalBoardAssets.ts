@@ -329,12 +329,12 @@ export function buildRaisedGoldNumerals(
   // Group 0: polished platinum/chrome numeral faces; gold is reserved for frame accents.
   const frontChampagneGoldMat = trackMat(
     new THREE.MeshPhysicalMaterial({
-      color: 0xffe7a8,
-      emissive: 0x9a641d,
-      emissiveIntensity: 0.2,
-      roughness: 0.12,
+      color: 0xffefc5,
+      emissive: 0xb77a24,
+      emissiveIntensity: 0.3,
+      roughness: 0.095,
       metalness: 0.82,
-      envMapIntensity: 1.3,
+      envMapIntensity: 1.45,
       clearcoat: 1.0,
       clearcoatRoughness: 0.06,
     })
@@ -930,7 +930,8 @@ export function buildRoyalBoardFrame(
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
       const medallion = new THREE.Group();
-      medallion.position.set(sx * 14.12, 0.49, sz * 14.12);
+      medallion.position.set(sx * 14.02, 0.485, sz * 14.02);
+      medallion.scale.setScalar(0.72);
       const base = new THREE.Mesh(cornerBaseGeo, cornerBaseMat);
       base.position.y = 0.015;
       base.castShadow = true;
