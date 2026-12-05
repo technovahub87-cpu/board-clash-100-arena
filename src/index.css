@@ -1260,3 +1260,8 @@
 }
 .astra-boss-mini-hud .astra-boss-health-track,
 .astra-boss-mini-hud .astra-hero-health-track{height:4px;margin-top:3px}
+
+/* During play, let the level's colored sky and 3D world lead instead of the menu starfield. */
+.astra-arena-cosmos-gameplay::before{opacity:.12!important}
+.astra-arena-cosmos-gameplay .astra-arena-twinkle-layer{opacity:.08!important;animation:none!important}
+.astra-arena-cosmos-gameplay::after{opacity:.22!important}
