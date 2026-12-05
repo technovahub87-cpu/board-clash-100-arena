@@ -416,6 +416,22 @@ export class ArenaEngine {
 
     this.playerContactShadow = createShadow();
     this.playerToken.add(this.playerContactShadow);
+
+    // Dedicated player-only glow ring: keeps the selected animal visually
+    // anchored to its tile without adding another heavy shadow-casting mesh.
+    const playerAuraGeo = new THREE.RingGeometry(0.66, 0.82, 48);
+    playerAuraGeo.rotateX(-Math.PI / 2);
+    const playerAuraMat = new THREE.MeshBasicMaterial({
+      color: 0x38d9ff,
+      transparent: true,
+      opacity: 0.52,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const playerAura = new THREE.Mesh(playerAuraGeo, playerAuraMat);
+    playerAura.position.y = 0.025;
+    playerAura.renderOrder = 2;
+    this.playerToken.add(playerAura);
     this.playerToken.add(this.playerVisual);
     this.scene.add(this.playerToken);
 
@@ -3454,6 +3470,13 @@ export class ArenaEngine {
         if (this.disposed) return;
         const boss = cloneSkeleton(gltf.scene);
         boss.traverse((object) => {
+          // The supplied King GLB contains a separate Plane.036 backdrop mesh
+          // using a black unlit atlas. Hide that backdrop; retain the animated
+          // King geometry and its diffuse material intact.
+          if (object.name === '6_King_bg' || object.name === 'Plane.036') {
+            object.visible = false;
+            return;
+          }
           const mesh = object as THREE.Mesh;
           if (!mesh.isMesh) return;
           mesh.geometry = mesh.geometry.clone();
