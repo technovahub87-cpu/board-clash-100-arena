@@ -4216,8 +4216,8 @@ export class ArenaEngine {
       const bounce = Math.abs(Math.sin(t * Math.PI * 2.5)) * (1 - t) * 2.1;
       activeDice.position.set(
         this.diceAnim.anchorPos.x,
-        this.diceAnim.anchorPos.y,
-        this.diceAnim.anchorPos.z + bounce
+        this.diceAnim.anchorPos.y + bounce,
+        this.diceAnim.anchorPos.z
       );
 
       const extraSpin = (1 - easeOut) * Math.PI * 6;
