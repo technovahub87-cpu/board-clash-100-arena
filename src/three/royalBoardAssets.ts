@@ -329,14 +329,14 @@ export function buildRaisedGoldNumerals(
   // Group 0: polished platinum/chrome numeral faces; gold is reserved for frame accents.
   const frontChampagneGoldMat = trackMat(
     new THREE.MeshPhysicalMaterial({
-      color: 0xf3d28b,
-      emissive: 0x3a2108,
-      emissiveIntensity: 0.075,
-      roughness: 0.2,
-      metalness: 0.84,
-      envMapIntensity: 0.82,
-      clearcoat: 0.92,
-      clearcoatRoughness: 0.1,
+      color: 0xffdf91,
+      emissive: 0x76501a,
+      emissiveIntensity: 0.16,
+      roughness: 0.14,
+      metalness: 0.78,
+      envMapIntensity: 1.15,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.06,
     })
   );
 
@@ -431,11 +431,11 @@ export function buildRaisedGoldNumerals(
     const shape = createDigitShape(d);
     const geo = trackGeo(
       new THREE.ExtrudeGeometry(shape, {
-        depth: 0.072,
+        depth: 0.092,
         bevelEnabled: true,
-        bevelThickness: 0.018,
-        bevelSize: 0.016,
-        bevelSegments: 2,
+        bevelThickness: 0.024,
+        bevelSize: 0.02,
+        bevelSegments: 3,
       })
     );
     // Rotate -90° around X so glyph +Y points toward -Z (screen Up)
@@ -473,7 +473,7 @@ export function buildLayeredTileBezels(
   trackMat: <T extends THREE.Material>(m: T) => T
 ) {
   // Layer 2: Raised polished-platinum outer rim; champagne gold remains a fine accent.
-  const outerBezelShape = createHollowRoundedRectShape(2.32, 2.32, 0.19, 1.98, 1.98, 0.11);
+  const outerBezelShape = createHollowRoundedRectShape(2.34, 2.34, 0.2, 1.94, 1.94, 0.1);
   const outerBezelGeo = trackGeo(
     new THREE.ExtrudeGeometry(outerBezelShape, {
       depth: 0.068,
@@ -487,27 +487,27 @@ export function buildLayeredTileBezels(
 
   const champagneGoldTopMat = trackMat(
     new THREE.MeshPhysicalMaterial({
-      color: 0x4b1728,
-      emissive: 0x0b0307,
-      emissiveIntensity: 0.006,
-      roughness: 0.38,
-      metalness: 0.62,
-      envMapIntensity: 0.18,
-      clearcoat: 0.22,
-      clearcoatRoughness: 0.42,
+      color: 0x8a2947,
+      emissive: 0x260713,
+      emissiveIntensity: 0.035,
+      roughness: 0.24,
+      metalness: 0.78,
+      envMapIntensity: 0.72,
+      clearcoat: 0.92,
+      clearcoatRoughness: 0.12,
     })
   );
 
   const antiqueGoldBevelMat = trackMat(
     new THREE.MeshPhysicalMaterial({
-      color: 0x21151b,
-      emissive: 0x050306,
-      emissiveIntensity: 0.004,
-      roughness: 0.48,
-      metalness: 0.48,
-      envMapIntensity: 0.12,
-      clearcoat: 0.1,
-      clearcoatRoughness: 0.5,
+      color: 0x384c70,
+      emissive: 0x101d38,
+      emissiveIntensity: 0.075,
+      roughness: 0.3,
+      metalness: 0.62,
+      envMapIntensity: 0.62,
+      clearcoat: 0.76,
+      clearcoatRoughness: 0.18,
     })
   );
 
@@ -536,12 +536,12 @@ export function buildLayeredTileBezels(
 
   const recessedSapphireBevelMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0x06132b,
-      emissive: 0x020714,
-      emissiveIntensity: 0.05,
-      roughness: 0.56,
-      metalness: 0.34,
-      envMapIntensity: 0.32,
+      color: 0x102c56,
+      emissive: 0x08204a,
+      emissiveIntensity: 0.12,
+      roughness: 0.28,
+      metalness: 0.48,
+      envMapIntensity: 0.72,
     })
   );
 
@@ -896,6 +896,45 @@ export function buildRoyalBoardFrame(
   claspGemInst.instanceMatrix.needsUpdate = true;
   claspGemInst.computeBoundingSphere();
   frameGroup.add(claspBezelInst, claspGemInst);
+
+  // Four integrated corner bastions give the board a deliberate architectural silhouette.
+  // They sit outside the playable aperture and are kept low enough for mobile framing.
+  const bastionBaseMat = trackMat(new THREE.MeshPhysicalMaterial({
+    color: 0x17243a, roughness: 0.24, metalness: 0.78,
+    clearcoat: 0.82, clearcoatRoughness: 0.12, envMapIntensity: 0.78,
+  }));
+  const bastionGoldMat = trackMat(new THREE.MeshPhysicalMaterial({
+    color: 0xe2bd70, emissive: 0x4b2b08, emissiveIntensity: 0.12,
+    roughness: 0.18, metalness: 0.9, clearcoat: 1.0, envMapIntensity: 1.0,
+  }));
+  const bastionGemMat = trackMat(new THREE.MeshPhysicalMaterial({
+    color: 0x58c8ff, emissive: 0x087cc4, emissiveIntensity: 0.72,
+    roughness: 0.1, metalness: 0.22, clearcoat: 1.0,
+  }));
+  const bastionFootGeo = trackGeo(new THREE.BoxGeometry(1.42, 0.34, 1.42));
+  const bastionShaftGeo = trackGeo(new THREE.CylinderGeometry(0.42, 0.55, 1.05, 8, 1));
+  const bastionCapGeo = trackGeo(new THREE.CylinderGeometry(0.62, 0.48, 0.22, 8, 1));
+  const bastionGemGeo = trackGeo(new THREE.OctahedronGeometry(0.28, 1));
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const tower = new THREE.Group();
+      tower.position.set(sx * 14.05, 0.42, sz * 14.05);
+      const foot = new THREE.Mesh(bastionFootGeo, bastionBaseMat);
+      foot.position.y = 0.08;
+      foot.castShadow = true; foot.receiveShadow = true;
+      const shaft = new THREE.Mesh(bastionShaftGeo, bastionBaseMat);
+      shaft.position.y = 0.72;
+      shaft.castShadow = true; shaft.receiveShadow = true;
+      const cap = new THREE.Mesh(bastionCapGeo, bastionGoldMat);
+      cap.position.y = 1.34;
+      cap.castShadow = true;
+      const gem = new THREE.Mesh(bastionGemGeo, bastionGemMat);
+      gem.position.y = 1.58;
+      gem.rotation.y = Math.PI / 4;
+      tower.add(foot, shaft, cap, gem);
+      frameGroup.add(tower);
+    }
+  }
 
   // Gameplay frame stays intentionally clean: no loose GLB showcases, card props,
   // creatures, or scenery are attached to the four perimeter rails. Those assets
