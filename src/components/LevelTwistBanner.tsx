@@ -50,7 +50,7 @@ export const LevelTwistBanner: React.FC<LevelTwistBannerProps> = ({
       <div
         onClick={onDismiss}
         role="status"
-        className={`pointer-events-auto flex max-w-sm sm:max-w-md items-start gap-2.5 rounded-xl border ${bgClass} px-3.5 py-2 shadow-2xl cursor-pointer ${borderClass}`}
+        className={`pointer-events-auto flex max-w-sm sm:max-w-md items-start gap-2.5 rounded-xl border ${bgClass} px-3.5 py-2 shadow-[0_18px_48px_rgba(0,0,0,0.48)] ring-1 ring-white/10 backdrop-blur-xl [transform:perspective(900px)_rotateX(3deg)] transition-transform duration-300 hover:[transform:perspective(900px)_rotateX(0deg)_translateY(-2px)] cursor-pointer ${borderClass}`}
       >
         {isBoss ? (
           <Crown className="mt-0.5 h-4 w-4 sm:h-5 sm:w-5 shrink-0 text-amber-300" />
@@ -299,7 +299,7 @@ export const DramaticEventBanner: React.FC<DramaticEventBannerProps> = ({
   return (
     <div className="pointer-events-none fixed inset-x-0 top-14 sm:top-16 z-30 flex justify-center px-4">
       <div
-        className={`flex max-w-md items-center gap-3 rounded-2xl border-2 ${style.border} ${style.bg} px-4 py-2.5 shadow-2xl`}
+        className={`flex max-w-md items-center gap-3 rounded-2xl border-2 ${style.border} ${style.bg} px-4 py-2.5 shadow-[0_22px_54px_rgba(0,0,0,0.5)] ring-1 ring-white/10 backdrop-blur-xl [transform:perspective(1000px)_rotateX(4deg)]`}
       >
         {renderEventIcon(event.kind)}
         <div className="min-w-0">
