@@ -958,12 +958,13 @@ export class ArenaEngine {
         const stageSin = Math.sin(stageRotation);
         const anchorX = anchor.x * stageCos - anchor.z * stageSin;
         const anchorZ = anchor.x * stageSin + anchor.z * stageCos;
-        model.scale.setScalar(fitScale * (0.96 + ((theme.id + index) % 3) * 0.025));
+        const stageScale = fitScale * (0.96 + ((theme.id + index) % 3) * 0.025);
+        model.scale.setScalar(stageScale);
         model.rotation.y = anchor.yaw + stageRotation;
         model.position.set(
-          anchorX - center.x * fitScale,
-          -bounds.min.y * fitScale,
-          anchorZ - center.z * fitScale
+          anchorX - center.x * stageScale,
+          -bounds.min.y * stageScale,
+          anchorZ - center.z * stageScale
         );
 
         // Every landmark sits on a matching low stone dais. The top is aligned
