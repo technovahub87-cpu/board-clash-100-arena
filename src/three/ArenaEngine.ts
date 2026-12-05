@@ -3332,7 +3332,8 @@ export class ArenaEngine {
 
   private updateCameraFollow(_delta: number) {
     const camZ = this.computeCameraDistance(this.camera.aspect);
-    this.camera.position.set(0, 0, camZ);
+    // Keep a restrained 3/4 perspective on every frame; do not flatten the arena back to a top-down view.
+    this.camera.position.set(0, camZ * 0.22, camZ * 0.976);
     this.camera.lookAt(0, 0, 0);
     this.controls.enabled = false;
   }
@@ -3458,7 +3459,7 @@ export class ArenaEngine {
 
     this.camera.aspect = width / height;
     const nextCamZ = this.computeCameraDistance(this.camera.aspect);
-    this.camera.position.set(0, 0, nextCamZ);
+    this.camera.position.set(0, nextCamZ * 0.22, nextCamZ * 0.976);
     this.controls.minDistance = nextCamZ;
     this.controls.maxDistance = nextCamZ;
     this.controls.target.set(0, 0, 0);
