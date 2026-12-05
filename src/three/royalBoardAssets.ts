@@ -331,7 +331,7 @@ export function buildRaisedGoldNumerals(
     new THREE.MeshPhysicalMaterial({
       color: 0xffefc5,
       emissive: 0xb77a24,
-      emissiveIntensity: 0.3,
+      emissiveIntensity: 0.42,
       roughness: 0.095,
       metalness: 0.82,
       envMapIntensity: 1.45,
