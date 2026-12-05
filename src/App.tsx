@@ -4142,7 +4142,7 @@ export default function App() {
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#070b1a]">
       <div
-        className="astra-arena-cosmos"
+        className={`astra-arena-cosmos ${phase === 'playing' ? 'astra-arena-cosmos-gameplay' : ''}`}
         aria-hidden="true"
         style={
           phase === 'playing'
