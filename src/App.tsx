@@ -428,6 +428,7 @@ export default function App() {
   const bossHealthRef = useRef(100);
   const playerHealthRef = useRef(100);
   const bossStrikeUsedRef = useRef(false);
+  const playerLastRollRef = useRef<number | null>(null);
   const curiosityCooldownRef = useRef(0);
   const lastMiniGameIdxRef = useRef(-1);
   const hiddenSurpriseTilesRef = useRef<Set<number>>(
@@ -1278,6 +1279,7 @@ export default function App() {
       bossHealthRef.current = 100;
       playerHealthRef.current = 100;
       bossStrikeUsedRef.current = false;
+      playerLastRollRef.current = null;
       setBossHealth(100);
       setPlayerHealth(100);
       setBossStrikeUsed(false);
@@ -1555,7 +1557,9 @@ export default function App() {
     if (!engine) return;
     bossStrikeUsedRef.current = true;
     setBossStrikeUsed(true);
-    const damage = lastRoll === 6 ? 34 : 20 + (lastRoll ?? 1) * 2;
+    const currentMatchId = matchIdRef.current;
+    const heroRoll = playerLastRollRef.current ?? 2;
+    const damage = heroRoll === 6 ? 34 : 20 + heroRoll * 2;
     const nextBossHealth = Math.max(0, bossHealthRef.current - damage);
     bossHealthRef.current = nextBossHealth;
     setBossHealth(nextBossHealth);
@@ -1572,7 +1576,7 @@ export default function App() {
       detail: strikeText,
     });
     await delay(720);
-    if (matchIdRef.current === 0 || phaseRef.current !== 'playing') return;
+    if (matchIdRef.current !== currentMatchId || phaseRef.current !== 'playing') return;
     if (nextBossHealth <= 0) {
       soundEngine.playVictoryCheer();
       soundEngine.playFireworkBurst();
@@ -1582,7 +1586,7 @@ export default function App() {
       setDramaticEvent(null);
       setStatusBanner(`Boss HP ${nextBossHealth}/100 · Roll to advance or strike again next turn.`);
     }
-  }, [finishMatch, lastRoll]);
+  }, [finishMatch]);
   const resolveMovementAndTile = useCallback(
     async (owner: TurnOwner, rawSteps: number, rollSummary: string) => {
       const currentMatchId = matchIdRef.current;
@@ -3744,6 +3748,7 @@ export default function App() {
     const rolled = isLucky
       ? 4 + Math.floor(Math.random() * 2)
       : 1 + Math.floor(Math.random() * 6);
+    playerLastRollRef.current = rolled;
 
     setLastRoll(rolled);
     setStatusBanner(
