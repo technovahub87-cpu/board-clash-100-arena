@@ -290,7 +290,8 @@ export class ArenaEngine {
 
     const initCamZ = this.computeCameraDistance(width / height);
     this.camera = new THREE.PerspectiveCamera(42, width / height, 0.2, 420);
-    this.camera.position.set(0, 0, initCamZ);
+    // A subtle 3/4 angle gives the board real depth without sacrificing tile readability.
+    this.camera.position.set(0, initCamZ * 0.22, initCamZ * 0.976);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = false;
@@ -573,7 +574,7 @@ export class ArenaEngine {
     const normalized = new THREE.Group();
     normalized.add(piece);
     // Shared animal-token size standard; feet stay on the board plane.
-    normalized.scale.setScalar(2.35 / height);
+    normalized.scale.setScalar(2.75 / height);
     normalized.position.y = 0;
     // 3/4 presentation: reveal the animal's body, mane and tail from the board camera.
     normalized.rotation.y = THREE.MathUtils.degToRad(40);
@@ -675,7 +676,8 @@ export class ArenaEngine {
     this.tiles = tiles;
     this.currentTheme = theme;
     this.applyCleanBackground(theme.id);
-    this.loadWorldEnvironment(theme.id);
+    // Do not place an uncomposed full-scene GLB behind the gameplay logo/board.
+    // The environment assets stay in the repository until they can be staged as a deliberate arena set.
     this.rebuildBoardMeshes(tiles, theme);
     this.rebuildTokenVisuals(
       this.currentPlayerStyle,
