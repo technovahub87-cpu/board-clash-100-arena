@@ -121,9 +121,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
   onPause,
 }) => {
   const [statusOpen, setStatusOpen] = useState(() =>
-    typeof window !== 'undefined'
-      ? window.innerWidth >= 1024 || (window.innerWidth >= 768 && window.innerHeight > window.innerWidth)
-      : true
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
   );
   const [drawerOpen, setDrawerOpen] = useState(false);
 
