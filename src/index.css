@@ -1250,3 +1250,13 @@
   .astra-roll-dice-pod{z-index:38!important}
   .astra-game-status-panel>button{min-height:32px}
 }
+
+.astra-boss-mini-hud{
+  padding:5px 6px;
+  border:1px solid rgba(251,113,133,.38);
+  border-radius:9px;
+  background:linear-gradient(135deg,rgba(75,12,32,.78),rgba(15,19,44,.92));
+  box-shadow:0 0 14px rgba(244,63,94,.1),inset 0 1px rgba(255,255,255,.06);
+}
+.astra-boss-mini-hud .astra-boss-health-track,
+.astra-boss-mini-hud .astra-hero-health-track{height:4px;margin-top:3px}
