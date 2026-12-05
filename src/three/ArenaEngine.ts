@@ -247,6 +247,16 @@ export class ArenaEngine {
     target: new THREE.Vector3(),
     camPos: new THREE.Vector3(),
   };
+  // Dedicated multi-shot camera rail used for the final victory sequence.
+  private cinematicCam = {
+    active: false,
+    elapsed: 0,
+    duration: 1,
+    fromPosition: new THREE.Vector3(),
+    toPosition: new THREE.Vector3(),
+    fromTarget: new THREE.Vector3(),
+    toTarget: new THREE.Vector3(),
+  };
   private paused = false;
 
   private ringBursts: RingBurst[] = [];
@@ -753,6 +763,8 @@ export class ArenaEngine {
       arcade: [
         '/assets/board/scene-decor/medieval-kingdom/Castle_Blue.glb',
         '/assets/board/scene-decor/medieval-kingdom/Tower_A.glb',
+        '/assets/board/scene-decor/medieval-kingdom/flag_blue.glb',
+        '/assets/board/scene-decor/medieval-kingdom/flag_gothic.glb',
       ],
       volcanic: [
         '/assets/board/scene-decor/ruins-details/ruined-wall.glb',
@@ -799,13 +811,15 @@ export class ArenaEngine {
         const size = bounds.getSize(new THREE.Vector3());
         const center = bounds.getCenter(new THREE.Vector3());
         const maxDimension = Math.max(size.x, size.y, size.z, 0.001);
-        const fitScale = Math.min(1, 9.5 / maxDimension);
-        const side = index === 0 ? -18.2 : 18.2;
+        const isRoyalFlag = theme.sceneryStyle === 'arcade' && index >= 2;
+        const fitScale = Math.min(1, (isRoyalFlag ? 4.4 : 9.5) / maxDimension);
+        const side = index === 0 ? -18.2 : index === 1 ? 18.2 : index === 2 ? -15.4 : 15.4;
+        const depth = isRoyalFlag ? -5.5 : 0;
         model.scale.setScalar(fitScale);
         model.position.set(
           side - center.x * fitScale,
-          -bounds.min.y * fitScale - center.y * 0.0,
-          -center.z * fitScale
+          -bounds.min.y * fitScale,
+          depth - center.z * fitScale
         );
         this.environmentGroup.add(model);
       });
@@ -3394,14 +3408,60 @@ export class ArenaEngine {
     if (!this.disposed) this.clearCameraFocus();
   }
 
+  private async runCinematicCameraShot(
+    target: THREE.Vector3,
+    cameraPosition: THREE.Vector3,
+    durationMs: number
+  ): Promise<void> {
+    if (this.disposed) return;
+    this.cinematicCam.fromPosition.copy(this.camera.position);
+    this.cinematicCam.toPosition.copy(cameraPosition);
+    this.camera.getWorldDirection(_vec3A);
+    this.cinematicCam.fromTarget.copy(this.camera.position).add(_vec3A.multiplyScalar(10));
+    this.cinematicCam.toTarget.copy(target);
+    this.cinematicCam.elapsed = 0;
+    this.cinematicCam.duration = Math.max(0.25, durationMs / 1000);
+    this.cinematicCam.active = true;
+    await this.waitMs(durationMs);
+    if (!this.disposed) {
+      this.cinematicCam.active = false;
+      this.camera.position.copy(this.cinematicCam.toPosition);
+      this.camera.lookAt(this.cinematicCam.toTarget);
+    }
+  }
+
   public async playVictoryZoom(owner: TurnOwner): Promise<void> {
     const pos = this.getTileSurfacePos(100, owner);
     const state = owner === 'player' ? this.playerState : this.rivalState;
-    this.focusOnTile(100, 8.6, 9.4);
+    this.activeEventTileNum = 100;
+    this.cinematicCam.active = false;
     state.funnyMode = 'happy_dance';
-    state.funnyDuration = 4.6;
-    state.funnyTimer = 4.6;
-    this.spawnConfettiBurst(pos, 26);
+    state.funnyDuration = 6.2;
+    state.funnyTimer = 6.2;
+    this.spawnConfettiBurst(pos, 34);
+
+    // Three cinematic shots: hero close-up, sweeping three-quarter orbit, then a
+    // wide royal-arena reveal. The last shot returns smoothly to the normal view.
+    const mobileScale = this.camera.aspect < 1.2 ? 1.18 : 1;
+    await this.runCinematicCameraShot(
+      new THREE.Vector3(pos.x, pos.y + 0.85, pos.z),
+      new THREE.Vector3(pos.x, pos.y + 10.5 * mobileScale, pos.z + 15.5 * mobileScale),
+      900
+    );
+    if (this.disposed) return;
+    await this.runCinematicCameraShot(
+      new THREE.Vector3(pos.x, pos.y + 0.7, pos.z),
+      new THREE.Vector3(pos.x + 12.5 * mobileScale, pos.y + 8.2 * mobileScale, pos.z + 8.5 * mobileScale),
+      1100
+    );
+    if (this.disposed) return;
+    const normalDistance = this.computeCameraDistance(this.camera.aspect);
+    await this.runCinematicCameraShot(
+      new THREE.Vector3(0, 0.3, 0),
+      new THREE.Vector3(0, normalDistance * 0.22, normalDistance * 0.976),
+      1050
+    );
+    if (this.disposed) return;
     await this.waitMs(500);
     if (this.disposed) return;
 
@@ -3490,14 +3550,14 @@ export class ArenaEngine {
           c.mesh.rotation.z += 0.1;
         });
 
-        sparkles.forEach((s, idx) => {
-          const r = 0.45 + ((t * 1.5) % 1) * s.speed * 1.8;
-          s.mesh.position.set(
-            Math.cos(s.ang + t * 4) * r,
+        sparkles.forEach((sparkle, idx) => {
+          const radius = 0.45 + ((t * 1.5) % 1) * sparkle.speed * 1.8;
+          sparkle.mesh.position.set(
+            Math.cos(sparkle.ang + t * 4) * radius,
             Math.sin(((t * 2 + idx * 0.1) % 1) * Math.PI) * 2.2,
-            Math.sin(s.ang + t * 4) * r
+            Math.sin(sparkle.ang + t * 4) * radius
           );
-          s.mesh.rotation.y += 0.14;
+          sparkle.mesh.rotation.y += 0.14;
         });
       },
       onDispose: () => {
@@ -3512,14 +3572,13 @@ export class ArenaEngine {
     await this.waitMs(1600);
     if (this.disposed) return;
     this.spawnLandingBurst(pos, 0xfacc15);
-    this.spawnConfettiBurst(pos, 22);
+    this.spawnConfettiBurst(pos, 28);
     await this.waitMs(1600);
     if (this.disposed) return;
     this.spawnLandingBurst(pos, 0x38bdf8);
     await this.waitMs(1600);
     this.clearCameraFocus();
   }
-
   public spawnLandingBurst(pos: THREE.Vector3, colorHex: number) {
     const geo = new THREE.RingGeometry(0.42, 0.66, 28);
     geo.rotateX(-Math.PI / 2);
@@ -3804,12 +3863,32 @@ export class ArenaEngine {
     }
   }
 
-  private updateCameraFollow(_delta: number) {
+  private updateCameraFollow(delta: number) {
+    this.controls.enabled = false;
+    if (this.cinematicCam.active) {
+      this.cinematicCam.elapsed = Math.min(
+        this.cinematicCam.duration,
+        this.cinematicCam.elapsed + delta
+      );
+      const linear = this.cinematicCam.elapsed / this.cinematicCam.duration;
+      const eased = linear * linear * (3 - 2 * linear);
+      this.camera.position.lerpVectors(
+        this.cinematicCam.fromPosition,
+        this.cinematicCam.toPosition,
+        eased
+      );
+      _vec3B.lerpVectors(
+        this.cinematicCam.fromTarget,
+        this.cinematicCam.toTarget,
+        eased
+      );
+      this.camera.lookAt(_vec3B);
+      return;
+    }
     const camZ = this.computeCameraDistance(this.camera.aspect);
     // Keep a restrained 3/4 perspective on every frame; do not flatten the arena back to a top-down view.
     this.camera.position.set(0, camZ * 0.22, camZ * 0.976);
     this.camera.lookAt(0, 0, 0);
-    this.controls.enabled = false;
   }
 
   private updateEffects(delta: number, elapsed: number) {
