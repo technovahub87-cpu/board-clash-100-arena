@@ -626,6 +626,71 @@ export function buildRoyalBoardFrame(
 ) {
   const frameGroup = new THREE.Group();
 
+  // Unified physical foundation beneath the complete 10x10 board.
+  // Existing playable tiles, coordinates, numbers and movement remain untouched.
+  const platformChassisMat = trackMat(
+    new THREE.MeshPhysicalMaterial({
+      color: 0x101b2d,
+      emissive: 0x050a14,
+      emissiveIntensity: 0.025,
+      roughness: 0.3,
+      metalness: 0.82,
+      envMapIntensity: 0.72,
+      clearcoat: 0.72,
+      clearcoatRoughness: 0.18,
+    })
+  );
+  const platformShape = createRoundedRectShape(30.2, 30.2, 1.05);
+  const platformGeo = trackGeo(
+    new THREE.ExtrudeGeometry(platformShape, {
+      depth: 0.42,
+      bevelEnabled: true,
+      bevelThickness: 0.065,
+      bevelSize: 0.075,
+      bevelSegments: 3,
+    })
+  );
+  platformGeo.rotateX(Math.PI / 2);
+  const platformBase = new THREE.Mesh(platformGeo, platformChassisMat);
+  platformBase.name = 'astra-unified-board-platform';
+  platformBase.position.y = 0.02;
+  platformBase.castShadow = true;
+  platformBase.receiveShadow = true;
+  frameGroup.add(platformBase);
+
+  // Fine champagne-metal reveal around the lower edge of the platform.
+  const platformTrimShape = createHollowRoundedRectShape(
+    30.12, 30.12, 1.02,
+    29.72, 29.72, 0.82
+  );
+  const platformTrimGeo = trackGeo(
+    new THREE.ExtrudeGeometry(platformTrimShape, {
+      depth: 0.075,
+      bevelEnabled: true,
+      bevelThickness: 0.012,
+      bevelSize: 0.012,
+      bevelSegments: 1,
+    })
+  );
+  platformTrimGeo.rotateX(Math.PI / 2);
+  const platformTrimMat = trackMat(
+    new THREE.MeshPhysicalMaterial({
+      color: 0xb88a43,
+      emissive: 0x241506,
+      emissiveIntensity: 0.025,
+      roughness: 0.24,
+      metalness: 0.94,
+      envMapIntensity: 0.78,
+      clearcoat: 0.62,
+      clearcoatRoughness: 0.16,
+    })
+  );
+  const platformTrim = new THREE.Mesh(platformTrimGeo, platformTrimMat);
+  platformTrim.name = 'astra-platform-champagne-trim';
+  platformTrim.position.y = -0.055;
+  platformTrim.castShadow = true;
+  frameGroup.add(platformTrim);
+
   // Restrained champagne-gold hardware: thin rails, clasps and crest details only.
   const royalGoldMat = trackMat(
     new THREE.MeshPhysicalMaterial({
