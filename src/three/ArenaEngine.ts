@@ -274,6 +274,9 @@ export class ArenaEngine {
     this.onContextLost = onContextLost;
     this.isSoftwareGl = detectSoftwareWebGL();
 
+    const width = container.clientWidth || window.innerWidth;
+    const height = container.clientHeight || window.innerHeight;
+
     this.renderer = new THREE.WebGLRenderer({
       alpha: true,
       antialias: !this.isSoftwareGl,
@@ -286,9 +289,6 @@ export class ArenaEngine {
     this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, width < 700 ? 1.35 : 1.75));
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
-    const width = container.clientWidth || window.innerWidth;
-    const height = container.clientHeight || window.innerHeight;
     this.renderer.setSize(width, height);
     this.renderer.domElement.style.display = 'block';
     this.renderer.domElement.style.width = '100%';
