@@ -3228,11 +3228,6 @@ export class ArenaEngine {
         // Keep the procedural boss intro if the optional King GLB cannot load.
       }
     }
-    const tile100 = this.tiles[this.tiles.length - 1];
-    if (tile100) {
-      this.spawnLandingBurst(new THREE.Vector3(tile100.x, 0.34, tile100.z), 0xef4444);
-      this.spawnLandingBurst(new THREE.Vector3(tile100.x, 0.34, tile100.z), 0xfacc15);
-    }
     this.focusOnTile(100, 9.6, 10.2);
     await this.waitMs(1200);
     if (!this.disposed) this.clearCameraFocus();
