@@ -3102,6 +3102,78 @@ export class ArenaEngine {
     if (tile100) {
       this.spawnLandingBurst(new THREE.Vector3(tile100.x, 0.34, tile100.z), 0xef4444);
       this.spawnLandingBurst(new THREE.Vector3(tile100.x, 0.34, tile100.z), 0xfacc15);
+
+      // Reveal the uploaded King GLB as a temporary level-100 boss centerpiece.
+      // It is loaded only when the encounter begins, never during normal board play.
+      try {
+        const gltf = await this.tokenGltfLoader.loadAsync('/assets/board/cards-events/special-cards/King.glb');
+        if (this.disposed) return;
+        const boss = cloneSkeleton(gltf.scene);
+        boss.traverse((object) => {
+          const mesh = object as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          mesh.geometry = mesh.geometry.clone();
+          mesh.material = Array.isArray(mesh.material)
+            ? mesh.material.map((material) => material.clone())
+            : mesh.material.clone();
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          mesh.frustumCulled = true;
+        });
+        boss.updateMatrixWorld(true);
+        const bounds = new THREE.Box3().setFromObject(boss);
+        if (!bounds.isEmpty()) {
+          const size = bounds.getSize(new THREE.Vector3());
+          const center = bounds.getCenter(new THREE.Vector3());
+          const fit = Math.min(1, 3.6 / Math.max(size.x, size.y, size.z, 0.001));
+          const normalized = new THREE.Group();
+          normalized.add(boss);
+          normalized.scale.setScalar(fit);
+          boss.position.set(-center.x, -bounds.min.y, -center.z);
+          normalized.position.set(tile100.x, 0.38, tile100.z);
+          normalized.scale.setScalar(fit * 0.72);
+          normalized.rotation.y = Math.PI * 0.18;
+          this.effectsGroup.add(normalized);
+
+          const mixer = gltf.animations.length
+            ? new THREE.AnimationMixer(boss)
+            : null;
+          const clip = gltf.animations.find((item) => /idle|stand|breath|roar/i.test(item.name))
+            ?? gltf.animations[0];
+          if (mixer && clip) mixer.clipAction(clip).reset().play();
+
+          this.tempEffects.push({
+            age: 0,
+            duration: 4.2,
+            onUpdate: (t, delta) => {
+              normalized.position.y = 0.38 + Math.sin(t * Math.PI) * 0.9;
+              normalized.rotation.y += delta * 0.42;
+              const reveal = Math.min(1, t * 4.5);
+              const pulse = 1 + Math.sin(t * Math.PI * 8) * 0.025;
+              normalized.scale.setScalar(fit * 0.72 * reveal * pulse);
+              mixer?.update(delta);
+            },
+            onDispose: () => {
+              this.effectsGroup.remove(normalized);
+              mixer?.stopAllAction();
+              boss.traverse((object) => {
+                const mesh = object as THREE.Mesh;
+                if (!mesh.isMesh) return;
+                mesh.geometry.dispose();
+                if (Array.isArray(mesh.material)) mesh.material.forEach((material) => material.dispose());
+                else mesh.material.dispose();
+              });
+            },
+          });
+        }
+      } catch {
+        // Keep the procedural boss intro if the optional King GLB cannot load.
+      }
+    }
+    const tile100 = this.tiles[this.tiles.length - 1];
+    if (tile100) {
+      this.spawnLandingBurst(new THREE.Vector3(tile100.x, 0.34, tile100.z), 0xef4444);
+      this.spawnLandingBurst(new THREE.Vector3(tile100.x, 0.34, tile100.z), 0xfacc15);
     }
     this.focusOnTile(100, 9.6, 10.2);
     await this.waitMs(1200);
