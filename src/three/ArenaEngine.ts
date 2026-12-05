@@ -138,6 +138,11 @@ export class ArenaEngine {
 
   private boardGroup = new THREE.Group();
   private effectsGroup = new THREE.Group();
+  // One lightweight scenic GLB is staged behind the board per 10-level world.
+  // The playable board remains the foreground and is never replaced by scenery.
+  private environmentGroup = new THREE.Group();
+  private environmentRequestId = 0;
+  private readonly environmentAssetPromises = new Map<string, Promise<THREE.Group>>();
 
   private portalRings: THREE.Mesh[] = [];
   private activePlayerRingMesh: THREE.Mesh | null = null;
@@ -319,6 +324,9 @@ export class ArenaEngine {
 
     this.setupLights();
     this.boardGroup.rotation.x = Math.PI / 2;
+    this.scene.add(this.environmentGroup);
+    this.environmentGroup.position.set(0, -0.15, -25);
+    this.environmentGroup.visible = false;
     this.scene.add(this.boardGroup);
     this.scene.add(this.effectsGroup);
 
@@ -667,6 +675,7 @@ export class ArenaEngine {
     this.tiles = tiles;
     this.currentTheme = theme;
     this.applyCleanBackground(theme.id);
+    this.loadWorldEnvironment(theme.id);
     this.rebuildBoardMeshes(tiles, theme);
     this.rebuildTokenVisuals(
       this.currentPlayerStyle,
@@ -674,6 +683,66 @@ export class ArenaEngine {
       this.currentPlayerAccent
     );
     this.resetTokenPositions();
+  }
+
+  /**
+   * Loads one of the repository's real environment GLBs as distant scenery.
+   * These are complete architectural scenes, not board-base or tile assets.
+   * Only one is shown at a time and the 10x10 playable board stays untouched.
+   */
+  private loadWorldEnvironment(level: number) {
+    const environmentPaths = [
+      '/assets/board/base/Model2.glb',
+      '/assets/board/base/Model.glb',
+      '/assets/board/base/Model1.glb',
+    ];
+    const worldIndex = Math.floor(Math.max(1, level - 1) / 10) % environmentPaths.length;
+    const assetPath = environmentPaths[worldIndex];
+    const requestId = ++this.environmentRequestId;
+    this.environmentGroup.visible = false;
+
+    let assetPromise = this.environmentAssetPromises.get(assetPath);
+    if (!assetPromise) {
+      assetPromise = this.tokenGltfLoader.loadAsync(assetPath).then((gltf) => gltf.scene);
+      this.environmentAssetPromises.set(assetPath, assetPromise);
+      assetPromise.catch((error) => {
+        this.environmentAssetPromises.delete(assetPath);
+        console.warn('Optional arena environment could not be loaded:', assetPath, error);
+      });
+    }
+
+    assetPromise.then((template) => {
+      if (this.disposed || requestId !== this.environmentRequestId) return;
+
+      this.clearGroupChildren(this.environmentGroup);
+      const environment = template.clone(true);
+      environment.name = `arena-scenery-level-${level}`;
+      environment.traverse((object) => {
+        const mesh = object as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        mesh.castShadow = false;
+        mesh.receiveShadow = false;
+        mesh.frustumCulled = true;
+      });
+
+      environment.updateMatrixWorld(true);
+      const bounds = new THREE.Box3().setFromObject(environment);
+      if (bounds.isEmpty()) return;
+      const size = bounds.getSize(new THREE.Vector3());
+      const center = bounds.getCenter(new THREE.Vector3());
+      const horizontalSpan = Math.max(size.x, size.z, 0.001);
+      const fitScale = Math.min(1, 24 / horizontalSpan);
+      environment.scale.setScalar(fitScale);
+      environment.position.set(
+        -center.x * fitScale,
+        -bounds.min.y * fitScale,
+        -center.z * fitScale
+      );
+      this.environmentGroup.add(environment);
+      this.environmentGroup.visible = true;
+    }).catch(() => {
+      // The arena remains fully playable when an optional scenery asset is unavailable.
+    });
   }
 
   private applyCleanBackground(_level: number) {
@@ -3405,6 +3474,19 @@ export class ArenaEngine {
     this.clearTempEffects();
     this.clearGroupChildren(this.playerVisual);
     this.clearGroupChildren(this.rivalVisual);
+    this.clearGroupChildren(this.environmentGroup);
+    this.environmentAssetPromises.forEach((promise) => {
+      promise.then((scene) => {
+        scene.traverse((object) => {
+          const mesh = object as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          mesh.geometry.dispose();
+          const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          materials.forEach((material) => material.dispose());
+        });
+      }).catch(() => undefined);
+    });
+    this.environmentAssetPromises.clear();
     this.contactShadowTex.dispose();
 
     this.renderer.dispose();
