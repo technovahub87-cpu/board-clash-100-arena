@@ -537,7 +537,7 @@ export class ArenaEngine {
     crest.name = 'crest';
 
     piece.add(base1, base2, armor, shL, shR, helm, visor, hornL, hornR, crest);
-    piece.scale.setScalar(1.86);
+    piece.scale.setScalar(2.02);
     return piece;
   }
 
@@ -576,11 +576,11 @@ export class ArenaEngine {
     const normalized = new THREE.Group();
     normalized.add(piece);
     // Shared animal-token size standard; feet stay on the board plane.
-    normalized.scale.setScalar(3.18 / height);
+    normalized.scale.setScalar(3.55 / height);
     // Widen the animal silhouette slightly so the lion reads clearly at phone scale;
     // keep the original height normalization so feet and mane remain inside one tile step.
-    normalized.scale.x *= 1.14;
-    normalized.scale.z *= 1.14;
+    normalized.scale.x *= 1.16;
+    normalized.scale.z *= 1.16;
     normalized.position.y = 0;
     // 3/4 presentation: reveal the animal's body, mane and tail from the board camera.
     normalized.rotation.y = THREE.MathUtils.degToRad(40);
@@ -685,7 +685,9 @@ export class ArenaEngine {
     // Do not place an uncomposed full-scene GLB behind the gameplay logo/board.
     // The environment assets stay in the repository until they can be staged as a deliberate arena set.
     this.rebuildBoardMeshes(tiles, theme);
-    this.loadFrameArchitecture(theme.id);
+    // Keep the perimeter silhouette clean: the imported arch kit contains
+    // detached decorative pieces that read as floating corner blocks at phone scale.
+    // The continuous royal frame and its integrated corner details are built procedurally.
     this.rebuildTokenVisuals(
       this.currentPlayerStyle,
       this.currentPlayerPrimary,
