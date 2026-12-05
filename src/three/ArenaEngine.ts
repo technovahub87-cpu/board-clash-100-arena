@@ -3596,10 +3596,20 @@ export class ArenaEngine {
       this.spawnLandingBurst(new THREE.Vector3(bossTile.x, 0.34, bossTile.z), 0xef4444);
       this.spawnLandingBurst(new THREE.Vector3(bossTile.x, 0.34, bossTile.z), 0xfacc15);
 
-      // Reveal the uploaded King GLB as a temporary level-100 boss centerpiece.
-      // It is loaded only when the encounter begins, never during normal board play.
+      // Load a different uploaded boss GLB for each 20-level showdown.
+      // These heavyweight models are loaded only for boss encounters.
       try {
-        const gltf = await this.tokenGltfLoader.loadAsync('/assets/board/cards-events/special-cards/King.glb');
+        const bossModelByLevel: Record<number, string> = {
+          20: 'King.glb',
+          40: 'Executioner.glb',
+          60: '18_WaterDragon.glb',
+          80: 'LightningWizard.glb',
+          100: '24_Element_Dark.glb',
+        };
+        const bossModelFile = bossModelByLevel[bossTileNumber] ?? 'King.glb';
+        const gltf = await this.tokenGltfLoader.loadAsync(
+          `/assets/board/cards-events/special-cards/${bossModelFile}`
+        );
         if (this.disposed) return;
         const boss = cloneSkeleton(gltf.scene);
         boss.traverse((object) => {
@@ -3652,14 +3662,18 @@ export class ArenaEngine {
 
           this.tempEffects.push({
             age: 0,
-            duration: 5.2,
+            // Keep the summoned boss in the arena for the full match; it is
+            // disposed automatically when the level is rebuilt or the effect expires.
+            duration: 240,
             onUpdate: (t, delta) => {
-              normalized.position.y = 0.38 + Math.sin(t * Math.PI) * 0.9;
-              normalized.rotation.y += delta * 0.42;
-              const reveal = Math.min(1, t * 4.5);
-              const pulse = 1 + Math.sin(t * Math.PI * 8) * 0.025;
+              const elapsed = t * 240;
+              const entrance = Math.max(0, 1 - elapsed / 1.45);
+              normalized.position.y = 0.38 + entrance * 0.9 + Math.sin(elapsed * 1.9) * 0.075;
+              normalized.rotation.y += delta * 0.18;
+              const reveal = Math.min(1, elapsed * 4.5);
+              const pulse = 1 + Math.sin(elapsed * 3.2) * 0.012;
               normalized.scale.setScalar(fit * 0.72 * reveal * pulse);
-              if (mixer && attackClip && !bossAttackTriggered && t >= 1.25) {
+              if (mixer && attackClip && !bossAttackTriggered && elapsed >= 1.25) {
                 const nextAction = mixer.clipAction(attackClip);
                 activeBossAction?.fadeOut(0.12);
                 nextAction.reset().setLoop(THREE.LoopOnce, 1);
@@ -3667,7 +3681,7 @@ export class ArenaEngine {
                 nextAction.fadeIn(0.12).play();
                 activeBossAction = nextAction;
                 bossAttackTriggered = true;
-              } else if (mixer && idleClip && bossAttackTriggered && !bossReturnTriggered && t >= 3.5) {
+              } else if (mixer && idleClip && bossAttackTriggered && !bossReturnTriggered && elapsed >= 3.5) {
                 const nextAction = mixer.clipAction(idleClip);
                 activeBossAction?.fadeOut(0.18);
                 nextAction.reset().fadeIn(0.18).play();
