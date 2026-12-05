@@ -110,7 +110,7 @@ export interface LevelTheme {
   rimLightHex: number;
   particleHex: number;
   accentCss: string;
-  sceneryStyle: 'savanna' | 'comic' | 'canyon' | 'crystal' | 'arcade' | 'volcanic';
+  sceneryStyle: 'savanna' | 'comic' | 'canyon' | 'crystal' | 'arcade' | 'volcanic' | 'sky' | 'jungle' | 'temple' | 'village' | 'pirate' | 'aurora' | 'ruins';
 }
 
 export type LevelGroupTwistId =
