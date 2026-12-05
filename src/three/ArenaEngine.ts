@@ -345,7 +345,7 @@ export class ArenaEngine {
     this.setupLights();
     // Board meshes are authored on the XZ tabletop plane; keep the board horizontal.
     this.scene.add(this.environmentGroup);
-    this.environmentGroup.position.set(0, -0.15, -25);
+    this.environmentGroup.position.set(0, -0.02, -25);
     this.environmentGroup.visible = false;
     this.scene.add(this.boardGroup);
     this.scene.add(this.effectsGroup);
@@ -369,9 +369,9 @@ export class ArenaEngine {
     const halfTan = Math.tan(THREE.MathUtils.degToRad(21));
     if (aspect < 1) {
       const safeAspect = Math.max(0.42, aspect);
-      return Math.max(68, 15.1 / (halfTan * safeAspect));
+      return Math.max(73, 16.0 / (halfTan * safeAspect));
     }
-    return Math.max(39.4, 15.05 / halfTan);
+    return Math.max(42, 15.9 / halfTan);
   }
 
   private setupLights() {
@@ -892,7 +892,7 @@ export class ArenaEngine {
         const isRoyalFlag = theme.sceneryStyle === 'arcade' && index >= 4;
         const isRoyalArchitecture = theme.sceneryStyle === 'arcade' && index >= 2 && index < 4;
         const targetSize = isRoyalFlag ? 4.4 : isRoyalArchitecture ? 7.2 : index < 2 ? 9.5 : 6.2;
-        const fitScale = Math.min(1, targetSize / maxDimension);
+        const fitScale = Math.min(2.1, targetSize / maxDimension);
         const side = index % 2 === 0 ? -18.2 : 18.2;
         const depth = index < 2 ? 0 : -6.2 - Math.floor((index - 2) / 2) * 2.4;
         model.scale.setScalar(fitScale);
