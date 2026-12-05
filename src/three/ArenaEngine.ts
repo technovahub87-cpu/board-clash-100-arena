@@ -535,7 +535,7 @@ export class ArenaEngine {
     crest.name = 'crest';
 
     piece.add(base1, base2, armor, shL, shR, helm, visor, hornL, hornR, crest);
-    piece.scale.setScalar(1.38);
+    piece.scale.setScalar(1.58);
     return piece;
   }
 
@@ -574,7 +574,7 @@ export class ArenaEngine {
     const normalized = new THREE.Group();
     normalized.add(piece);
     // Shared animal-token size standard; feet stay on the board plane.
-    normalized.scale.setScalar(2.75 / height);
+    normalized.scale.setScalar(3.05 / height);
     normalized.position.y = 0;
     // 3/4 presentation: reveal the animal's body, mane and tail from the board camera.
     normalized.rotation.y = THREE.MathUtils.degToRad(40);
@@ -1047,13 +1047,13 @@ export class ArenaEngine {
         const topMat = new THREE.MeshPhysicalMaterial({
           map: tex,
           color: 0xffffff,
-          roughness: isMud ? 0.78 : isGoldEnamel ? 0.58 : isSpecial ? 0.62 : 0.58,
-          metalness: isMud ? 0.04 : isGoldEnamel ? 0.22 : isSpecial ? 0.14 : 0.12,
-          envMapIntensity: isMud ? 0.08 : isGoldEnamel ? 0.12 : isSpecial ? 0.10 : 0.10,
-          clearcoat: isMud ? 0.02 : isGoldEnamel ? 0.16 : isSpecial ? 0.14 : 0.12,
-          clearcoatRoughness: 0.52,
+          roughness: isMud ? 0.72 : isGoldEnamel ? 0.28 : isSpecial ? 0.34 : 0.3,
+          metalness: isMud ? 0.06 : isGoldEnamel ? 0.62 : isSpecial ? 0.42 : 0.32,
+          envMapIntensity: isMud ? 0.12 : isGoldEnamel ? 0.78 : isSpecial ? 0.62 : 0.52,
+          clearcoat: isMud ? 0.03 : isGoldEnamel ? 0.9 : isSpecial ? 0.78 : 0.72,
+          clearcoatRoughness: 0.16,
           emissive: isSpecial ? accentHex : 0x000000,
-          emissiveIntensity: isMud ? 0.01 : isSpecial ? 0.012 : 0,
+          emissiveIntensity: isMud ? 0.01 : isSpecial ? 0.055 : 0,
           polygonOffset: true,
           polygonOffsetFactor: -1,
           polygonOffsetUnits: -1,
