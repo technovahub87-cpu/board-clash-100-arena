@@ -2404,6 +2404,68 @@ export class ArenaEngine {
         this.portalPulsePos.set(tile.x, 0, tile.z);
       }
 
+      // The uploaded Water Dragon appears as the guardian of a portal launch.
+      // Lazy loading keeps this heavyweight creature out of normal board startup.
+      try {
+        const dragonGltf = await this.tokenGltfLoader.loadAsync('/assets/board/cards-events/special-cards/18_WaterDragon.glb');
+        if (this.disposed) return;
+        const dragon = cloneSkeleton(dragonGltf.scene);
+        dragon.traverse((object) => {
+          const mesh = object as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          mesh.geometry = mesh.geometry.clone();
+          mesh.material = Array.isArray(mesh.material)
+            ? mesh.material.map((material) => material.clone())
+            : mesh.material.clone();
+          mesh.castShadow = true;
+        });
+        const dragonBounds = new THREE.Box3().setFromObject(dragon);
+        const dragonSize = dragonBounds.getSize(new THREE.Vector3());
+        const dragonCenter = dragonBounds.getCenter(new THREE.Vector3());
+        const dragonMax = Math.max(dragonSize.x, dragonSize.y, dragonSize.z, 0.001);
+        const dragonFit = 2.8 / dragonMax;
+        dragon.scale.setScalar(dragonFit);
+        dragon.position.set(
+          pos.x - dragonCenter.x * dragonFit,
+          pos.y + 1.25 - dragonBounds.min.y * dragonFit,
+          pos.z - dragonCenter.z * dragonFit
+        );
+        dragon.rotation.y = Math.PI * 0.5;
+        this.effectsGroup.add(dragon);
+        this.tempEffects.push({
+          age: 0,
+          duration: 2.5,
+          onUpdate: (t, delta) => {
+            dragon.position.y += Math.sin(t * Math.PI) * delta * 0.7;
+            dragon.rotation.y += delta * 0.55;
+            const fade = t > 0.72 ? Math.max(0, (1 - t) / 0.28) : 1;
+            dragon.traverse((object) => {
+              const mesh = object as THREE.Mesh;
+              if (!mesh.isMesh) return;
+              const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+              materials.forEach((material) => {
+                if ('transparent' in material) {
+                  material.transparent = true;
+                  material.opacity = fade;
+                }
+              });
+            });
+          },
+          onDispose: () => {
+            this.effectsGroup.remove(dragon);
+            dragon.traverse((object) => {
+              const mesh = object as THREE.Mesh;
+              if (!mesh.isMesh) return;
+              mesh.geometry.dispose();
+              const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+              materials.forEach((material) => material.dispose());
+            });
+          },
+        });
+      } catch {
+        // The portal's built-in rings remain as a safe fallback.
+      }
+
       const grp = new THREE.Group();
       grp.position.set(pos.x, pos.y + 0.1, pos.z);
       this.effectsGroup.add(grp);
@@ -2538,6 +2600,55 @@ export class ArenaEngine {
       await this.waitMs(2400);
       this.clearCameraFocus();
       return;
+    }
+
+    // A short-lived Fireball GLB makes the unshielded trap feel like an actual strike.
+    try {
+      const fireGltf = await this.tokenGltfLoader.loadAsync('/assets/board/cards-events/Fireball.glb');
+      if (this.disposed) return;
+      const fireball = cloneSkeleton(fireGltf.scene);
+      fireball.traverse((object) => {
+        const mesh = object as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        mesh.geometry = mesh.geometry.clone();
+        mesh.material = Array.isArray(mesh.material)
+          ? mesh.material.map((material) => material.clone())
+          : mesh.material.clone();
+      });
+      const fireBounds = new THREE.Box3().setFromObject(fireball);
+      const fireSize = fireBounds.getSize(new THREE.Vector3());
+      const fireCenter = fireBounds.getCenter(new THREE.Vector3());
+      const fireMax = Math.max(fireSize.x, fireSize.y, fireSize.z, 0.001);
+      const fireFit = 1.8 / fireMax;
+      fireball.scale.setScalar(fireFit);
+      fireball.position.set(
+        pos.x - fireCenter.x * fireFit,
+        pos.y + 2.4 - fireCenter.y * fireFit,
+        pos.z - fireCenter.z * fireFit
+      );
+      this.effectsGroup.add(fireball);
+      this.tempEffects.push({
+        age: 0,
+        duration: 1.65,
+        onUpdate: (t, delta) => {
+          fireball.position.y -= delta * 1.25;
+          fireball.position.x += Math.sin(t * Math.PI * 2) * delta * 0.45;
+          fireball.rotation.y += delta * 3.8;
+          fireball.scale.setScalar(fireFit * (0.7 + Math.sin(t * Math.PI) * 0.5));
+        },
+        onDispose: () => {
+          this.effectsGroup.remove(fireball);
+          fireball.traverse((object) => {
+            const mesh = object as THREE.Mesh;
+            if (!mesh.isMesh) return;
+            mesh.geometry.dispose();
+            const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+            materials.forEach((material) => material.dispose());
+          });
+        },
+      });
+    } catch {
+      // Existing red rings and landing bursts remain as the fallback.
     }
 
     const grp = new THREE.Group();
