@@ -2710,6 +2710,56 @@ export class ArenaEngine {
     grp.position.set(pos.x, pos.y + 0.35, pos.z);
     this.effectsGroup.add(grp);
 
+    // Reveal the uploaded chest model above the tile while the reward particles orbit.
+    try {
+      const chestGltf = await this.tokenGltfLoader.loadAsync('/assets/board/scene-decor/props/Chest.glb');
+      if (this.disposed) return;
+      const rewardChest = cloneSkeleton(chestGltf.scene);
+      rewardChest.traverse((object) => {
+        const mesh = object as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        mesh.geometry = mesh.geometry.clone();
+        mesh.material = Array.isArray(mesh.material)
+          ? mesh.material.map((material) => material.clone())
+          : mesh.material.clone();
+        mesh.castShadow = true;
+      });
+      const chestBounds = new THREE.Box3().setFromObject(rewardChest);
+      const chestSize = chestBounds.getSize(new THREE.Vector3());
+      const chestCenter = chestBounds.getCenter(new THREE.Vector3());
+      const chestMax = Math.max(chestSize.x, chestSize.y, chestSize.z, 0.001);
+      const chestFit = 1.65 / chestMax;
+      rewardChest.scale.setScalar(chestFit);
+      rewardChest.position.set(
+        pos.x - chestCenter.x * chestFit,
+        pos.y + 0.5 - chestBounds.min.y * chestFit,
+        pos.z - chestCenter.z * chestFit
+      );
+      this.effectsGroup.add(rewardChest);
+      this.tempEffects.push({
+        age: 0,
+        duration: 3.2,
+        onUpdate: (t, delta) => {
+          rewardChest.position.y += Math.sin(t * Math.PI) * delta * 0.48;
+          rewardChest.rotation.y += delta * 0.32;
+          const revealScale = chestFit * (0.72 + Math.min(1, t * 5) * 0.28);
+          rewardChest.scale.setScalar(revealScale);
+        },
+        onDispose: () => {
+          this.effectsGroup.remove(rewardChest);
+          rewardChest.traverse((object) => {
+            const mesh = object as THREE.Mesh;
+            if (!mesh.isMesh) return;
+            mesh.geometry.dispose();
+            const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+            materials.forEach((material) => material.dispose());
+          });
+        },
+      });
+    } catch {
+      // Keep the existing orbital coin/gem reward effect if the optional model fails.
+    }
+
     const orbGeo = new THREE.OctahedronGeometry(0.22, 0);
     const orbMat = new THREE.MeshBasicMaterial({
       color: 0xfacc15,
