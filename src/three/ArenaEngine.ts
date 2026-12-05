@@ -747,28 +747,40 @@ export class ArenaEngine {
       savanna: [
         '/assets/board/scene-decor/nature/tree_A.glb',
         '/assets/board/scene-decor/nature/rock-cluster-01.glb',
+        '/assets/board/scene-decor/nature/tree_oak.glb',
+        '/assets/board/scene-decor/nature/bush_large.glb',
       ],
       comic: [
         '/assets/board/scene-decor/ruins-details/ruined-wall.glb',
         '/assets/board/scene-decor/ruins-details/broken-column.glb',
+        '/assets/board/scene-decor/ruins-details/Statue_Fox.glb',
+        '/assets/board/scene-decor/ruins-details/stone-lantern.glb',
       ],
       canyon: [
         '/assets/board/scene-decor/nature/Mountain_A.glb',
         '/assets/board/scene-decor/nature/Rock_A.glb',
+        '/assets/board/scene-decor/nature/dead_tree_1.glb',
+        '/assets/board/scene-decor/nature/rock_large.glb',
       ],
       crystal: [
         '/assets/board/scene-decor/nature/Mountain_A.glb',
         '/assets/board/scene-decor/nature/pine-tree-01.glb',
+        '/assets/board/scene-decor/nature/tree_birch.glb',
+        '/assets/board/scene-decor/nature/rock_large.glb',
       ],
       arcade: [
         '/assets/board/scene-decor/medieval-kingdom/Castle_Blue.glb',
         '/assets/board/scene-decor/medieval-kingdom/Tower_A.glb',
+        '/assets/board/scene-decor/medieval-kingdom/Church.glb',
+        '/assets/board/scene-decor/medieval-kingdom/Wall_Gate.glb',
         '/assets/board/scene-decor/medieval-kingdom/flag_blue.glb',
         '/assets/board/scene-decor/medieval-kingdom/flag_gothic.glb',
       ],
       volcanic: [
         '/assets/board/scene-decor/ruins-details/ruined-wall.glb',
         '/assets/board/scene-decor/ruins-details/stone-lantern.glb',
+        '/assets/board/scene-decor/ruins-details/rubble-pile.glb',
+        '/assets/board/scene-decor/ruins-details/tourch.glb',
       ],
     };
     const paths = sceneryByStyle[theme.sceneryStyle] ?? sceneryByStyle.arcade;
@@ -811,10 +823,12 @@ export class ArenaEngine {
         const size = bounds.getSize(new THREE.Vector3());
         const center = bounds.getCenter(new THREE.Vector3());
         const maxDimension = Math.max(size.x, size.y, size.z, 0.001);
-        const isRoyalFlag = theme.sceneryStyle === 'arcade' && index >= 2;
-        const fitScale = Math.min(1, (isRoyalFlag ? 4.4 : 9.5) / maxDimension);
-        const side = index === 0 ? -18.2 : index === 1 ? 18.2 : index === 2 ? -15.4 : 15.4;
-        const depth = isRoyalFlag ? -5.5 : 0;
+        const isRoyalFlag = theme.sceneryStyle === 'arcade' && index >= 4;
+        const isRoyalArchitecture = theme.sceneryStyle === 'arcade' && index >= 2 && index < 4;
+        const targetSize = isRoyalFlag ? 4.4 : isRoyalArchitecture ? 7.2 : index < 2 ? 9.5 : 6.2;
+        const fitScale = Math.min(1, targetSize / maxDimension);
+        const side = index % 2 === 0 ? -18.2 : 18.2;
+        const depth = index < 2 ? 0 : -6.2 - Math.floor((index - 2) / 2) * 2.4;
         model.scale.setScalar(fitScale);
         model.position.set(
           side - center.x * fitScale,
@@ -3403,9 +3417,47 @@ export class ArenaEngine {
         // Keep the procedural boss intro if the optional King GLB cannot load.
       }
     }
-    this.focusOnTile(100, 9.6, 10.2);
-    await this.waitMs(1200);
-    if (!this.disposed) this.clearCameraFocus();
+    const bossTile = this.tiles[this.tiles.length - 1];
+    if (bossTile) {
+      const bossTarget = new THREE.Vector3(bossTile.x, 0.85, bossTile.z);
+      const mobileScale = this.camera.aspect < 1.2 ? 1.12 : 1;
+      await this.runCinematicCameraShot(
+        bossTarget,
+        new THREE.Vector3(bossTile.x, 9.2 * mobileScale, bossTile.z + 13.2 * mobileScale),
+        850
+      );
+      if (this.disposed) return;
+      await this.runCinematicCameraShot(
+        bossTarget,
+        new THREE.Vector3(bossTile.x + 9.5 * mobileScale, 7.4 * mobileScale, bossTile.z + 9.5 * mobileScale),
+        950
+      );
+      if (this.disposed) return;
+      await this.runCinematicCameraShot(
+        new THREE.Vector3(0, 0.3, 0),
+        new THREE.Vector3(0, this.computeCameraDistance(this.camera.aspect) * 0.22, this.computeCameraDistance(this.camera.aspect) * 0.976),
+        700
+      );
+    }
+  }
+
+  public async playDefeatZoom(owner: TurnOwner = 'rival'): Promise<void> {
+    const tileNum = owner === 'player' ? this.playerState.tile : this.rivalState.tile;
+    const pos = this.getTileSurfacePos(Math.max(1, tileNum), owner);
+    this.spawnLandingBurst(pos, 0xf43f5e);
+    this.spawnLandingBurst(pos, 0x7f1d1d);
+    const mobileScale = this.camera.aspect < 1.2 ? 1.16 : 1;
+    await this.runCinematicCameraShot(
+      new THREE.Vector3(pos.x, pos.y + 0.65, pos.z),
+      new THREE.Vector3(pos.x + 8.5 * mobileScale, pos.y + 7.2 * mobileScale, pos.z + 11.5 * mobileScale),
+      850
+    );
+    if (this.disposed) return;
+    await this.runCinematicCameraShot(
+      new THREE.Vector3(0, 0.3, 0),
+      new THREE.Vector3(0, this.computeCameraDistance(this.camera.aspect) * 0.22, this.computeCameraDistance(this.camera.aspect) * 0.976),
+      900
+    );
   }
 
   private async runCinematicCameraShot(
