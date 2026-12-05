@@ -1845,6 +1845,11 @@ export class ArenaEngine {
       ringHex,
       0.38
     );
+    if (owner === 'player') {
+      // Six small rising gem sparks follow the lion's landing path and remain
+      // readable for just over a second without flooding the mobile renderer.
+      this.playSparkleMoment(owner, toTile, ringHex);
+    }
 
     await this.waitMs(durationMs);
     if (!this.disposed) {
