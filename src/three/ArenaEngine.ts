@@ -348,7 +348,7 @@ export class ArenaEngine {
     this.setupLights();
     // Board meshes are authored on the XZ tabletop plane; keep the board horizontal.
     this.scene.add(this.environmentGroup);
-    this.environmentGroup.position.set(0, -0.02, -25);
+    this.environmentGroup.position.set(0, -0.02, 0);
     this.environmentGroup.visible = false;
     this.scene.add(this.boardGroup);
     this.scene.add(this.effectsGroup);
@@ -892,17 +892,27 @@ export class ArenaEngine {
         const size = bounds.getSize(new THREE.Vector3());
         const center = bounds.getCenter(new THREE.Vector3());
         const maxDimension = Math.max(size.x, size.y, size.z, 0.001);
-        const isRoyalFlag = theme.sceneryStyle === 'arcade' && index >= 4;
-        const isRoyalArchitecture = theme.sceneryStyle === 'arcade' && index >= 2 && index < 4;
-        const targetSize = isRoyalFlag ? 4.4 : isRoyalArchitecture ? 7.2 : index < 2 ? 9.5 : 6.2;
+        const isRoyalFlag = (theme.sceneryStyle === 'arcade' || theme.sceneryStyle === 'sky') && index >= 4;
+        const isRoyalArchitecture = (theme.sceneryStyle === 'arcade' || theme.sceneryStyle === 'sky') && index >= 2 && index < 4;
+        const targetSize = isRoyalFlag ? 4.2 : isRoyalArchitecture ? 7.0 : index < 2 ? 8.4 : 5.8;
         const fitScale = Math.min(2.1, targetSize / maxDimension);
-        const side = index % 2 === 0 ? -18.2 : 18.2;
-        const depth = index < 2 ? 0 : -6.2 - Math.floor((index - 2) / 2) * 2.4;
+        // Place scenery as a deliberate perimeter set around the plinth, not
+        // in a single distant row. This keeps the board framed on all sides.
+        const perimeter = [
+          { x: -18.5, z: 0, yaw: Math.PI / 2 },
+          { x: 18.5, z: 0, yaw: -Math.PI / 2 },
+          { x: -18.0, z: -17.0, yaw: Math.PI / 4 },
+          { x: 18.0, z: -17.0, yaw: -Math.PI / 4 },
+          { x: -18.0, z: 17.0, yaw: (3 * Math.PI) / 4 },
+          { x: 18.0, z: 17.0, yaw: -(3 * Math.PI) / 4 },
+        ];
+        const anchor = perimeter[index % perimeter.length];
         model.scale.setScalar(fitScale);
+        model.rotation.y = anchor.yaw;
         model.position.set(
-          side - center.x * fitScale,
+          anchor.x - center.x * fitScale,
           -bounds.min.y * fitScale,
-          depth - center.z * fitScale
+          anchor.z - center.z * fitScale
         );
         this.environmentGroup.add(model);
       });
@@ -1755,7 +1765,14 @@ export class ArenaEngine {
 
     await this.waitMs(durationMs);
     if (!this.disposed) {
-      this.spawnLandingBurst(state.endPos, ringHex);
+      // A longer, wider landing ripple gives each player hop a readable
+      // touchdown cue on mobile instead of a flash that vanishes instantly.
+      this.spawnLandingBurst(state.endPos, ringHex, 0.72);
+      this.spawnLandingBurst(
+        new THREE.Vector3(state.endPos.x, state.endPos.y + 0.015, state.endPos.z),
+        0xfbbf24,
+        0.58
+      );
     }
   }
 
@@ -3789,8 +3806,8 @@ export class ArenaEngine {
     await this.waitMs(1600);
     this.clearCameraFocus();
   }
-  public spawnLandingBurst(pos: THREE.Vector3, colorHex: number) {
-    const geo = new THREE.RingGeometry(0.42, 0.66, 28);
+  public spawnLandingBurst(pos: THREE.Vector3, colorHex: number, duration = 0.45) {
+    const geo = new THREE.RingGeometry(0.42, 0.66, 32);
     geo.rotateX(-Math.PI / 2);
     const mat = new THREE.MeshBasicMaterial({
       color: colorHex,
@@ -3802,7 +3819,7 @@ export class ArenaEngine {
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(pos.x, pos.y + 0.04, pos.z);
     this.effectsGroup.add(mesh);
-    this.ringBursts.push({ mesh, material: mat, age: 0, duration: 0.45 });
+    this.ringBursts.push({ mesh, material: mat, age: 0, duration });
   }
 
   public playMiniGameBackdropPulse(accentHex = 0xf59e0b) {
