@@ -1785,7 +1785,9 @@ export class ArenaEngine {
     const tokenPos = owner === 'player' ? this.playerToken.position : this.rivalToken.position;
     this.diceAnim.anchorPos.set(
       THREE.MathUtils.clamp(tokenPos.x + 1.18, -12.2, 12.2),
-      tokenPos.y + 0.35,
+      // The die is 1.22 units tall; keep its lower face clearly above the
+      // 0.38-unit tile surface throughout the roll and landing animation.
+      Math.max(tokenPos.y + 0.98, 1.42),
       tokenPos.z + 1.35
     );
     activeDice.position.copy(this.diceAnim.anchorPos);
@@ -3571,6 +3573,16 @@ export class ArenaEngine {
     this.spawnLandingBurst(pos, 0xfacc15);
     await this.waitMs(1600);
     if (!this.disposed) this.clearCameraFocus();
+  }
+
+  public playBossCombatImpact(tileNumber: number, colorHex = 0xfbbf24, strength = 1) {
+    const tile = this.tiles[Math.max(0, Math.min(this.tiles.length - 1, tileNumber - 1))];
+    if (!tile || this.disposed) return;
+    const pos = new THREE.Vector3(tile.x, 0.42, tile.z);
+    this.spawnLandingBurst(pos, colorHex, 0.82);
+    this.spawnLandingBurst(new THREE.Vector3(tile.x, 0.46, tile.z), 0xffffff, 0.48);
+    this.playSparkleMoment('player', tileNumber, colorHex);
+    if (strength >= 2) this.spawnConfettiBurst(pos, 14);
   }
 
   public async playBossIntroZoom(): Promise<void> {
