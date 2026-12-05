@@ -481,6 +481,20 @@ export const GameHUD: React.FC<GameHUDProps> = ({
         </button>
 
         {isBossLevel && (
+          <div className="astra-boss-mini-hud">
+            <div className="flex items-center justify-between gap-1 text-[9px] font-black uppercase tracking-wide">
+              <span className="truncate text-rose-200">{bossName}</span>
+              <span className="shrink-0 text-rose-100">{bossHealth}</span>
+            </div>
+            <div className="astra-boss-health-track"><span className="astra-boss-health-fill" style={{ width: `${bossHealth}%` }} /></div>
+            <div className="mt-1 flex items-center justify-between text-[8px] font-bold text-cyan-200">
+              <span>HERO HP</span><span>{playerHealth}</span>
+            </div>
+            <div className="astra-hero-health-track"><span style={{ width: `${playerHealth}%` }} /></div>
+          </div>
+        )}
+
+        {isBossLevel && (
           <button
             type="button"
             onClick={onBossStrike}
