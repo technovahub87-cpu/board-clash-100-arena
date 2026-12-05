@@ -1493,6 +1493,9 @@ export default function App() {
         }
       } else {
         soundEngine.playDefeat();
+        // A separate loss camera language: isolate the rival's finish, then
+        // pull back to the full arena before the result panel takes over.
+        void engineRef.current?.playDefeatZoom('rival');
       }
       if (isWin || isBossLevel) {
         recordMissionProgress('boss_or_challenge', 1);
