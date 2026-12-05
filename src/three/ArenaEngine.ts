@@ -720,6 +720,12 @@ export class ArenaEngine {
       environment.traverse((object) => {
         const mesh = object as THREE.Mesh;
         if (!mesh.isMesh) return;
+        // Clone per-instance GPU resources so switching worlds cannot dispose
+        // geometry/materials still held by the cached GLTF template.
+        mesh.geometry = mesh.geometry.clone();
+        const sourceMaterials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        const clonedMaterials = sourceMaterials.map((material) => material.clone());
+        mesh.material = Array.isArray(mesh.material) ? clonedMaterials : clonedMaterials[0];
         mesh.castShadow = false;
         mesh.receiveShadow = false;
         mesh.frustumCulled = true;
