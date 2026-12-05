@@ -3442,7 +3442,7 @@ export class ArenaEngine {
   }
 
   public async playDefeatZoom(owner: TurnOwner = 'rival'): Promise<void> {
-    const tileNum = owner === 'player' ? this.playerState.tile : this.rivalState.tile;
+    const tileNum = owner === 'player' ? this.playerState.currentTile : this.rivalState.currentTile;
     const pos = this.getTileSurfacePos(Math.max(1, tileNum), owner);
     this.spawnLandingBurst(pos, 0xf43f5e);
     this.spawnLandingBurst(pos, 0x7f1d1d);
