@@ -264,6 +264,7 @@ export class ArenaEngine {
   private portalPulseTimer = 0;
   private portalPulsePos = new THREE.Vector3();
   private currentTheme: LevelTheme | null = null;
+  private activeBossModel: THREE.Group | null = null;
   private contactShadowTex: THREE.CanvasTexture;
   private resizeObserver: ResizeObserver;
   private onContextLost?: () => void;
@@ -3583,6 +3584,28 @@ export class ArenaEngine {
     this.spawnLandingBurst(new THREE.Vector3(tile.x, 0.46, tile.z), 0xffffff, 0.48);
     this.playSparkleMoment('player', tileNumber, colorHex);
     if (strength >= 2) this.spawnConfettiBurst(pos, 14);
+    if (this.activeBossModel && tileNumber === this.currentTheme?.id) {
+      const boss = this.activeBossModel;
+      const basePosition = boss.position.clone();
+      const baseRotation = boss.rotation.z;
+      const baseScale = boss.scale.clone();
+      this.tempEffects.push({
+        age: 0,
+        duration: 0.72,
+        onUpdate: (t) => {
+          const impact = Math.sin(t * Math.PI);
+          boss.position.x = basePosition.x + Math.sin(t * Math.PI * 5) * 0.2 * (1 - t);
+          boss.position.y = basePosition.y + impact * 0.18;
+          boss.rotation.z = baseRotation + Math.sin(t * Math.PI * 4) * 0.075 * (1 - t);
+          boss.scale.copy(baseScale).multiplyScalar(1 - impact * 0.055);
+        },
+        onDispose: () => {
+          boss.position.copy(basePosition);
+          boss.rotation.z = baseRotation;
+          boss.scale.copy(baseScale);
+        },
+      });
+    }
   }
 
   public async playBossIntroZoom(): Promise<void> {
@@ -3644,6 +3667,7 @@ export class ArenaEngine {
           normalized.scale.setScalar(fit * 0.72);
           normalized.rotation.y = Math.PI * 0.18;
           this.effectsGroup.add(normalized);
+          this.activeBossModel = normalized;
 
           const mixer = gltf.animations.length
             ? new THREE.AnimationMixer(boss)
@@ -3692,6 +3716,7 @@ export class ArenaEngine {
             },
             onDispose: () => {
               this.effectsGroup.remove(normalized);
+              if (this.activeBossModel === normalized) this.activeBossModel = null;
               mixer?.stopAllAction();
               boss.traverse((object) => {
                 const mesh = object as THREE.Mesh;
