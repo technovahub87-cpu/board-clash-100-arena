@@ -740,6 +740,14 @@ export class ArenaEngine {
   public loadLevel(tiles: TileData[], theme: LevelTheme) {
     this.tiles = tiles;
     this.currentTheme = theme;
+    // Each ten-level world gets its own cinematic lighting palette.
+    this.keyLight.color.setHex(theme.keyLightHex);
+    this.keyLight.intensity = theme.keyLightIntensity;
+    this.hemiLight.color.setHex(theme.hemiSkyHex);
+    this.hemiLight.groundColor.setHex(theme.hemiGroundHex);
+    this.hemiLight.intensity = 1.08;
+    this.rimLight.color.setHex(theme.rimLightHex);
+    this.rimLight.intensity = 0.96;
     this.applyCleanBackground(theme.id);
     this.loadWorldEnvironment(theme);
     this.rebuildBoardMeshes(tiles, theme);
@@ -857,6 +865,41 @@ export class ArenaEngine {
     this.clearGroupChildren(this.environmentGroup);
     this.environmentGroup.visible = false;
 
+    // A continuous themed ground plane ties the scenery and board into one
+    // arena instead of leaving imported props suspended against empty space.
+    const groundMaterial = new THREE.MeshStandardMaterial({
+      color: theme.groundHex,
+      roughness: 0.9,
+      metalness: 0.08,
+      envMapIntensity: 0.28,
+    });
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(92, 92), groundMaterial);
+    ground.name = 'themed-world-ground';
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -0.68;
+    ground.receiveShadow = true;
+    this.environmentGroup.add(ground);
+
+    // Low-contrast concentric arena inlays add scale and depth without
+    // competing with the 1–100 play path.
+    const inlayMaterial = new THREE.MeshBasicMaterial({
+      color: theme.deckRimHex,
+      transparent: true,
+      opacity: 0.22,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    [24, 31, 39].forEach((radius, index) => {
+      const inlay = new THREE.Mesh(
+        new THREE.RingGeometry(radius - 0.045, radius + 0.045, 128),
+        inlayMaterial
+      );
+      inlay.rotation.x = -Math.PI / 2;
+      inlay.position.y = -0.665 + index * 0.001;
+      inlay.name = 'world-arena-inlay';
+      this.environmentGroup.add(inlay);
+    });
+
     Promise.all(paths.map((path) => {
       let promise = this.environmentAssetPromises.get(path);
       if (!promise) {
@@ -914,6 +957,39 @@ export class ArenaEngine {
           -bounds.min.y * fitScale,
           anchor.z - center.z * fitScale
         );
+
+        // Every landmark sits on a matching low stone dais. The top is aligned
+        // with the model's feet so trees, ruins and towers feel physically planted.
+        const daisRadius = Math.max(2.35, Math.min(3.55, targetSize * 0.39));
+        const dais = new THREE.Mesh(
+          new THREE.CylinderGeometry(daisRadius * 0.92, daisRadius, 0.22, 40, 1),
+          new THREE.MeshPhysicalMaterial({
+            color: theme.deckHex,
+            roughness: 0.42,
+            metalness: 0.48,
+            clearcoat: 0.62,
+            envMapIntensity: 0.55,
+          })
+        );
+        dais.name = 'scenery-grounded-stone-dais';
+        dais.position.set(anchor.x, -0.13, anchor.z);
+        dais.castShadow = true;
+        dais.receiveShadow = true;
+        this.environmentGroup.add(dais);
+
+        const daisTrim = new THREE.Mesh(
+          new THREE.TorusGeometry(daisRadius * 0.88, 0.055, 8, 48),
+          new THREE.MeshStandardMaterial({
+            color: theme.deckRimHex,
+            emissive: theme.deckRimHex,
+            emissiveIntensity: 0.16,
+            metalness: 0.82,
+            roughness: 0.24,
+          })
+        );
+        daisTrim.rotation.x = Math.PI / 2;
+        daisTrim.position.set(anchor.x, -0.012, anchor.z);
+        this.environmentGroup.add(daisTrim);
         this.environmentGroup.add(model);
       });
       this.environmentGroup.visible = this.environmentGroup.children.length > 0;
@@ -1388,8 +1464,8 @@ export class ArenaEngine {
           envMapIntensity: isMud ? 0.18 : isGoldEnamel ? 1.08 : isSpecial ? 0.98 : 0.88,
           clearcoat: isMud ? 0.08 : isGoldEnamel ? 1.0 : isSpecial ? 0.98 : 0.96,
           clearcoatRoughness: 0.16,
-          emissive: isSpecial ? accentHex : 0x000000,
-          emissiveIntensity: isMud ? 0.015 : isSpecial ? 0.11 : 0.012,
+          emissive: isSpecial ? accentHex : theme.gridLineHex,
+          emissiveIntensity: isMud ? 0.02 : isSpecial ? 0.18 : 0.035,
           polygonOffset: true,
           polygonOffsetFactor: -1,
           polygonOffsetUnits: -1,
@@ -1760,8 +1836,15 @@ export class ArenaEngine {
     state.endPos.copy(this.getTileSurfacePos(toTile, owner));
     state.progress = 0;
     state.duration = durationMs / 1000;
-    state.arcHeight = 0.92;
+    state.arcHeight = 1.08;
     state.isMoving = true;
+    // A soft take-off ring makes each hop read as a deliberate movement,
+    // while the landing rings below provide the brighter impact cue.
+    this.spawnLandingBurst(
+      new THREE.Vector3(state.startPos.x, state.startPos.y + 0.02, state.startPos.z),
+      ringHex,
+      0.38
+    );
 
     await this.waitMs(durationMs);
     if (!this.disposed) {
@@ -3891,7 +3974,9 @@ export class ArenaEngine {
         state.curve.getPoint(eased, _vec3A);
         token.position.copy(_vec3A);
       } else {
-        const eased = 1 - Math.pow(1 - t, 2.2);
+        // Smoothstep gives the hop a softer take-off and touchdown instead
+        // of the abrupt easing that can make the lion look like it is sliding.
+        const eased = t * t * (3 - 2 * t);
         _vec3A.lerpVectors(state.startPos, state.endPos, eased);
         _vec3A.y += Math.sin(t * Math.PI) * state.arcHeight;
         token.position.copy(_vec3A);
@@ -3912,7 +3997,8 @@ export class ArenaEngine {
         state.curve = null;
         state.bouncePhase = 1;
         token.position.copy(state.endPos);
-        token.rotation.x = 0;
+        token.rotation.set(0, 0, 0);
+        token.scale.set(1, 1, 1);
         if (state.funnyMode === 'boing_flip') {
           state.funnyMode = 'none';
           state.funnyTimer = 0;
