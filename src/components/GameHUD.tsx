@@ -271,7 +271,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
                 title="Re-center 1-100 Board View"
               >
                 <Maximize2 className="h-3 w-3 text-cyan-300 shrink-0" />
-                <span className="truncate">Center</span>
+                <span className="truncate">Reset View</span>
               </button>
 
               <button
