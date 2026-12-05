@@ -712,8 +712,7 @@ export class ArenaEngine {
     this.tiles = tiles;
     this.currentTheme = theme;
     this.applyCleanBackground(theme.id);
-    // Do not place an uncomposed full-scene GLB behind the gameplay logo/board.
-    // The environment assets stay in the repository until they can be staged as a deliberate arena set.
+    this.loadWorldEnvironment(theme);
     this.rebuildBoardMeshes(tiles, theme);
     // Keep the perimeter silhouette clean: the imported arch kit contains
     // detached decorative pieces that read as floating corner blocks at phone scale.
@@ -731,64 +730,86 @@ export class ArenaEngine {
    * These are complete architectural scenes, not board-base or tile assets.
    * Only one is shown at a time and the 10x10 playable board stays untouched.
    */
-  private loadWorldEnvironment(level: number) {
-    const environmentPaths = [
-      '/assets/board/base/Model2.glb',
-      '/assets/board/base/Model.glb',
-      '/assets/board/base/Model1.glb',
-    ];
-    const worldIndex = Math.floor(Math.max(1, level - 1) / 10) % environmentPaths.length;
-    const assetPath = environmentPaths[worldIndex];
+  private loadWorldEnvironment(theme: LevelTheme) {
+    const sceneryByStyle: Record<LevelTheme['sceneryStyle'], string[]> = {
+      savanna: [
+        '/assets/board/scene-decor/nature/tree_A.glb',
+        '/assets/board/scene-decor/nature/rock-cluster-01.glb',
+      ],
+      comic: [
+        '/assets/board/scene-decor/ruins-details/ruined-wall.glb',
+        '/assets/board/scene-decor/ruins-details/broken-column.glb',
+      ],
+      canyon: [
+        '/assets/board/scene-decor/nature/Mountain_A.glb',
+        '/assets/board/scene-decor/nature/Rock_A.glb',
+      ],
+      crystal: [
+        '/assets/board/scene-decor/nature/Mountain_A.glb',
+        '/assets/board/scene-decor/nature/pine-tree-01.glb',
+      ],
+      arcade: [
+        '/assets/board/scene-decor/medieval-kingdom/Castle_Blue.glb',
+        '/assets/board/scene-decor/medieval-kingdom/Tower_A.glb',
+      ],
+      volcanic: [
+        '/assets/board/scene-decor/ruins-details/ruined-wall.glb',
+        '/assets/board/scene-decor/ruins-details/stone-lantern.glb',
+      ],
+    };
+    const paths = sceneryByStyle[theme.sceneryStyle] ?? sceneryByStyle.arcade;
     const requestId = ++this.environmentRequestId;
+    this.clearGroupChildren(this.environmentGroup);
     this.environmentGroup.visible = false;
 
-    let assetPromise = this.environmentAssetPromises.get(assetPath);
-    if (!assetPromise) {
-      assetPromise = this.tokenGltfLoader.loadAsync(assetPath).then((gltf) => gltf.scene);
-      this.environmentAssetPromises.set(assetPath, assetPromise);
-      assetPromise.catch((error) => {
-        this.environmentAssetPromises.delete(assetPath);
-        console.warn('Optional arena environment could not be loaded:', assetPath, error);
-      });
-    }
-
-    assetPromise.then((template) => {
+    Promise.all(paths.map((path) => {
+      let promise = this.environmentAssetPromises.get(path);
+      if (!promise) {
+        promise = this.tokenGltfLoader.loadAsync(path).then((gltf) => gltf.scene);
+        this.environmentAssetPromises.set(path, promise);
+        promise.catch((error) => {
+          this.environmentAssetPromises.delete(path);
+          console.warn('Optional level scenery could not be loaded:', path, error);
+        });
+      }
+      return promise.then((template) => ({ path, template })).catch(() => null);
+    })).then((loaded) => {
       if (this.disposed || requestId !== this.environmentRequestId) return;
+      loaded.forEach((entry, index) => {
+        if (!entry) return;
+        const model = entry.template.clone(true);
+        model.name = `level-${theme.id}-scenery-${index}`;
+        model.traverse((object) => {
+          const mesh = object as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          mesh.geometry = mesh.geometry.clone();
+          const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          const clones = materials.map((material) => material.clone());
+          mesh.material = Array.isArray(mesh.material) ? clones : clones[0];
+          mesh.castShadow = false;
+          mesh.receiveShadow = false;
+          mesh.frustumCulled = true;
+        });
 
-      this.clearGroupChildren(this.environmentGroup);
-      const environment = template.clone(true);
-      environment.name = `arena-scenery-level-${level}`;
-      environment.traverse((object) => {
-        const mesh = object as THREE.Mesh;
-        if (!mesh.isMesh) return;
-        // Clone per-instance GPU resources so switching worlds cannot dispose
-        // geometry/materials still held by the cached GLTF template.
-        mesh.geometry = mesh.geometry.clone();
-        const sourceMaterials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-        const clonedMaterials = sourceMaterials.map((material) => material.clone());
-        mesh.material = Array.isArray(mesh.material) ? clonedMaterials : clonedMaterials[0];
-        mesh.castShadow = false;
-        mesh.receiveShadow = false;
-        mesh.frustumCulled = true;
+        model.updateMatrixWorld(true);
+        const bounds = new THREE.Box3().setFromObject(model);
+        if (bounds.isEmpty()) return;
+        const size = bounds.getSize(new THREE.Vector3());
+        const center = bounds.getCenter(new THREE.Vector3());
+        const maxDimension = Math.max(size.x, size.y, size.z, 0.001);
+        const fitScale = Math.min(1, 9.5 / maxDimension);
+        const side = index === 0 ? -18.2 : 18.2;
+        model.scale.setScalar(fitScale);
+        model.position.set(
+          side - center.x * fitScale,
+          -bounds.min.y * fitScale - center.y * 0.0,
+          -center.z * fitScale
+        );
+        this.environmentGroup.add(model);
       });
-
-      environment.updateMatrixWorld(true);
-      const bounds = new THREE.Box3().setFromObject(environment);
-      if (bounds.isEmpty()) return;
-      const size = bounds.getSize(new THREE.Vector3());
-      const center = bounds.getCenter(new THREE.Vector3());
-      const horizontalSpan = Math.max(size.x, size.z, 0.001);
-      const fitScale = Math.min(1, 24 / horizontalSpan);
-      environment.scale.setScalar(fitScale);
-      environment.position.set(
-        -center.x * fitScale,
-        -bounds.min.y * fitScale,
-        -center.z * fitScale
-      );
-      this.environmentGroup.add(environment);
-      this.environmentGroup.visible = true;
+      this.environmentGroup.visible = this.environmentGroup.children.length > 0;
     }).catch(() => {
-      // The arena remains fully playable when an optional scenery asset is unavailable.
+      // Decorative scenery is optional; never block or replace the playable board.
     });
   }
 
