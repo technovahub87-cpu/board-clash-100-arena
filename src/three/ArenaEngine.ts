@@ -313,30 +313,33 @@ export class ArenaEngine {
     this.camera.position.set(0, initCamZ * 0.68, initCamZ * 0.733);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-    this.controls.enableDamping = false;
-    this.controls.enabled = false;
-    this.controls.dampingFactor = 0.08;
-    this.controls.minDistance = initCamZ;
-    this.controls.maxDistance = initCamZ;
-    this.controls.minPolarAngle = 0.12;
-    this.controls.maxPolarAngle = Math.PI / 2.25;
+    this.controls.enableDamping = true;
+    this.controls.enabled = true;
+    this.controls.dampingFactor = 0.075;
+    this.controls.minDistance = initCamZ * 0.72;
+    this.controls.maxDistance = initCamZ * 1.52;
+    // Keep the camera above the tabletop: the board can be inspected from
+    // shallow to steep angles without ever flipping underneath the arena.
+    this.controls.minPolarAngle = 0.28;
+    this.controls.maxPolarAngle = 1.22;
     this.controls.screenSpacePanning = false;
     this.controls.panSpeed = 0.95;
     this.controls.zoomSpeed = 0.45;
     this.controls.rotateSpeed = 0.7;
     this.controls.mouseButtons = {
-      LEFT: THREE.MOUSE.PAN,
+      LEFT: THREE.MOUSE.ROTATE,
       MIDDLE: THREE.MOUSE.DOLLY,
-      RIGHT: THREE.MOUSE.ROTATE,
+      RIGHT: THREE.MOUSE.PAN,
     };
     this.controls.touches = {
-      ONE: THREE.TOUCH.PAN,
+      ONE: THREE.TOUCH.ROTATE,
       TWO: THREE.TOUCH.DOLLY_PAN,
     };
 
     this.controls.addEventListener('start', () => {
       this.userInteracting = true;
       this.focusCam.active = false;
+      this.activeEventTileNum = null;
     });
 
     this.clock = new THREE.Clock();
@@ -1643,7 +1646,15 @@ export class ArenaEngine {
 
   public resetCameraView() {
     this.focusCam.active = false;
+    this.cinematicCam.active = false;
+    this.activeEventTileNum = null;
     this.userInteracting = false;
+    const distance = this.computeCameraDistance(this.camera.aspect);
+    this.controls.target.set(0, 0, 0);
+    this.camera.position.set(0, distance * 0.68, distance * 0.733);
+    this.camera.lookAt(0, 0, 0);
+    this.controls.enabled = true;
+    this.controls.update();
   }
 
   public focusOnTile(tileNum: number, heightOffset = 9.0, zOffset = 9.2) {
@@ -3576,6 +3587,10 @@ export class ArenaEngine {
         950
       );
       if (this.disposed) return;
+      // Give the boss reveal a readable cinematic hold before the camera
+      // returns to the full board; this remains short enough for mobile play.
+      await this.waitMs(1650);
+      if (this.disposed) return;
       await this.runCinematicCameraShot(
         new THREE.Vector3(0, 0.3, 0),
         new THREE.Vector3(0, this.computeCameraDistance(this.camera.aspect) * 0.68, this.computeCameraDistance(this.camera.aspect) * 0.733),
@@ -4059,7 +4074,7 @@ export class ArenaEngine {
   }
 
   private updateCameraFollow(delta: number) {
-    this.controls.enabled = false;
+    this.controls.enabled = !this.cinematicCam.active;
     if (this.cinematicCam.active) {
       this.cinematicCam.elapsed = Math.min(
         this.cinematicCam.duration,
@@ -4080,8 +4095,16 @@ export class ArenaEngine {
       this.camera.lookAt(_vec3B);
       return;
     }
+    // While the player is inspecting the arena, OrbitControls owns the camera.
+    // Do not overwrite its orbit or zoom with the automatic framing pass.
+    if (this.userInteracting) {
+      this.controls.enabled = true;
+      this.controls.update();
+      return;
+    }
+    this.controls.target.set(0, 0, 0);
     const camZ = this.computeCameraDistance(this.camera.aspect);
-    // Keep a restrained 3/4 perspective on every frame; do not flatten the arena back to a top-down view.
+    // Preserve the polished default 3/4 view whenever Reset View is selected.
     this.camera.position.set(0, camZ * 0.68, camZ * 0.733);
     this.camera.lookAt(0, 0, 0);
   }
