@@ -237,86 +237,65 @@ export function getTurnLimitForLevel(level: number): number {
 }
 
 export function getThemeForLevel(level: number): LevelTheme {
-  const safeLevel = Math.max(1, level);
-  const difficulty = getDifficultyForLevel(level);
+  const safeLevel = Math.max(1, Math.min(100, Math.floor(level)));
+  const difficulty = getDifficultyForLevel(safeLevel);
+  const base = LEVEL_THEMES[(safeLevel - 1) % LEVEL_THEMES.length];
 
-  // Levels 1–10 are one cohesive world: the Ancient Sky Kingdom.
-  // Later level visuals retain the existing six-theme rotation until their
-  // own arena art is approved and implemented.
-  const isAncientSkyKingdom = safeLevel <= 10;
-  const index = isAncientSkyKingdom
-    ? 4
-    : (safeLevel - 1) % LEVEL_THEMES.length;
-  const base = LEVEL_THEMES[index];
-  const cycle = Math.floor((safeLevel - 1) / 6);
+  // Ten authored worlds: every ten levels receives its own atmosphere,
+  // lighting palette and repository-backed environment asset family.
+  const worlds: Array<{
+    name: string; subtitle: string; style: LevelTheme['sceneryStyle'];
+    skyTop: string; skyBottom: string; bgHex: number; fogHex: number;
+    deckHex: number; rimHex: number; gridHex: number; groundHex: number;
+    tileHex: number; tileAltHex: number; tileBorderHex: number;
+    lightHex: number; hemiSkyHex: number; hemiGroundHex: number;
+    rimLightHex: number; particleHex: number; accentCss: string;
+  }> = [
+    { name: 'Ancient Sky Kingdom', subtitle: 'Floating Citadels · Celestial Waterfalls', style: 'sky', skyTop: '#123b75', skyBottom: '#f4c978', bgHex: 0x1d4ed8, fogHex: 0x60a5fa, deckHex: 0x172554, rimHex: 0xeabf62, gridHex: 0x38bdf8, groundHex: 0x183b64, tileHex: 0x173b68, tileAltHex: 0x24558a, tileBorderHex: 0xe8c878, lightHex: 0xfff1c2, hemiSkyHex: 0xb9dcff, hemiGroundHex: 0x142b4b, rimLightHex: 0x38c9f4, particleHex: 0xd8f4ff, accentCss: '#38bdf8' },
+    { name: 'Jungle Canopy Falls', subtitle: 'Ancient Banyans · Cascading Emerald Falls', style: 'jungle', skyTop: '#0b5260', skyBottom: '#9bd58b', bgHex: 0x176b55, fogHex: 0x7da66c, deckHex: 0x183b2c, rimHex: 0x8acb55, gridHex: 0x4ade80, groundHex: 0x234b32, tileHex: 0x234d36, tileAltHex: 0x2e6545, tileBorderHex: 0xd1b66c, lightHex: 0xffefc2, hemiSkyHex: 0xb9e8c2, hemiGroundHex: 0x173526, rimLightHex: 0x86efac, particleHex: 0xc8f7a8, accentCss: '#4ade80' },
+    { name: 'Golden Pride Savanna', subtitle: 'Acacia Plains · Sunset Cliffs', style: 'savanna', skyTop: '#2563a5', skyBottom: '#f5a34b', bgHex: 0xc17b32, fogHex: 0xf4c36b, deckHex: 0x4b2d18, rimHex: 0xf4c35e, gridHex: 0xf59e0b, groundHex: 0x9a6b32, tileHex: 0x50351f, tileAltHex: 0x674528, tileBorderHex: 0xf7d27a, lightHex: 0xffedc2, hemiSkyHex: 0xffd58b, hemiGroundHex: 0x5a3219, rimLightHex: 0xfbbf24, particleHex: 0xffe6a6, accentCss: '#f59e0b' },
+    { name: 'Jumanji Twilight Temple', subtitle: 'Overgrown Shrines · Firefly Swamps', style: 'temple', skyTop: '#20134d', skyBottom: '#8b5b9c', bgHex: 0x38245c, fogHex: 0x75507e, deckHex: 0x21182f, rimHex: 0xc084fc, gridHex: 0xa78bfa, groundHex: 0x34253d, tileHex: 0x35234c, tileAltHex: 0x49315f, tileBorderHex: 0xd8b4fe, lightHex: 0xf3ddff, hemiSkyHex: 0xc4a3e8, hemiGroundHex: 0x21162f, rimLightHex: 0xe879f9, particleHex: 0xf5d0fe, accentCss: '#c084fc' },
+    { name: 'Aztec Canyon Oasis', subtitle: 'Red-Rock Mesas · Sun Temple', style: 'canyon', skyTop: '#075985', skyBottom: '#fb923c', bgHex: 0xb4532a, fogHex: 0xf59e55, deckHex: 0x47251a, rimHex: 0xfbbf24, gridHex: 0xfb923c, groundHex: 0x9a4828, tileHex: 0x4b2b20, tileAltHex: 0x633927, tileBorderHex: 0xfdba74, lightHex: 0xffe2bb, hemiSkyHex: 0x9bdcf4, hemiGroundHex: 0x512817, rimLightHex: 0xfacc15, particleHex: 0xffe4b5, accentCss: '#fb923c' },
+    { name: 'Medieval Village Realm', subtitle: 'Stone Cottages · Market Square · Watchtowers', style: 'village', skyTop: '#315b83', skyBottom: '#e6c28a', bgHex: 0x647c82, fogHex: 0xd4b88b, deckHex: 0x293b43, rimHex: 0xd6ad62, gridHex: 0xb6a06b, groundHex: 0x5b5945, tileHex: 0x394b4b, tileAltHex: 0x4c6057, tileBorderHex: 0xe0c27a, lightHex: 0xffedc9, hemiSkyHex: 0xc8d9e6, hemiGroundHex: 0x3d4436, rimLightHex: 0xe8bd68, particleHex: 0xffe8b4, accentCss: '#d6ad62' },
+    { name: 'Emerald Pirate Lagoon', subtitle: 'Explorer Galleons · Coral Reefs · Sea Caves', style: 'pirate', skyTop: '#075985', skyBottom: '#5eead4', bgHex: 0x0e7490, fogHex: 0x67e8d2, deckHex: 0x123b4b, rimHex: 0xf0c36d, gridHex: 0x2dd4bf, groundHex: 0x164e63, tileHex: 0x16445a, tileAltHex: 0x1e5a6c, tileBorderHex: 0xf4d58d, lightHex: 0xe6fffb, hemiSkyHex: 0xa5f3fc, hemiGroundHex: 0x123c4b, rimLightHex: 0x5eead4, particleHex: 0xc5fff4, accentCss: '#2dd4bf' },
+    { name: 'Glacier Aurora Peaks', subtitle: 'Northern Lights · Crystal Spires · Snow Pines', style: 'aurora', skyTop: '#082f49', skyBottom: '#67e8f9', bgHex: 0x155e75, fogHex: 0x67e8f9, deckHex: 0x12364c, rimHex: 0x67e8f9, gridHex: 0x22d3ee, groundHex: 0x164e63, tileHex: 0x183e58, tileAltHex: 0x245675, tileBorderHex: 0xa5f3fc, lightHex: 0xe0f7ff, hemiSkyHex: 0xc8f4ff, hemiGroundHex: 0x0c3045, rimLightHex: 0x67e8f9, particleHex: 0xd8fbff, accentCss: '#22d3ee' },
+    { name: 'Sky Sanctuary Kingdom', subtitle: 'Royal Citadels · Banners · Floating Gardens', style: 'arcade', skyTop: '#172554', skyBottom: '#93c5fd', bgHex: 0x1e40af, fogHex: 0x93c5fd, deckHex: 0x172554, rimHex: 0xe8c878, gridHex: 0x60a5fa, groundHex: 0x1e3a5f, tileHex: 0x1c3d68, tileAltHex: 0x285487, tileBorderHex: 0xf2d58b, lightHex: 0xfff3d0, hemiSkyHex: 0xc6e3ff, hemiGroundHex: 0x14294a, rimLightHex: 0x60c9f4, particleHex: 0xe1f6ff, accentCss: '#60a5fa' },
+    { name: 'Ruins of Forgotten Kings', subtitle: 'Ancient Statues · Broken Halls · Torchlight', style: 'ruins', skyTop: '#29243c', skyBottom: '#b28a67', bgHex: 0x55443d, fogHex: 0xb59a7a, deckHex: 0x332a28, rimHex: 0xc7a36a, gridHex: 0xb59a70, groundHex: 0x51443b, tileHex: 0x44362f, tileAltHex: 0x5a493d, tileBorderHex: 0xd6bd8b, lightHex: 0xffe8c6, hemiSkyHex: 0xd9c1a1, hemiGroundHex: 0x302722, rimLightHex: 0xe0b66e, particleHex: 0xffdba2, accentCss: '#c7a36a' },
+    { name: 'Volcanic Dragon Caldera', subtitle: 'Molten Lava Moat · Obsidian Gate · Ember Storm', style: 'volcanic', skyTop: '#24090b', skyBottom: '#b93820', bgHex: 0x4a1010, fogHex: 0x8f2d1e, deckHex: 0x261315, rimHex: 0xf97316, gridHex: 0xef4444, groundHex: 0x321417, tileHex: 0x451d20, tileAltHex: 0x5c2626, tileBorderHex: 0xfca5a5, lightHex: 0xffd7b0, hemiSkyHex: 0xf9a36b, hemiGroundHex: 0x21090a, rimLightHex: 0xfacc15, particleHex: 0xffc078, accentCss: '#ef4444' },
+  ];
 
-  let worldName = base.name;
-  let worldSub = base.subtitle;
-
-  if (isAncientSkyKingdom) {
-    worldName = 'Ancient Sky Kingdom';
-    worldSub = 'Floating Citadels · Celestial Waterfalls';
-  } else if (base.sceneryStyle === 'savanna') {
-    if (cycle % 2 === 0) {
-      worldName = 'Jungle Canopy Falls';
-      worldSub = 'Banyan Ruins · Cascading Waterfall';
-    } else {
-      worldName = 'Golden Pride Savanna';
-      worldSub = 'Acacia Plains · Sunset Cliff';
-    }
-  } else if (base.sceneryStyle === 'comic') {
-    worldName = 'Jumanji Twilight Temple';
-    worldSub = 'Mystic Ruins · Firefly Swamp';
-  } else if (base.sceneryStyle === 'canyon') {
-    worldName = 'Aztec Canyon Oasis';
-    worldSub = 'Red-Rock Mesas · Sun Temple';
-  } else if (base.sceneryStyle === 'crystal') {
-    if (cycle % 2 === 0) {
-      worldName = 'Emerald Pirate Lagoon';
-      worldSub = 'Coral Reefs · Explorer Galleons';
-    } else {
-      worldName = 'Glacier Aurora Peaks';
-      worldSub = 'Northern Lights · Crystal Spires';
-    }
-  } else if (base.sceneryStyle === 'arcade') {
-    worldName = 'Sky Sanctuary Temple';
-    worldSub = 'Floating Gardens · Emerald Falls';
-  } else if (base.sceneryStyle === 'volcanic') {
-    worldName = 'Volcanic Dragon Caldera';
-    worldSub = 'Molten Lava Moat · Obsidian Gate';
-  }
-
+  const world = worlds[Math.floor((safeLevel - 1) / 10)] ?? worlds[0];
+  const bossLevel = safeLevel % 20 === 0;
   return {
     ...base,
-    ...(isAncientSkyKingdom
-      ? {
-          skyTop: '#123b75',
-          skyBottom: '#f4c978',
-          bgHex: 0x1d4ed8,
-          fogHex: 0x60a5fa,
-          fogDensity: 0.0042,
-          deckHex: 0x172554,
-          deckRimHex: 0xeabf62,
-          gridLineHex: 0x38bdf8,
-          groundHex: 0x183b64,
-          tileBaseHex: 0x173b68,
-          tileAltHex: 0x24558a,
-          tileBorderHex: 0xe8c878,
-          tileTextHex: '#f8fbff',
-          keyLightHex: 0xfff1c2,
-          keyLightIntensity: 2.55,
-          hemiSkyHex: 0xb9dcff,
-          hemiGroundHex: 0x142b4b,
-          rimLightHex: 0x38c9f4,
-          particleHex: 0xd8f4ff,
-          accentCss: '#38bdf8',
-        }
-      : {}),
-    id: level,
-    name: worldName,
-    subtitle: worldSub,
+    id: safeLevel,
+    name: world.name,
+    subtitle: world.subtitle,
     difficulty,
-    twistTitle: `Level ${level} · ${difficulty} — ${worldName}`,
+    twistTitle: bossLevel
+      ? `LEVEL ${safeLevel} · ${world.name.toUpperCase()} BOSS TRIAL`
+      : `LEVEL ${safeLevel} · ${difficulty.toUpperCase()} — ${world.name}`,
+    sceneryStyle: world.style,
+    skyTop: world.skyTop,
+    skyBottom: world.skyBottom,
+    bgHex: world.bgHex,
+    fogHex: world.fogHex,
+    fogDensity: safeLevel <= 10 ? 0.0042 : 0.0068,
+    deckHex: world.deckHex,
+    deckRimHex: world.rimHex,
+    gridLineHex: world.gridHex,
+    groundHex: world.groundHex,
+    tileBaseHex: world.tileHex,
+    tileAltHex: world.tileAltHex,
+    tileBorderHex: world.tileBorderHex,
+    tileTextHex: '#fffaf0',
+    keyLightHex: world.lightHex,
+    keyLightIntensity: 2.4,
+    hemiSkyHex: world.hemiSkyHex,
+    hemiGroundHex: world.hemiGroundHex,
+    rimLightHex: world.rimLightHex,
+    particleHex: world.particleHex,
+    accentCss: world.accentCss,
   };
 }
 
