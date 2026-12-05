@@ -746,9 +746,16 @@ export class ArenaEngine {
     const sceneryByStyle: Record<LevelTheme['sceneryStyle'], string[]> = {
       savanna: [
         '/assets/board/scene-decor/nature/tree_A.glb',
-        '/assets/board/scene-decor/nature/rock-cluster-01.glb',
         '/assets/board/scene-decor/nature/tree_oak.glb',
         '/assets/board/scene-decor/nature/bush_large.glb',
+        '/assets/board/scene-decor/nature/rock-cluster-01.glb',
+      ],
+      jungle: [
+        '/assets/board/scene-decor/nature/hill_treeA.glb',
+        '/assets/board/scene-decor/nature/tree_1.glb',
+        '/assets/board/scene-decor/nature/bush3_1.glb',
+        '/assets/board/scene-decor/nature/rock-cluster-01.glb',
+        '/assets/board/scene-decor/nature/grass_1.glb',
       ],
       comic: [
         '/assets/board/scene-decor/ruins-details/ruined-wall.glb',
@@ -756,17 +763,47 @@ export class ArenaEngine {
         '/assets/board/scene-decor/ruins-details/Statue_Fox.glb',
         '/assets/board/scene-decor/ruins-details/stone-lantern.glb',
       ],
+      temple: [
+        '/assets/board/scene-decor/ruins-details/Statue_stage.glb',
+        '/assets/board/scene-decor/ruins-details/Statue_Fox.glb',
+        '/assets/board/scene-decor/ruins-details/ruined-wall.glb',
+        '/assets/board/scene-decor/ruins-details/tourch.glb',
+        '/assets/board/scene-decor/ruins-details/Candles_2.glb',
+      ],
       canyon: [
         '/assets/board/scene-decor/nature/Mountain_A.glb',
         '/assets/board/scene-decor/nature/Rock_A.glb',
         '/assets/board/scene-decor/nature/dead_tree_1.glb',
         '/assets/board/scene-decor/nature/rock_large.glb',
       ],
-      crystal: [
-        '/assets/board/scene-decor/nature/Mountain_A.glb',
+      village: [
+        '/assets/board/scene-decor/village-details/medieval-cottage-01.glb',
+        '/assets/board/scene-decor/village-details/market-stall-01.glb',
+        '/assets/board/scene-decor/village-details/stone-well-01.glb',
+        '/assets/board/scene-decor/village-details/wooden-cart-01.glb',
+        '/assets/board/scene-decor/village-details/lamp_post.glb',
+      ],
+      pirate: [
+        '/assets/board/scene-decor/medieval-kingdom/Bridge_A.glb',
+        '/assets/board/scene-decor/medieval-kingdom/Market.glb',
+        '/assets/board/scene-decor/medieval-kingdom/bridge.glb',
+        '/assets/board/scene-decor/medieval-kingdom/flag_round.glb',
+        '/assets/board/scene-decor/medieval-kingdom/house_shop.glb',
+      ],
+      aurora: [
         '/assets/board/scene-decor/nature/pine-tree-01.glb',
         '/assets/board/scene-decor/nature/tree_birch.glb',
+        '/assets/board/scene-decor/nature/Mountain_A.glb',
         '/assets/board/scene-decor/nature/rock_large.glb',
+        '/assets/board/scene-decor/nature/bush_small.glb',
+      ],
+      sky: [
+        '/assets/board/scene-decor/medieval-kingdom/Castle_Blue.glb',
+        '/assets/board/scene-decor/medieval-kingdom/Tower_A.glb',
+        '/assets/board/scene-decor/medieval-kingdom/Church.glb',
+        '/assets/board/scene-decor/medieval-kingdom/Wall_Gate.glb',
+        '/assets/board/scene-decor/medieval-kingdom/flag_blue.glb',
+        '/assets/board/scene-decor/medieval-kingdom/flag_gothic.glb',
       ],
       arcade: [
         '/assets/board/scene-decor/medieval-kingdom/Castle_Blue.glb',
@@ -776,11 +813,25 @@ export class ArenaEngine {
         '/assets/board/scene-decor/medieval-kingdom/flag_blue.glb',
         '/assets/board/scene-decor/medieval-kingdom/flag_gothic.glb',
       ],
+      ruins: [
+        '/assets/board/scene-decor/ruins-details/ruined-wall.glb',
+        '/assets/board/scene-decor/ruins-details/broken-column.glb',
+        '/assets/board/scene-decor/ruins-details/rubble-pile.glb',
+        '/assets/board/scene-decor/ruins-details/SKULL.glb',
+        '/assets/board/scene-decor/ruins-details/tourch.glb',
+      ],
       volcanic: [
         '/assets/board/scene-decor/ruins-details/ruined-wall.glb',
         '/assets/board/scene-decor/ruins-details/stone-lantern.glb',
         '/assets/board/scene-decor/ruins-details/rubble-pile.glb',
         '/assets/board/scene-decor/ruins-details/tourch.glb',
+        '/assets/board/scene-decor/ruins-details/Candles_1.glb',
+      ],
+      crystal: [
+        '/assets/board/scene-decor/nature/Mountain_A.glb',
+        '/assets/board/scene-decor/nature/pine-tree-01.glb',
+        '/assets/board/scene-decor/nature/tree_birch.glb',
+        '/assets/board/scene-decor/nature/rock_large.glb',
       ],
     };
     const paths = sceneryByStyle[theme.sceneryStyle] ?? sceneryByStyle.arcade;
@@ -3385,9 +3436,17 @@ export class ArenaEngine {
           const mixer = gltf.animations.length
             ? new THREE.AnimationMixer(boss)
             : null;
-          const clip = gltf.animations.find((item) => /idle|stand|breath|roar/i.test(item.name))
+          const idleClip = gltf.animations.find((item) => /idle|stand|breath/i.test(item.name))
             ?? gltf.animations[0];
-          if (mixer && clip) mixer.clipAction(clip).reset().play();
+          const attackClip = gltf.animations.find((item) => /roar|attack|hit|cast|spell/i.test(item.name))
+            ?? gltf.animations.find((item) => item !== idleClip);
+          let activeBossAction: THREE.AnimationAction | null = null;
+          let bossAttackTriggered = false;
+          let bossReturnTriggered = false;
+          if (mixer && idleClip) {
+            activeBossAction = mixer.clipAction(idleClip);
+            activeBossAction.reset().fadeIn(0.18).play();
+          }
 
           this.tempEffects.push({
             age: 0,
@@ -3398,6 +3457,21 @@ export class ArenaEngine {
               const reveal = Math.min(1, t * 4.5);
               const pulse = 1 + Math.sin(t * Math.PI * 8) * 0.025;
               normalized.scale.setScalar(fit * 0.72 * reveal * pulse);
+              if (mixer && attackClip && !bossAttackTriggered && t >= 1.05) {
+                const nextAction = mixer.clipAction(attackClip);
+                activeBossAction?.fadeOut(0.12);
+                nextAction.reset().setLoop(THREE.LoopOnce, 1);
+                nextAction.clampWhenFinished = true;
+                nextAction.fadeIn(0.12).play();
+                activeBossAction = nextAction;
+                bossAttackTriggered = true;
+              } else if (mixer && idleClip && bossAttackTriggered && !bossReturnTriggered && t >= 2.55) {
+                const nextAction = mixer.clipAction(idleClip);
+                activeBossAction?.fadeOut(0.18);
+                nextAction.reset().fadeIn(0.18).play();
+                activeBossAction = nextAction;
+                bossReturnTriggered = true;
+              }
               mixer?.update(delta);
             },
             onDispose: () => {
