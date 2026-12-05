@@ -356,10 +356,10 @@ export class ArenaEngine {
   }
 
   private setupLights() {
-    this.hemiLight = new THREE.HemisphereLight(0xc2e0ff, 0x172b4d, 0.82);
+    this.hemiLight = new THREE.HemisphereLight(0xd8ebff, 0x26314b, 0.98);
     this.scene.add(this.hemiLight);
 
-    this.keyLight = new THREE.DirectionalLight(0xfff0d2, 1.34);
+    this.keyLight = new THREE.DirectionalLight(0xffe2ad, 1.72);
     this.keyLight.position.set(6, 10, 34);
     this.keyLight.castShadow = !this.isSoftwareGl;
     this.keyLight.shadow.mapSize.set(2048, 2048);
@@ -374,7 +374,7 @@ export class ArenaEngine {
     this.keyLight.shadow.normalBias = 0.02;
     this.scene.add(this.keyLight);
 
-    this.rimLight = new THREE.DirectionalLight(0x8fb8e8, 0.42);
+    this.rimLight = new THREE.DirectionalLight(0x8fcaff, 0.72);
     this.rimLight.position.set(-16, 12, -20);
     this.scene.add(this.rimLight);
   }
@@ -535,7 +535,7 @@ export class ArenaEngine {
     crest.name = 'crest';
 
     piece.add(base1, base2, armor, shL, shR, helm, visor, hornL, hornR, crest);
-    piece.scale.setScalar(1.58);
+    piece.scale.setScalar(1.86);
     return piece;
   }
 
@@ -574,7 +574,11 @@ export class ArenaEngine {
     const normalized = new THREE.Group();
     normalized.add(piece);
     // Shared animal-token size standard; feet stay on the board plane.
-    normalized.scale.setScalar(3.05 / height);
+    normalized.scale.setScalar(3.18 / height);
+    // Widen the animal silhouette slightly so the lion reads clearly at phone scale;
+    // keep the original height normalization so feet and mane remain inside one tile step.
+    normalized.scale.x *= 1.14;
+    normalized.scale.z *= 1.14;
     normalized.position.y = 0;
     // 3/4 presentation: reveal the animal's body, mane and tail from the board camera.
     normalized.rotation.y = THREE.MathUtils.degToRad(40);
@@ -827,11 +831,11 @@ export class ArenaEngine {
 
     const slabInstMat = new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
-      roughness: 0.64,
-      metalness: 0.12,
-      envMapIntensity: 0.10,
-      clearcoat: 0.06,
-      clearcoatRoughness: 0.62,
+      roughness: 0.38,
+      metalness: 0.32,
+      envMapIntensity: 0.42,
+      clearcoat: 0.78,
+      clearcoatRoughness: 0.16,
     });
     this.boardMaterials.push(slabInstMat);
 
@@ -1047,13 +1051,13 @@ export class ArenaEngine {
         const topMat = new THREE.MeshPhysicalMaterial({
           map: tex,
           color: 0xffffff,
-          roughness: isMud ? 0.72 : isGoldEnamel ? 0.28 : isSpecial ? 0.34 : 0.3,
-          metalness: isMud ? 0.06 : isGoldEnamel ? 0.62 : isSpecial ? 0.42 : 0.32,
-          envMapIntensity: isMud ? 0.12 : isGoldEnamel ? 0.78 : isSpecial ? 0.62 : 0.52,
-          clearcoat: isMud ? 0.03 : isGoldEnamel ? 0.9 : isSpecial ? 0.78 : 0.72,
+          roughness: isMud ? 0.62 : isGoldEnamel ? 0.2 : isSpecial ? 0.24 : 0.22,
+          metalness: isMud ? 0.08 : isGoldEnamel ? 0.72 : isSpecial ? 0.58 : 0.46,
+          envMapIntensity: isMud ? 0.18 : isGoldEnamel ? 1.0 : isSpecial ? 0.88 : 0.76,
+          clearcoat: isMud ? 0.08 : isGoldEnamel ? 1.0 : isSpecial ? 0.94 : 0.9,
           clearcoatRoughness: 0.16,
           emissive: isSpecial ? accentHex : 0x000000,
-          emissiveIntensity: isMud ? 0.01 : isSpecial ? 0.055 : 0,
+          emissiveIntensity: isMud ? 0.015 : isSpecial ? 0.11 : 0.012,
           polygonOffset: true,
           polygonOffsetFactor: -1,
           polygonOffsetUnits: -1,
