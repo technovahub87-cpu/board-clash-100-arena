@@ -142,6 +142,8 @@ export class ArenaEngine {
   // The playable board remains the foreground and is never replaced by scenery.
   private environmentGroup = new THREE.Group();
   private environmentRequestId = 0;
+  private frameArchitectureRequestId = 0;
+  private readonly frameArchitecturePromises = new Map<string, Promise<THREE.Group>>();
   private readonly environmentAssetPromises = new Map<string, Promise<THREE.Group>>();
 
   private portalRings: THREE.Mesh[] = [];
@@ -261,7 +263,7 @@ export class ArenaEngine {
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.0;
+    this.renderer.toneMappingExposure = 1.04;
     this.renderer.setClearColor(0x000000, 0);
     this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
@@ -356,10 +358,10 @@ export class ArenaEngine {
   }
 
   private setupLights() {
-    this.hemiLight = new THREE.HemisphereLight(0xd8ebff, 0x26314b, 0.98);
+    this.hemiLight = new THREE.HemisphereLight(0xe4efff, 0x283047, 1.04);
     this.scene.add(this.hemiLight);
 
-    this.keyLight = new THREE.DirectionalLight(0xffe2ad, 1.72);
+    this.keyLight = new THREE.DirectionalLight(0xffe4b8, 1.86);
     this.keyLight.position.set(6, 10, 34);
     this.keyLight.castShadow = !this.isSoftwareGl;
     this.keyLight.shadow.mapSize.set(2048, 2048);
@@ -374,7 +376,7 @@ export class ArenaEngine {
     this.keyLight.shadow.normalBias = 0.02;
     this.scene.add(this.keyLight);
 
-    this.rimLight = new THREE.DirectionalLight(0x8fcaff, 0.72);
+    this.rimLight = new THREE.DirectionalLight(0x9bcfff, 0.88);
     this.rimLight.position.set(-16, 12, -20);
     this.scene.add(this.rimLight);
   }
@@ -683,6 +685,7 @@ export class ArenaEngine {
     // Do not place an uncomposed full-scene GLB behind the gameplay logo/board.
     // The environment assets stay in the repository until they can be staged as a deliberate arena set.
     this.rebuildBoardMeshes(tiles, theme);
+    this.loadFrameArchitecture(theme.id);
     this.rebuildTokenVisuals(
       this.currentPlayerStyle,
       this.currentPlayerPrimary,
@@ -754,6 +757,70 @@ export class ArenaEngine {
       this.environmentGroup.visible = true;
     }).catch(() => {
       // The arena remains fully playable when an optional scenery asset is unavailable.
+    });
+  }
+
+  /**
+   * Stages one lightweight architectural arch behind the north edge of the board.
+   * The model is normalized from its own bounds and kept outside all playable tiles.
+   */
+  private loadFrameArchitecture(level: number) {
+    const paths = [
+      '/assets/board/architecture/Arch_Gothic_RoundColumn.glb',
+      '/assets/board/architecture/Arch_Round_RoundColumn.glb',
+      '/assets/board/architecture/Wall_ArchRound.glb',
+    ];
+    const path = paths[Math.floor(Math.max(1, level - 1) / 10) % paths.length];
+    const requestId = ++this.frameArchitectureRequestId;
+
+    let promise = this.frameArchitecturePromises.get(path);
+    if (!promise) {
+      promise = this.tokenGltfLoader.loadAsync(path).then((gltf) => gltf.scene);
+      this.frameArchitecturePromises.set(path, promise);
+      promise.catch((error) => {
+        this.frameArchitecturePromises.delete(path);
+        console.warn('Optional frame architecture could not be loaded:', path, error);
+      });
+    }
+
+    promise.then((template) => {
+      if (this.disposed || requestId !== this.frameArchitectureRequestId) return;
+      const arch = template.clone(true);
+      arch.name = `astra-frame-arch-level-${level}`;
+      arch.traverse((object) => {
+        const mesh = object as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        mesh.geometry = mesh.geometry.clone();
+        this.boardGeometries.push(mesh.geometry);
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        const clones = materials.map((material) => {
+          const clone = material.clone();
+          this.boardMaterials.push(clone);
+          return clone;
+        });
+        mesh.material = Array.isArray(mesh.material) ? clones : clones[0];
+        mesh.castShadow = false;
+        mesh.receiveShadow = false;
+        mesh.frustumCulled = true;
+      });
+
+      arch.updateMatrixWorld(true);
+      const bounds = new THREE.Box3().setFromObject(arch);
+      if (bounds.isEmpty()) return;
+      const size = bounds.getSize(new THREE.Vector3());
+      const center = bounds.getCenter(new THREE.Vector3());
+      const fitHeight = 4.1 / Math.max(size.y, 0.001);
+      const fitWidth = 7.2 / Math.max(size.x, 0.001);
+      const scale = Math.min(fitHeight, fitWidth, 1.8);
+      arch.scale.setScalar(scale);
+      arch.position.set(
+        -center.x * scale,
+        -bounds.min.y * scale + 0.025,
+        -17.15 - center.z * scale
+      );
+      this.boardGroup.add(arch);
+    }).catch(() => {
+      // Keep the board playable if an optional architecture model is missing.
     });
   }
 
@@ -1051,10 +1118,10 @@ export class ArenaEngine {
         const topMat = new THREE.MeshPhysicalMaterial({
           map: tex,
           color: 0xffffff,
-          roughness: isMud ? 0.62 : isGoldEnamel ? 0.2 : isSpecial ? 0.24 : 0.22,
-          metalness: isMud ? 0.08 : isGoldEnamel ? 0.72 : isSpecial ? 0.58 : 0.46,
-          envMapIntensity: isMud ? 0.18 : isGoldEnamel ? 1.0 : isSpecial ? 0.88 : 0.76,
-          clearcoat: isMud ? 0.08 : isGoldEnamel ? 1.0 : isSpecial ? 0.94 : 0.9,
+          roughness: isMud ? 0.62 : isGoldEnamel ? 0.17 : isSpecial ? 0.2 : 0.19,
+          metalness: isMud ? 0.08 : isGoldEnamel ? 0.76 : isSpecial ? 0.62 : 0.52,
+          envMapIntensity: isMud ? 0.18 : isGoldEnamel ? 1.08 : isSpecial ? 0.98 : 0.88,
+          clearcoat: isMud ? 0.08 : isGoldEnamel ? 1.0 : isSpecial ? 0.98 : 0.96,
           clearcoatRoughness: 0.16,
           emissive: isSpecial ? accentHex : 0x000000,
           emissiveIntensity: isMud ? 0.015 : isSpecial ? 0.11 : 0.012,
