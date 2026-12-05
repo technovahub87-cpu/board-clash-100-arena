@@ -4049,7 +4049,17 @@ export default function App() {
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#070b1a]">
-      <div className="astra-arena-cosmos" aria-hidden="true">
+      <div
+        className="astra-arena-cosmos"
+        aria-hidden="true"
+        style={
+          phase === 'playing'
+            ? {
+                background: `radial-gradient(ellipse at 50% 22%, ${theme.skyBottom}66 0%, transparent 58%), radial-gradient(ellipse at 12% 82%, ${theme.accentCss}38 0%, transparent 36%), linear-gradient(180deg, ${theme.skyTop} 0%, ${theme.skyBottom} 100%)`,
+              }
+            : undefined
+        }
+      >
         <span className="astra-arena-twinkle-layer astra-arena-twinkle-a" />
         <span className="astra-arena-twinkle-layer astra-arena-twinkle-b" />
         <span className="astra-arena-twinkle-layer astra-arena-twinkle-c" />
