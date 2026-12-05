@@ -1557,6 +1557,8 @@ export default function App() {
     if (!engine) return;
     bossStrikeUsedRef.current = true;
     setBossStrikeUsed(true);
+    isBusyRef.current = true;
+    setIsBusy(true);
     const currentMatchId = matchIdRef.current;
     const heroRoll = playerLastRollRef.current ?? 2;
     const damage = heroRoll === 6 ? 34 : 20 + heroRoll * 2;
@@ -1585,6 +1587,8 @@ export default function App() {
     } else {
       setDramaticEvent(null);
       setStatusBanner(`Boss HP ${nextBossHealth}/100 · Roll to advance or strike again next turn.`);
+      isBusyRef.current = false;
+      setIsBusy(false);
     }
   }, [finishMatch]);
   const resolveMovementAndTile = useCallback(
