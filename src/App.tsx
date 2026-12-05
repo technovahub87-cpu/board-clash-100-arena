@@ -1643,7 +1643,7 @@ export default function App() {
           setRivalTile(curr);
         }
         soundEngine.playHop(step);
-        await engine.animateTokenStep(owner, curr, ringColor, 195);
+        await engine.animateTokenStep(owner, curr, ringColor, 255);
         if (!(await waitWhilePaused(currentMatchId))) return;
       }
 
