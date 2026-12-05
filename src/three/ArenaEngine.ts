@@ -164,6 +164,11 @@ export class ArenaEngine {
   private tokenVisualRequestId = 0;
   private readonly tokenAssetPromises = new Map<TokenStyleId, Promise<{ scene: THREE.Group; animations: THREE.AnimationClip[] }>>();
   private playerTokenMixer: THREE.AnimationMixer | null = null;
+  private playerIdleAction: THREE.AnimationAction | null = null;
+  private playerMoveAction: THREE.AnimationAction | null = null;
+  private playerActionMoving = false;
+  private playerContactShadow: THREE.Mesh | null = null;
+  private rivalContactShadow: THREE.Mesh | null = null;
   private readonly tokenGltfLoader = new GLTFLoader();
   private shieldBubble!: THREE.Mesh;
   private freezeCage!: THREE.Group;
@@ -399,7 +404,8 @@ export class ArenaEngine {
       return m;
     };
 
-    this.playerToken.add(createShadow());
+    this.playerContactShadow = createShadow();
+    this.playerToken.add(this.playerContactShadow);
     this.playerToken.add(this.playerVisual);
     this.scene.add(this.playerToken);
 
@@ -430,7 +436,8 @@ export class ArenaEngine {
     this.playerMudRing.visible = false;
     this.playerToken.add(this.playerMudRing);
 
-    this.rivalToken.add(createShadow());
+    this.rivalContactShadow = createShadow();
+    this.rivalToken.add(this.rivalContactShadow);
     this.rivalToken.add(this.rivalVisual);
     this.scene.add(this.rivalToken);
 
@@ -626,10 +633,14 @@ export class ArenaEngine {
       this.playerVisual.add(importedPiece);
       if (asset.animations.length > 0) {
         this.playerTokenMixer = new THREE.AnimationMixer(importedPiece);
-        for (const clip of asset.animations) {
-          this.playerTokenMixer.clipAction(clip).reset().play();
-        }
-        console.info(`Playing ${asset.animations.length} embedded GLB animation(s) for ${style}.`);
+        const idleClip = asset.animations.find((clip) => /idle|stand|breath|rest/i.test(clip.name)) ?? asset.animations[0];
+        const moveClip = asset.animations.find((clip) => /walk|run|move|gait|step/i.test(clip.name) && clip !== idleClip) ?? null;
+        this.playerIdleAction = this.playerTokenMixer.clipAction(idleClip);
+        this.playerIdleAction.reset().setEffectiveWeight(1).play();
+        this.playerMoveAction = moveClip ? this.playerTokenMixer.clipAction(moveClip) : null;
+        if (this.playerMoveAction) this.playerMoveAction.reset().setEffectiveWeight(0).play();
+        this.playerActionMoving = false;
+        console.info(`Loaded ${asset.animations.length} GLB animation(s) for ${style}; idle=${idleClip.name}, move=${moveClip?.name ?? 'procedural hop'}.`);
       } else {
         console.info(`No embedded GLB animation clips found for ${style}; procedural movement remains active.`);
       }
@@ -647,6 +658,9 @@ export class ArenaEngine {
     const requestId = ++this.tokenVisualRequestId;
     this.playerTokenMixer?.stopAllAction();
     this.playerTokenMixer = null;
+    this.playerIdleAction = null;
+    this.playerMoveAction = null;
+    this.playerActionMoving = false;
     this.clearGroupChildren(this.playerVisual);
     this.clearGroupChildren(this.rivalVisual);
 
@@ -3372,6 +3386,16 @@ export class ArenaEngine {
       token.rotation.x = 0;
     }
 
+    const shadow = token === this.playerToken ? this.playerContactShadow : this.rivalContactShadow;
+    if (shadow) {
+      const lift = Math.max(0, token.position.z - state.endPos.z);
+      const moving = state.isMoving || state.bouncePhase > 0 || state.funnyTimer > 0;
+      const spread = 1 + Math.min(0.42, lift * 0.22);
+      shadow.scale.set(spread, spread, 1);
+      const material = shadow.material as THREE.MeshBasicMaterial;
+      material.opacity = THREE.MathUtils.clamp(0.62 - lift * 0.2 - (moving ? 0.08 : 0), 0.22, 0.62);
+    }
+
     const crest = token.getObjectByName('crest');
     if (crest) {
       crest.rotation.y += delta * 1.4;
@@ -3522,6 +3546,14 @@ export class ArenaEngine {
       const animDelta = this.paused ? 0 : delta;
       const elapsed = this.clock.elapsedTime;
 
+      if (this.playerMoveAction && this.playerIdleAction && this.playerActionMoving !== this.playerState.isMoving) {
+        this.playerActionMoving = this.playerState.isMoving;
+        this.playerIdleAction.setEffectiveWeight(this.playerActionMoving ? 0 : 1);
+        this.playerMoveAction.setEffectiveWeight(this.playerActionMoving ? 1 : 0);
+        this.playerIdleAction.fadeIn(0.16);
+        if (this.playerActionMoving) this.playerMoveAction.fadeIn(0.16);
+        else this.playerMoveAction.fadeOut(0.16);
+      }
       this.playerTokenMixer?.update(animDelta);
       this.updateTokenAnimation(this.playerState, this.playerToken, animDelta, elapsed);
       this.updateTokenAnimation(this.rivalState, this.rivalToken, animDelta, elapsed);
