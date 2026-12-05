@@ -4052,31 +4052,6 @@ export default function App() {
         <span className="astra-arena-twinkle-layer astra-arena-twinkle-c" />
       </div>
       <div ref={canvasMountRef} className="fixed inset-0 z-[1] h-full w-full" />
-      {phase === 'playing' && (
-        <>
-          <div className="astra-arena-brand-stack" aria-label="Astra Roll game header">
-            <div className="astra-arena-brand">
-              <span className="astra-arena-die" aria-hidden="true"><AstraCosmosBackground variant="emblem" /></span>
-              <span className="astra-arena-wordmark"><strong>ASTRA</strong><em>ROLL</em></span>
-            </div>
-            <div className="astra-arena-ad-reserve" aria-hidden="true" />
-          </div>
-          <div className="astra-arena-brand-pair" aria-label="Astra Roll arena side badges">
-            <div className="astra-arena-side-brand astra-arena-side-brand-left">
-              <div className="astra-arena-brand">
-                <span className="astra-arena-die" aria-hidden="true"><AstraCosmosBackground variant="emblem" /></span>
-                <span className="astra-arena-wordmark"><strong>ASTRA</strong><em>ROLL</em></span>
-              </div>
-            </div>
-            <div className="astra-arena-side-brand astra-arena-side-brand-right">
-              <div className="astra-arena-brand">
-                <span className="astra-arena-die" aria-hidden="true"><AstraCosmosBackground variant="emblem" /></span>
-                <span className="astra-arena-wordmark"><strong>ASTRA</strong><em>ROLL</em></span>
-              </div>
-            </div>
-          </div>
-        </>
-      )}
 
       {webglLost && (
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#090d1a] p-6 text-center">
