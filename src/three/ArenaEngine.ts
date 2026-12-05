@@ -3569,10 +3569,15 @@ export class ArenaEngine {
   }
 
   public async playBossIntroZoom(): Promise<void> {
-    const tile100 = this.tiles[this.tiles.length - 1];
-    if (tile100) {
-      this.spawnLandingBurst(new THREE.Vector3(tile100.x, 0.34, tile100.z), 0xef4444);
-      this.spawnLandingBurst(new THREE.Vector3(tile100.x, 0.34, tile100.z), 0xfacc15);
+    // Boss reveals belong to the active milestone tile (20, 40, 60, 80 or 100),
+    // not always Tile 100. This keeps the Level 20 King reveal on its own arena.
+    const bossTileNumber = this.currentTheme?.id ?? this.tiles.length;
+    const bossTile = this.tiles[
+      Math.max(0, Math.min(this.tiles.length - 1, bossTileNumber - 1))
+    ];
+    if (bossTile) {
+      this.spawnLandingBurst(new THREE.Vector3(bossTile.x, 0.34, bossTile.z), 0xef4444);
+      this.spawnLandingBurst(new THREE.Vector3(bossTile.x, 0.34, bossTile.z), 0xfacc15);
 
       // Reveal the uploaded King GLB as a temporary level-100 boss centerpiece.
       // It is loaded only when the encounter begins, never during normal board play.
@@ -3608,7 +3613,7 @@ export class ArenaEngine {
           normalized.add(boss);
           normalized.scale.setScalar(fit);
           boss.position.set(-center.x, -bounds.min.y, -center.z);
-          normalized.position.set(tile100.x, 0.38, tile100.z);
+          normalized.position.set(bossTile.x, 0.38, bossTile.z);
           normalized.scale.setScalar(fit * 0.72);
           normalized.rotation.y = Math.PI * 0.18;
           this.effectsGroup.add(normalized);
@@ -3630,14 +3635,14 @@ export class ArenaEngine {
 
           this.tempEffects.push({
             age: 0,
-            duration: 4.2,
+            duration: 5.2,
             onUpdate: (t, delta) => {
               normalized.position.y = 0.38 + Math.sin(t * Math.PI) * 0.9;
               normalized.rotation.y += delta * 0.42;
               const reveal = Math.min(1, t * 4.5);
               const pulse = 1 + Math.sin(t * Math.PI * 8) * 0.025;
               normalized.scale.setScalar(fit * 0.72 * reveal * pulse);
-              if (mixer && attackClip && !bossAttackTriggered && t >= 1.05) {
+              if (mixer && attackClip && !bossAttackTriggered && t >= 1.25) {
                 const nextAction = mixer.clipAction(attackClip);
                 activeBossAction?.fadeOut(0.12);
                 nextAction.reset().setLoop(THREE.LoopOnce, 1);
@@ -3645,7 +3650,7 @@ export class ArenaEngine {
                 nextAction.fadeIn(0.12).play();
                 activeBossAction = nextAction;
                 bossAttackTriggered = true;
-              } else if (mixer && idleClip && bossAttackTriggered && !bossReturnTriggered && t >= 2.55) {
+              } else if (mixer && idleClip && bossAttackTriggered && !bossReturnTriggered && t >= 3.5) {
                 const nextAction = mixer.clipAction(idleClip);
                 activeBossAction?.fadeOut(0.18);
                 nextAction.reset().fadeIn(0.18).play();
@@ -3671,30 +3676,29 @@ export class ArenaEngine {
         // Keep the procedural boss intro if the optional King GLB cannot load.
       }
     }
-    const bossTile = this.tiles[this.tiles.length - 1];
     if (bossTile) {
       const bossTarget = new THREE.Vector3(bossTile.x, 0.85, bossTile.z);
       const mobileScale = this.camera.aspect < 1.2 ? 1.12 : 1;
       await this.runCinematicCameraShot(
         bossTarget,
         new THREE.Vector3(bossTile.x, 9.2 * mobileScale, bossTile.z + 13.2 * mobileScale),
-        850
+        1050
       );
       if (this.disposed) return;
       await this.runCinematicCameraShot(
         bossTarget,
         new THREE.Vector3(bossTile.x + 9.5 * mobileScale, 7.4 * mobileScale, bossTile.z + 9.5 * mobileScale),
-        950
+        1100
       );
       if (this.disposed) return;
-      // Give the boss reveal a readable cinematic hold before the camera
-      // returns to the full board; this remains short enough for mobile play.
-      await this.waitMs(1650);
+      // Hold on the boss long enough for the GLB idle/attack/return animation
+      // to read clearly on a phone before the wide-arena pullback.
+      await this.waitMs(2200);
       if (this.disposed) return;
       await this.runCinematicCameraShot(
         new THREE.Vector3(0, 0.3, 0),
         new THREE.Vector3(0, this.computeCameraDistance(this.camera.aspect) * 0.68, this.computeCameraDistance(this.camera.aspect) * 0.733),
-        700
+        850
       );
     }
   }
