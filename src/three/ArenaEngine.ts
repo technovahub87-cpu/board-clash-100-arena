@@ -1850,7 +1850,65 @@ export class ArenaEngine {
     this.spawnLandingBurst(pos, 0xd946ef);
     this.spawnLandingBurst(pos, 0xfacc15);
     this.playSparkleMoment(owner, tileNum, 0xfacc15);
-    await this.waitMs(950);
+    await this.waitMs(450);
+    if (this.disposed) return;
+
+    // Show the uploaded 3D card face at the reveal tile instead of relying
+    // only on a flat particle burst. The model is temporary and lazy-loaded.
+    try {
+      const gltf = await this.tokenGltfLoader.loadAsync('/assets/board/cards-events/card-art/Card_Front.glb');
+      if (this.disposed) return;
+      const card = cloneSkeleton(gltf.scene);
+      card.traverse((object) => {
+        const mesh = object as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        mesh.geometry = mesh.geometry.clone();
+        mesh.material = Array.isArray(mesh.material)
+          ? mesh.material.map((material) => material.clone())
+          : mesh.material.clone();
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+      });
+      card.updateMatrixWorld(true);
+      const bounds = new THREE.Box3().setFromObject(card);
+      if (!bounds.isEmpty()) {
+        const size = bounds.getSize(new THREE.Vector3());
+        const center = bounds.getCenter(new THREE.Vector3());
+        const fit = 1.75 / Math.max(size.x, size.y, size.z, 0.001);
+        const display = new THREE.Group();
+        display.add(card);
+        card.position.set(-center.x, -center.y, -center.z);
+        display.position.set(pos.x, pos.y + 1.05, pos.z);
+        display.scale.setScalar(fit);
+        display.rotation.y = -0.45;
+        this.effectsGroup.add(display);
+
+        this.tempEffects.push({
+          age: 0,
+          duration: 2.6,
+          onUpdate: (t, delta) => {
+            const reveal = Math.min(1, t * 5);
+            display.rotation.y += delta * (t < 0.5 ? 1.5 : 0.35);
+            display.position.y = pos.y + 0.85 + Math.sin(t * Math.PI) * 0.55;
+            display.scale.setScalar(fit * reveal);
+          },
+          onDispose: () => {
+            this.effectsGroup.remove(display);
+            card.traverse((object) => {
+              const mesh = object as THREE.Mesh;
+              if (!mesh.isMesh) return;
+              mesh.geometry.dispose();
+              if (Array.isArray(mesh.material)) mesh.material.forEach((material) => material.dispose());
+              else mesh.material.dispose();
+            });
+          },
+        });
+      }
+    } catch {
+      // The sparkle/burst reveal remains available if the optional card GLB fails.
+    }
+
+    await this.waitMs(1050);
     if (!keepFocus && !this.disposed) {
       this.clearCameraFocus();
     }
