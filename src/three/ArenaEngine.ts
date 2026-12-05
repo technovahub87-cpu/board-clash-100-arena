@@ -101,24 +101,23 @@ function createRoundedSlabShape(width: number, depth: number, radius: number): T
 }
 
 function getDiceTargetEuler(value: number): THREE.Euler {
-  // The arena camera looks straight at the die from world +Z. BoxGeometry's
-  // +Z face is material slot 4, so rotate the requested numbered face onto +Z.
-  // The previous mapping placed the requested value on the die's top face,
-  // while the player was reading the front face (causing 1/6 and 2/5 mismatches).
+  // The gameplay camera is now elevated. Keep the rolled value on the die's
+  // upward-facing (+Y) face so the number the player sees is the number used
+  // by movement. BoxGeometry material order is [+X, -X, +Y, -Y, +Z, -Z].
   switch (value) {
     case 1:
-      return new THREE.Euler(Math.PI / 2, 0, 0);
+      return new THREE.Euler(0, 0, 0); // +Y
     case 2:
-      return new THREE.Euler(0, 0, 0);
+      return new THREE.Euler(-Math.PI / 2, 0, 0); // +Z -> +Y
     case 3:
-      return new THREE.Euler(0, -Math.PI / 2, 0);
+      return new THREE.Euler(0, 0, Math.PI / 2); // +X -> +Y
     case 4:
-      return new THREE.Euler(0, Math.PI / 2, 0);
+      return new THREE.Euler(0, 0, -Math.PI / 2); // -X -> +Y
     case 5:
-      return new THREE.Euler(0, Math.PI, 0);
+      return new THREE.Euler(Math.PI / 2, 0, 0); // -Z -> +Y
     case 6:
     default:
-      return new THREE.Euler(-Math.PI / 2, 0, 0);
+      return new THREE.Euler(Math.PI, 0, 0); // -Y -> +Y
   }
 }
 
@@ -1046,6 +1045,53 @@ export class ArenaEngine {
   private rebuildBoardMeshes(tiles: TileData[], theme: LevelTheme) {
     this.clearBoardGroup();
 
+    // A continuous load-bearing royal plinth beneath all 100 tile slabs.
+    // Its top meets the underside of the existing tile bases without covering
+    // their enamel surfaces or changing any tile coordinates.
+    const plinthGeo = new THREE.BoxGeometry(27.45, 0.58, 27.45);
+    const plinthMat = new THREE.MeshPhysicalMaterial({
+      color: 0x101b31,
+      roughness: 0.34,
+      metalness: 0.58,
+      clearcoat: 0.72,
+      clearcoatRoughness: 0.2,
+      envMapIntensity: 0.62,
+    });
+    this.boardGeometries.push(plinthGeo);
+    this.boardMaterials.push(plinthMat);
+    const plinth = new THREE.Mesh(plinthGeo, plinthMat);
+    plinth.position.set(0, -0.31, 0);
+    plinth.castShadow = true;
+    plinth.receiveShadow = true;
+    plinth.frustumCulled = false;
+    this.boardGroup.add(plinth);
+
+    // Champagne-gold perimeter rails make the new platform read as a finished
+    // architectural base while staying outside the 10x10 playable tile area.
+    const trimGeo = new THREE.BoxGeometry(27.55, 0.10, 0.16);
+    const trimSideGeo = new THREE.BoxGeometry(0.16, 0.10, 27.55);
+    const trimMat = new THREE.MeshStandardMaterial({
+      color: 0xc69a4a,
+      metalness: 0.82,
+      roughness: 0.24,
+      emissive: 0x6d4518,
+      emissiveIntensity: 0.12,
+    });
+    this.boardGeometries.push(trimGeo, trimSideGeo);
+    this.boardMaterials.push(trimMat);
+    for (const z of [-13.66, 13.66]) {
+      const rail = new THREE.Mesh(trimGeo, trimMat);
+      rail.position.set(0, -0.015, z);
+      rail.castShadow = true;
+      this.boardGroup.add(rail);
+    }
+    for (const x of [-13.66, 13.66]) {
+      const rail = new THREE.Mesh(trimSideGeo, trimMat);
+      rail.position.set(x, -0.015, 0);
+      rail.castShadow = true;
+      this.boardGroup.add(rail);
+    }
+
     const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
 
     // Layer 1: Structural sapphire-blue base slab (2.36x2.36 + 0.045 bevel = 2.45 outer width;
@@ -1637,7 +1683,7 @@ export class ArenaEngine {
     this.diceAnim.targetQuat.setFromEuler(getDiceTargetEuler(rolledValue));
     this.diceAnim.elapsed = 0;
     this.diceAnim.duration = 0.54;
-    this.diceAnim.visibleTimer = 1.45;
+    this.diceAnim.visibleTimer = 1.85;
     this.diceAnim.crashShake = 0;
     this.diceAnim.active = true;
 
@@ -1677,7 +1723,7 @@ export class ArenaEngine {
     state.endPos.copy(this.getTileSurfacePos(toTile, owner));
     state.progress = 0;
     state.duration = durationMs / 1000;
-    state.arcHeight = 0.86;
+    state.arcHeight = 0.92;
     state.isMoving = true;
 
     await this.waitMs(durationMs);
