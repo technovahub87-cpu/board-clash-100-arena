@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import {
   LevelTheme,
   TileData,
@@ -161,7 +162,8 @@ export class ArenaEngine {
   private playerVisual = new THREE.Group();
   private rivalVisual = new THREE.Group();
   private tokenVisualRequestId = 0;
-  private readonly tokenAssetPromises = new Map<TokenStyleId, Promise<THREE.Group>>();
+  private readonly tokenAssetPromises = new Map<TokenStyleId, Promise<{ scene: THREE.Group; animations: THREE.AnimationClip[] }>>();
+  private playerTokenMixer: THREE.AnimationMixer | null = null;
   private readonly tokenGltfLoader = new GLTFLoader();
   private shieldBubble!: THREE.Mesh;
   private freezeCage!: THREE.Group;
@@ -553,7 +555,7 @@ export class ArenaEngine {
   }
 
   private createImportedTokenPiece(template: THREE.Group): THREE.Group {
-    const piece = template.clone(true);
+    const piece = cloneSkeleton(template);
     piece.traverse((object) => {
       const mesh = object as THREE.Mesh;
       if (!mesh.isMesh) return;
@@ -607,7 +609,7 @@ export class ArenaEngine {
 
     let assetPromise = this.tokenAssetPromises.get(style);
     if (!assetPromise) {
-      assetPromise = this.tokenGltfLoader.loadAsync(assetPath).then((gltf) => gltf.scene);
+      assetPromise = this.tokenGltfLoader.loadAsync(assetPath).then((gltf) => ({ scene: gltf.scene, animations: gltf.animations }));
       this.tokenAssetPromises.set(style, assetPromise);
       assetPromise.catch((error) => {
         this.tokenAssetPromises.delete(style);
@@ -615,10 +617,22 @@ export class ArenaEngine {
       });
     }
 
-    assetPromise.then((template) => {
+    assetPromise.then((asset) => {
       if (this.disposed || requestId !== this.tokenVisualRequestId || this.currentPlayerStyle !== style) return;
+      this.playerTokenMixer?.stopAllAction();
+      this.playerTokenMixer = null;
       this.clearGroupChildren(this.playerVisual);
-      this.playerVisual.add(this.createImportedTokenPiece(template));
+      const importedPiece = this.createImportedTokenPiece(asset.scene);
+      this.playerVisual.add(importedPiece);
+      if (asset.animations.length > 0) {
+        this.playerTokenMixer = new THREE.AnimationMixer(importedPiece);
+        for (const clip of asset.animations) {
+          this.playerTokenMixer.clipAction(clip).reset().play();
+        }
+        console.info(`Playing ${asset.animations.length} embedded GLB animation(s) for ${style}.`);
+      } else {
+        console.info(`No embedded GLB animation clips found for ${style}; procedural movement remains active.`);
+      }
       this.playerVisual.visible = true;
     }).catch(() => {
       // Keep the player slot clean rather than showing a retired procedural avatar.
@@ -631,6 +645,8 @@ export class ArenaEngine {
     playerAccent: number
   ) {
     const requestId = ++this.tokenVisualRequestId;
+    this.playerTokenMixer?.stopAllAction();
+    this.playerTokenMixer = null;
     this.clearGroupChildren(this.playerVisual);
     this.clearGroupChildren(this.rivalVisual);
 
@@ -3506,6 +3522,7 @@ export class ArenaEngine {
       const animDelta = this.paused ? 0 : delta;
       const elapsed = this.clock.elapsedTime;
 
+      this.playerTokenMixer?.update(animDelta);
       this.updateTokenAnimation(this.playerState, this.playerToken, animDelta, elapsed);
       this.updateTokenAnimation(this.rivalState, this.rivalToken, animDelta, elapsed);
       this.updateDiceAnimation(animDelta);
