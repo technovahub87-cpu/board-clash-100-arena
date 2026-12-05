@@ -144,6 +144,7 @@ export class ArenaEngine {
   private environmentGroup = new THREE.Group();
   private environmentRequestId = 0;
   private frameArchitectureRequestId = 0;
+  private chestAssetRequestId = 0;
   private readonly frameArchitecturePromises = new Map<string, Promise<THREE.Group>>();
   private readonly environmentAssetPromises = new Map<string, Promise<THREE.Group>>();
 
@@ -272,7 +273,7 @@ export class ArenaEngine {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.04;
     this.renderer.setClearColor(0x000000, 0);
-    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, width < 700 ? 1.35 : 1.75));
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -371,7 +372,7 @@ export class ArenaEngine {
     this.keyLight = new THREE.DirectionalLight(0xffe4b8, 1.86);
     this.keyLight.position.set(6, 10, 34);
     this.keyLight.castShadow = !this.isSoftwareGl;
-    this.keyLight.shadow.mapSize.set(2048, 2048);
+    this.keyLight.shadow.mapSize.set((this.container.clientWidth || window.innerWidth) < 700 ? 1024 : 2048, (this.container.clientWidth || window.innerWidth) < 700 ? 1024 : 2048);
     this.keyLight.shadow.camera.near = 2;
     this.keyLight.shadow.camera.far = 90;
     const d = 22;
@@ -714,6 +715,7 @@ export class ArenaEngine {
     this.applyCleanBackground(theme.id);
     this.loadWorldEnvironment(theme);
     this.rebuildBoardMeshes(tiles, theme);
+    this.loadTreasureChestModels(tiles);
     // Keep the perimeter silhouette clean: the imported arch kit contains
     // detached decorative pieces that read as floating corner blocks at phone scale.
     // The continuous royal frame and its integrated corner details are built procedurally.
@@ -810,6 +812,62 @@ export class ArenaEngine {
       this.environmentGroup.visible = this.environmentGroup.children.length > 0;
     }).catch(() => {
       // Decorative scenery is optional; never block or replace the playable board.
+    });
+  }
+
+  /** Uses the uploaded production chest GLB on treasure tiles instead of placeholder boxes. */
+  private loadTreasureChestModels(tiles: TileData[]) {
+    const chestTiles = tiles.filter((tile) => tile.type === 'chest');
+    if (chestTiles.length === 0) return;
+    const requestId = ++this.chestAssetRequestId;
+    const path = '/assets/board/scene-decor/props/Chest_Gold.glb';
+    let promise = this.environmentAssetPromises.get(path);
+    if (!promise) {
+      promise = this.tokenGltfLoader.loadAsync(path).then((gltf) => gltf.scene);
+      this.environmentAssetPromises.set(path, promise);
+      promise.catch((error) => {
+        this.environmentAssetPromises.delete(path);
+        console.warn('Optional treasure chest model could not be loaded:', error);
+      });
+    }
+    promise.then((template) => {
+      if (this.disposed || requestId !== this.chestAssetRequestId || this.tiles !== tiles) return;
+      chestTiles.forEach((tile) => {
+        const chest = template.clone(true);
+        chest.name = `treasure-chest-tile-${tile.number}`;
+        chest.traverse((object) => {
+          const mesh = object as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          mesh.geometry = mesh.geometry.clone();
+          this.boardGeometries.push(mesh.geometry);
+          const source = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          const clones = source.map((material) => {
+            const clone = material.clone();
+            this.boardMaterials.push(clone);
+            return clone;
+          });
+          mesh.material = Array.isArray(mesh.material) ? clones : clones[0];
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          mesh.frustumCulled = true;
+        });
+        chest.updateMatrixWorld(true);
+        const bounds = new THREE.Box3().setFromObject(chest);
+        if (bounds.isEmpty()) return;
+        const size = bounds.getSize(new THREE.Vector3());
+        const maxDimension = Math.max(size.x, size.y, size.z, 0.001);
+        const scale = Math.min(1, 0.92 / maxDimension);
+        const center = bounds.getCenter(new THREE.Vector3());
+        chest.scale.setScalar(scale);
+        chest.position.set(
+          tile.x + 0.72 - center.x * scale,
+          0.37 - bounds.min.y * scale,
+          tile.z - 0.72 - center.z * scale
+        );
+        this.boardGroup.add(chest);
+      });
+    }).catch(() => {
+      // Procedural tile ornament remains a safe fallback if the optional GLB fails.
     });
   }
 
@@ -1257,11 +1315,7 @@ export class ArenaEngine {
           this.boardGroup.add(beacon);
         });
       } else if (tile.type === 'chest') {
-        const chestBase = new THREE.Mesh(chestBoxGeo, chestBodyMat);
-        chestBase.position.set(tile.x + 0.72, 0.48, tile.z - 0.72);
-        const chestLid = new THREE.Mesh(chestLidGeo, chestGoldMat);
-        chestLid.position.set(tile.x + 0.72, 0.61, tile.z - 0.72);
-        this.boardGroup.add(chestBase, chestLid);
+        // The uploaded Chest_Gold GLB is added after the batched tile build.
       } else if (tile.type === 'wind') {
         const windRing = new THREE.Mesh(portalTorusGeo, windMat);
         windRing.position.set(tile.x, 0.385, tile.z);
@@ -3610,7 +3664,7 @@ export class ArenaEngine {
     this.controls.enabled = false;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height);
-    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, width < 700 ? 1.35 : 1.75));
   };
 
   public dispose() {
