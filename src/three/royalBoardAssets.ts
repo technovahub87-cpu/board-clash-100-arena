@@ -329,12 +329,12 @@ export function buildRaisedGoldNumerals(
   // Group 0: polished platinum/chrome numeral faces; gold is reserved for frame accents.
   const frontChampagneGoldMat = trackMat(
     new THREE.MeshPhysicalMaterial({
-      color: 0xffdf91,
-      emissive: 0x76501a,
-      emissiveIntensity: 0.16,
-      roughness: 0.14,
-      metalness: 0.78,
-      envMapIntensity: 1.15,
+      color: 0xffe7a8,
+      emissive: 0x9a641d,
+      emissiveIntensity: 0.2,
+      roughness: 0.12,
+      metalness: 0.82,
+      envMapIntensity: 1.3,
       clearcoat: 1.0,
       clearcoatRoughness: 0.06,
     })
@@ -394,7 +394,7 @@ export function buildRaisedGoldNumerals(
         : isSpecial
         ? 0.72
         : 0.94;
-    const scaleDepth = isSpecial ? 0.92 : 1.0;
+    const scaleDepth = isSpecial ? 0.96 : 1.04;
 
     let totalAdvance = 0;
     for (let c = 0; c < str.length; c++) {
@@ -431,10 +431,10 @@ export function buildRaisedGoldNumerals(
     const shape = createDigitShape(d);
     const geo = trackGeo(
       new THREE.ExtrudeGeometry(shape, {
-        depth: 0.092,
+        depth: 0.105,
         bevelEnabled: true,
-        bevelThickness: 0.024,
-        bevelSize: 0.02,
+        bevelThickness: 0.028,
+        bevelSize: 0.022,
         bevelSegments: 3,
       })
     );
@@ -897,42 +897,51 @@ export function buildRoyalBoardFrame(
   claspGemInst.computeBoundingSphere();
   frameGroup.add(claspBezelInst, claspGemInst);
 
-  // Four integrated corner bastions give the board a deliberate architectural silhouette.
-  // They sit outside the playable aperture and are kept low enough for mobile framing.
-  const bastionBaseMat = trackMat(new THREE.MeshPhysicalMaterial({
-    color: 0x17243a, roughness: 0.24, metalness: 0.78,
-    clearcoat: 0.82, clearcoatRoughness: 0.12, envMapIntensity: 0.78,
+  // Low-profile corner medallions: integrated into the cornice, never projecting
+  // over the 10x10 playfield or hiding the rounded frame corners on mobile.
+  const cornerBaseMat = trackMat(new THREE.MeshPhysicalMaterial({
+    color: 0x27354a,
+    roughness: 0.22,
+    metalness: 0.86,
+    clearcoat: 0.9,
+    clearcoatRoughness: 0.1,
+    envMapIntensity: 0.82,
   }));
-  const bastionGoldMat = trackMat(new THREE.MeshPhysicalMaterial({
-    color: 0xe2bd70, emissive: 0x4b2b08, emissiveIntensity: 0.12,
-    roughness: 0.18, metalness: 0.9, clearcoat: 1.0, envMapIntensity: 1.0,
+  const cornerGoldMat = trackMat(new THREE.MeshPhysicalMaterial({
+    color: 0xe6c27a,
+    emissive: 0x4b2b08,
+    emissiveIntensity: 0.08,
+    roughness: 0.2,
+    metalness: 0.92,
+    clearcoat: 1,
   }));
-  const bastionGemMat = trackMat(new THREE.MeshPhysicalMaterial({
-    color: 0x58c8ff, emissive: 0x087cc4, emissiveIntensity: 0.72,
-    roughness: 0.1, metalness: 0.22, clearcoat: 1.0,
+  const cornerGemMat = trackMat(new THREE.MeshPhysicalMaterial({
+    color: 0x58c8ff,
+    emissive: 0x087cc4,
+    emissiveIntensity: 0.42,
+    roughness: 0.12,
+    metalness: 0.2,
+    clearcoat: 1,
   }));
-  const bastionFootGeo = trackGeo(new THREE.BoxGeometry(1.42, 0.34, 1.42));
-  const bastionShaftGeo = trackGeo(new THREE.CylinderGeometry(0.42, 0.55, 1.05, 8, 1));
-  const bastionCapGeo = trackGeo(new THREE.CylinderGeometry(0.62, 0.48, 0.22, 8, 1));
-  const bastionGemGeo = trackGeo(new THREE.OctahedronGeometry(0.28, 1));
+  const cornerBaseGeo = trackGeo(new THREE.CylinderGeometry(0.34, 0.38, 0.12, 8));
+  const cornerRingGeo = trackGeo(new THREE.TorusGeometry(0.255, 0.035, 8, 20));
+  cornerRingGeo.rotateX(Math.PI / 2);
+  const cornerGemGeo = trackGeo(new THREE.OctahedronGeometry(0.115, 0));
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
-      const tower = new THREE.Group();
-      tower.position.set(sx * 14.05, 0.42, sz * 14.05);
-      const foot = new THREE.Mesh(bastionFootGeo, bastionBaseMat);
-      foot.position.y = 0.08;
-      foot.castShadow = true; foot.receiveShadow = true;
-      const shaft = new THREE.Mesh(bastionShaftGeo, bastionBaseMat);
-      shaft.position.y = 0.72;
-      shaft.castShadow = true; shaft.receiveShadow = true;
-      const cap = new THREE.Mesh(bastionCapGeo, bastionGoldMat);
-      cap.position.y = 1.34;
-      cap.castShadow = true;
-      const gem = new THREE.Mesh(bastionGemGeo, bastionGemMat);
-      gem.position.y = 1.58;
+      const medallion = new THREE.Group();
+      medallion.position.set(sx * 14.12, 0.49, sz * 14.12);
+      const base = new THREE.Mesh(cornerBaseGeo, cornerBaseMat);
+      base.position.y = 0.015;
+      base.castShadow = true;
+      base.receiveShadow = true;
+      const ring = new THREE.Mesh(cornerRingGeo, cornerGoldMat);
+      ring.position.y = 0.09;
+      const gem = new THREE.Mesh(cornerGemGeo, cornerGemMat);
+      gem.position.y = 0.13;
       gem.rotation.y = Math.PI / 4;
-      tower.add(foot, shaft, cap, gem);
-      frameGroup.add(tower);
+      medallion.add(base, ring, gem);
+      frameGroup.add(medallion);
     }
   }
 
