@@ -8,6 +8,7 @@ import {
   Coins,
   Dices,
   Flame,
+  Swords,
   Globe,
   Languages,
   Maximize2,
@@ -55,6 +56,12 @@ interface GameHUDProps {
   voiceLang: VoiceLanguage;
   isFinalStretch: boolean;
   claimableMissionsCount: number;
+  isBossLevel: boolean;
+  bossName: string;
+  bossHealth: number;
+  playerHealth: number;
+  bossStrikeUsed: boolean;
+  onBossStrike: () => void;
   onRollDice: () => void;
   onToggleTurbo: () => void;
   onToggleShield: () => void;
@@ -94,6 +101,12 @@ export const GameHUD: React.FC<GameHUDProps> = ({
   voiceLang,
   isFinalStretch,
   claimableMissionsCount,
+  isBossLevel,
+  bossName,
+  bossHealth,
+  playerHealth,
+  bossStrikeUsed,
+  onBossStrike,
   onRollDice,
   onToggleTurbo,
   onToggleShield,
@@ -108,7 +121,9 @@ export const GameHUD: React.FC<GameHUDProps> = ({
   onPause,
 }) => {
   const [statusOpen, setStatusOpen] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+    typeof window !== 'undefined'
+      ? window.innerWidth >= 1024 || (window.innerWidth >= 768 && window.innerHeight > window.innerWidth)
+      : true
   );
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -153,6 +168,20 @@ export const GameHUD: React.FC<GameHUDProps> = ({
                 <span>Hide</span>
               </button>
             </div>
+
+            {isBossLevel && (
+              <div className="astra-boss-hud" aria-label="Boss battle health">
+                <div className="flex items-center justify-between gap-2 text-[10px] font-black uppercase tracking-wider">
+                  <span className="truncate text-rose-200">{bossName}</span>
+                  <span className="shrink-0 text-rose-100">{bossHealth}/100</span>
+                </div>
+                <div className="astra-boss-health-track"><span className="astra-boss-health-fill" style={{ width: `${bossHealth}%` }} /></div>
+                <div className="mt-1 flex items-center justify-between text-[9px] font-bold text-cyan-200">
+                  <span>HERO VITALITY</span><span>{playerHealth}/100</span>
+                </div>
+                <div className="astra-hero-health-track"><span style={{ width: `${playerHealth}%` }} /></div>
+              </div>
+            )}
 
             {/* Race Progress */}
             <div className="flex flex-col gap-1 text-[11px] border-b border-slate-800 pb-2">
@@ -450,6 +479,19 @@ export const GameHUD: React.FC<GameHUDProps> = ({
               : 'ROLL DICE'}
           </span>
         </button>
+
+        {isBossLevel && (
+          <button
+            type="button"
+            onClick={onBossStrike}
+            disabled={!canPlayerAct || bossStrikeUsed || bossHealth <= 0}
+            className="astra-boss-strike-button flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 font-display text-xs font-black tracking-wider transition-all cursor-pointer"
+            title={bossStrikeUsed ? 'Boss strike used this turn' : 'Strike the boss once this turn'}
+          >
+            <Swords className="h-4 w-4" />
+            <span>{bossStrikeUsed ? 'STRIKE USED' : 'BOSS STRIKE'}</span>
+          </button>
+        )}
 
         {/* Collapsible Power-Ups Toggle */}
         <button
