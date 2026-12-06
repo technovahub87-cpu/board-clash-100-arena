@@ -627,12 +627,13 @@ export class ArenaEngine {
     piece.position.set(-center.x, -bounds.min.y, -center.z);
     const normalized = new THREE.Group();
     normalized.add(piece);
-    // Shared animal-token size standard; feet stay on the board plane.
-    normalized.scale.setScalar(2.62 / height);
-    // Widen the animal silhouette slightly so the lion reads clearly at phone scale;
-    // keep the original height normalization so feet and mane remain inside one tile step.
-    normalized.scale.x *= 1.10;
-    normalized.scale.z *= 1.10;
+    // Creature tokens share a measured tile footprint: slightly compact enough
+    // to leave a visible tile margin, while preserving a readable heroic silhouette.
+    // Lion and tiger receive the same normalization so neither dominates the rival.
+    const tokenHeight = 2.28;
+    normalized.scale.setScalar(tokenHeight / height);
+    normalized.scale.x *= 1.045;
+    normalized.scale.z *= 1.045;
     normalized.position.y = 0;
     // 3/4 presentation: reveal the animal's body, mane and tail from the board camera.
     normalized.rotation.y = 0;
@@ -677,7 +678,9 @@ export class ArenaEngine {
       if (asset.animations.length > 0) {
         this.playerTokenMixer = new THREE.AnimationMixer(importedPiece);
         const idleClip = asset.animations.find((clip) => /idle|stand|breath|rest/i.test(clip.name)) ?? asset.animations[0];
-        const moveClip = asset.animations.find((clip) => /walk|run|move|gait|step/i.test(clip.name) && clip !== idleClip) ?? null;
+        const moveClip = asset.animations.find((clip) => /walk|run|move|gait|step|locomotion|travel/i.test(clip.name) && clip !== idleClip)
+          ?? asset.animations.find((clip) => clip !== idleClip && clip.duration >= 0.45)
+          ?? null;
         this.playerIdleAction = this.playerTokenMixer.clipAction(idleClip);
         this.playerIdleAction.reset().setEffectiveWeight(1).play();
         this.playerMoveAction = moveClip ? this.playerTokenMixer.clipAction(moveClip) : null;
@@ -749,7 +752,9 @@ export class ArenaEngine {
       if (asset.animations.length > 0) {
         this.rivalTokenMixer = new THREE.AnimationMixer(rivalPiece);
         const idleClip = asset.animations.find((clip) => /idle|stand|breath|rest/i.test(clip.name)) ?? asset.animations[0];
-        const moveClip = asset.animations.find((clip) => /walk|run|move|gait|step/i.test(clip.name) && clip !== idleClip) ?? null;
+        const moveClip = asset.animations.find((clip) => /walk|run|move|gait|step|locomotion|travel/i.test(clip.name) && clip !== idleClip)
+          ?? asset.animations.find((clip) => clip !== idleClip && clip.duration >= 0.45)
+          ?? null;
         this.rivalIdleAction = this.rivalTokenMixer.clipAction(idleClip);
         this.rivalIdleAction.reset().setEffectiveWeight(1).play();
         this.rivalMoveAction = moveClip ? this.rivalTokenMixer.clipAction(moveClip) : null;
@@ -4116,6 +4121,53 @@ export class ArenaEngine {
     this.spawnLandingBurst(pos, 0xfacc15);
     await this.waitMs(1600);
     if (!this.disposed) this.clearCameraFocus();
+  }
+
+  public async playGuardianEntrance(tileNumber: number): Promise<void> {
+    const target = this.getTileSurfacePos(tileNumber, 'rival');
+    this.focusOnTile(tileNumber, 5.4, 6.6);
+    const guardian = this.activeBossModel;
+    const origin = guardian?.position.clone();
+    const originScale = guardian?.scale.clone();
+    if (guardian && origin && originScale) {
+      guardian.visible = true;
+      guardian.position.y = origin.y - 2.4;
+      guardian.scale.copy(originScale).multiplyScalar(0.82);
+    }
+    const ringGeo = new THREE.RingGeometry(0.5, 1.25, 64);
+    ringGeo.rotateX(-Math.PI / 2);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.position.set(target.x, target.y + 0.035, target.z);
+    this.effectsGroup.add(ring);
+    const pillarGeo = new THREE.CylinderGeometry(0.12, 0.32, 3.4, 12, 1, true);
+    const pillarMat = new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+    const pillar = new THREE.Mesh(pillarGeo, pillarMat);
+    pillar.position.set(target.x, target.y + 1.7, target.z);
+    this.effectsGroup.add(pillar);
+    this.spawnLandingBurst(new THREE.Vector3(target.x, target.y + 0.1, target.z), 0xfbbf24, 2.0);
+    this.tempEffects.push({
+      age: 0, duration: 3.8,
+      onUpdate: (t) => {
+        const rise = t < 0.55 ? (t / 0.55) : 1;
+        if (guardian && origin && originScale) {
+          guardian.position.set(origin.x, origin.y - 2.4 + rise * 2.4, origin.z);
+          guardian.scale.copy(originScale).multiplyScalar(0.82 + rise * 0.18 + Math.sin(t * 18) * 0.018);
+          guardian.rotation.y += 0.012;
+        }
+        ring.scale.setScalar(0.55 + t * 2.8);
+        ringMat.opacity = 0.9 * (1 - t);
+        pillar.scale.y = 0.35 + Math.sin(t * Math.PI) * 0.95;
+        pillarMat.opacity = Math.sin(t * Math.PI) * 0.32;
+      },
+      onDispose: () => {
+        this.effectsGroup.remove(ring, pillar);
+        ringGeo.dispose(); ringMat.dispose(); pillarGeo.dispose(); pillarMat.dispose();
+        if (guardian && origin && originScale) { guardian.position.copy(origin); guardian.scale.copy(originScale); }
+      },
+    });
+    await this.waitMs(3800);
+    this.clearCameraFocus();
   }
 
   public async playBossPhaseAttack(tileNumber: number, phase: number): Promise<void> {
