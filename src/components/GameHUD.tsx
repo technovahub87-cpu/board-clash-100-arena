@@ -60,6 +60,8 @@ interface GameHUDProps {
   bossName: string;
   bossHealth: number;
   playerHealth: number;
+  bossLives: number;
+  playerLives: number;
   bossStrikeUsed: boolean;
   onBossStrike: () => void;
   onRollDice: () => void;
@@ -105,6 +107,8 @@ export const GameHUD: React.FC<GameHUDProps> = ({
   bossName,
   bossHealth,
   playerHealth,
+  bossLives,
+  playerLives,
   bossStrikeUsed,
   onBossStrike,
   onRollDice,
@@ -121,14 +125,15 @@ export const GameHUD: React.FC<GameHUDProps> = ({
   onPause,
 }) => {
   const [statusOpen, setStatusOpen] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+    typeof window !== 'undefined' ? window.matchMedia('(orientation: landscape)').matches || window.innerWidth >= 768 : true
   );
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {
-    const syncOrientationLayout = () => setStatusOpen(window.innerWidth >= 768);
+    const syncOrientationLayout = () => setStatusOpen(window.matchMedia('(orientation: landscape)').matches || window.innerWidth >= 768);
     window.addEventListener('resize', syncOrientationLayout, { passive: true });
-    return () => window.removeEventListener('resize', syncOrientationLayout);
+    window.addEventListener('orientationchange', syncOrientationLayout, { passive: true });
+    return () => { window.removeEventListener('resize', syncOrientationLayout); window.removeEventListener('orientationchange', syncOrientationLayout); };
   }, []);
 
   const canPlayerAct = turn === 'player' && !isBusy && !isPaused;
@@ -180,10 +185,13 @@ export const GameHUD: React.FC<GameHUDProps> = ({
                   <span className="shrink-0 text-rose-100">{bossHealth}/100</span>
                 </div>
                 <div className="astra-boss-health-track"><span className="astra-boss-health-fill" style={{ width: `${bossHealth}%` }} /></div>
+                <div className="mt-1 flex items-center justify-between text-[9px] font-black text-rose-100"><span>BOSS CHANCES</span><span>{'◆ '.repeat(bossLives)}{'◇ '.repeat(3-bossLives)}</span></div>
                 <div className="mt-1 flex items-center justify-between text-[9px] font-bold text-cyan-200">
                   <span>HERO VITALITY</span><span>{playerHealth}/100</span>
                 </div>
                 <div className="astra-hero-health-track"><span style={{ width: `${playerHealth}%` }} /></div>
+            <div className="mt-1 flex items-center justify-between text-[8px] font-black text-cyan-100"><span>HERO</span><span>{playerLives}/3 CHANCES</span></div>
+                <div className="mt-1 flex items-center justify-between text-[9px] font-black text-cyan-100"><span>HERO CHANCES</span><span>{'◆ '.repeat(playerLives)}{'◇ '.repeat(3-playerLives)}</span></div>
               </div>
             )}
 
@@ -362,7 +370,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
       </aside>
 
       {/* Top-Right Missions & Pause Buttons */}
-      <div className="pointer-events-auto fixed right-2.5 top-2.5 sm:right-4 sm:top-3.5 z-30 flex items-center gap-1.5 sm:gap-2">
+      <div className="astra-top-controls pointer-events-auto fixed right-2.5 top-2.5 sm:right-4 sm:top-3.5 z-30 flex items-center gap-1.5 sm:gap-2">
         <button
           type="button"
           onClick={onOpenMissions}
@@ -491,6 +499,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
               <span className="shrink-0 text-rose-100">{bossHealth}</span>
             </div>
             <div className="astra-boss-health-track"><span className="astra-boss-health-fill" style={{ width: `${bossHealth}%` }} /></div>
+            <div className="mt-1 flex items-center justify-between text-[8px] font-black text-rose-100"><span>BOSS</span><span>{bossLives}/3 CHANCES</span></div>
             <div className="mt-1 flex items-center justify-between text-[8px] font-bold text-cyan-200">
               <span>HERO HP</span><span>{playerHealth}</span>
             </div>
