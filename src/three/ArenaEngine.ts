@@ -131,6 +131,8 @@ export class ArenaEngine {
   private clock: THREE.Clock;
   private frameId = 0;
   private disposed = false;
+  // Invalidates every in-flight token animation when a new match is loaded.
+  private animationGeneration = 0;
 
   private keyLight!: THREE.DirectionalLight;
   private hemiLight!: THREE.HemisphereLight;
@@ -1799,6 +1801,11 @@ export class ArenaEngine {
   }
 
   public resetTokenPositions() {
+    // Cancel old match movement before touching either token's transform.
+    this.animationGeneration += 1;
+    this.flushWaitTimers();
+    this.clearTempEffects();
+    this.ringBursts = [];
     this.playerState.currentTile = 1;
     this.playerState.isMoving = false;
     this.playerState.curve = null;
@@ -1953,6 +1960,7 @@ export class ArenaEngine {
     ringHex: number,
     durationMs = 215
   ): Promise<void> {
+    const generation = this.animationGeneration;
     const state = owner === 'player' ? this.playerState : this.rivalState;
     const token = owner === 'player' ? this.playerToken : this.rivalToken;
 
@@ -1991,7 +1999,8 @@ export class ArenaEngine {
     }
 
     await this.waitMs(durationMs);
-    if (!this.disposed) {
+    if (this.disposed || generation !== this.animationGeneration) return;
+    {
       // A longer, wider landing ripple gives each player hop a readable
       // touchdown cue on mobile instead of a flash that vanishes instantly.
       this.spawnLandingBurst(state.endPos, ringHex, 0.72);
@@ -2010,6 +2019,7 @@ export class ArenaEngine {
     archHeight = 1.6,
     durationMs = 680
   ): Promise<void> {
+    const generation = this.animationGeneration;
     const state = owner === 'player' ? this.playerState : this.rivalState;
     const token = owner === 'player' ? this.playerToken : this.rivalToken;
 
@@ -2036,9 +2046,8 @@ export class ArenaEngine {
     state.isMoving = true;
 
     await this.waitMs(durationMs);
-    if (!this.disposed) {
-      this.spawnLandingBurst(state.endPos, ringHex);
-    }
+    if (this.disposed || generation !== this.animationGeneration) return;
+    this.spawnLandingBurst(state.endPos, ringHex);
   }
 
   public async teleportTokenSilently(
