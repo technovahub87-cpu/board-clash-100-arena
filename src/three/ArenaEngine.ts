@@ -1349,6 +1349,14 @@ export class ArenaEngine {
       metalness: 0.55,
       envMapIntensity: 0.55,
     });
+    const cobraMat = new THREE.MeshStandardMaterial({
+      color: 0x84cc16,
+      emissive: 0x3f6212,
+      emissiveIntensity: 0.48,
+      roughness: 0.28,
+      metalness: 0.58,
+      envMapIntensity: 0.62,
+    });
     const goToStartMat = new THREE.MeshStandardMaterial({
       color: 0xef4444,
       emissive: 0xb91c1c,
@@ -1380,6 +1388,7 @@ export class ArenaEngine {
       chestBodyMat,
       chestGoldMat,
       lionBadgeMat,
+      cobraMat,
       goToStartMat,
       riddleGemMat,
       puzzleCubeMat
@@ -1554,6 +1563,19 @@ export class ArenaEngine {
         corners.forEach(([cx, cz]) => {
           const spike = new THREE.Mesh(lionSpikeGeo, lionBadgeMat);
           spike.position.set(tile.x + cx, 0.5, tile.z + cz);
+          this.boardGroup.add(spike);
+        });
+      } else if (tile.type === 'cobra') {
+        const corners = [
+          [-0.985, -0.985],
+          [0.985, -0.985],
+          [-0.985, 0.985],
+          [0.985, 0.985],
+        ];
+        corners.forEach(([cx, cz]) => {
+          const spike = new THREE.Mesh(lionSpikeGeo, cobraMat);
+          spike.position.set(tile.x + cx, 0.5, tile.z + cz);
+          spike.rotation.z = Math.PI;
           this.boardGroup.add(spike);
         });
       } else if (tile.type === 'gotostart') {
