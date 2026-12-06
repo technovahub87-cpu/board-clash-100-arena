@@ -1278,6 +1278,7 @@ export default function App() {
       starsRef.current = 0;
       trapsBlockedRef.current = 0;
       tileStreakRef.current = 0;
+      engine.setComboStreak(0);
       finalStretchAnnouncedRef.current = false;
       bossTwistTriggeredRef.current = false;
       bossHealthRef.current = 100;
@@ -2676,6 +2677,7 @@ export default function App() {
               : `${actorName} did a Kangaroo Flip Boost! +2 → Tile ${boostTarget}!`;
             if (isRivalStreaks) {
               tileStreakRef.current += 1;
+              engine.setComboStreak(tileStreakRef.current);
               const streak = tileStreakRef.current;
               const streakPts = 25 * streak;
               const streakCoins = 10 * streak;
@@ -2816,6 +2818,7 @@ export default function App() {
               starMsg = `Coin Rush Star on Tile ${curr}! +50 pts & +25 Coins!`;
             } else if (isRivalStreaks) {
               tileStreakRef.current += 1;
+              engine.setComboStreak(tileStreakRef.current);
               const streak = tileStreakRef.current;
               const streakPts = 25 * streak;
               const streakCoins = 10 * streak;
