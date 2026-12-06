@@ -950,7 +950,9 @@ export class ArenaEngine {
           mesh.material = Array.isArray(mesh.material) ? clones : clones[0];
           mesh.castShadow = false;
           mesh.receiveShadow = false;
-          mesh.frustumCulled = true;
+          // Imported GLB bounds can be misleading after nested transforms; keep the
+          // eight curated landmarks available to the camera from every orbit angle.
+          mesh.frustumCulled = false;
         });
 
         model.updateMatrixWorld(true);
