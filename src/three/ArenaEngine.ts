@@ -1074,10 +1074,64 @@ export class ArenaEngine {
       skyContext.fillStyle = gradient;
       skyContext.fillRect(0, 0, 512, 256);
       const haze = skyContext.createRadialGradient(256, 176, 8, 256, 176, 210);
-      haze.addColorStop(0, 'rgba(255,238,190,0.22)');
+      haze.addColorStop(0, 'rgba(255,238,190,0.26)');
       haze.addColorStop(1, 'rgba(255,238,190,0)');
       skyContext.fillStyle = haze;
       skyContext.fillRect(0, 0, 512, 256);
+
+      // Cinematic horizon layers stop the arena from reading as a plain colour
+      // card. These are baked into one tiny sky texture for mobile GPU efficiency.
+      const style = theme.sceneryStyle;
+      const horizon = skyContext.createLinearGradient(0, 150, 0, 256);
+      horizon.addColorStop(0, 'rgba(5,12,30,0)');
+      horizon.addColorStop(1, style === 'jungle' ? 'rgba(7,42,30,.72)' :
+        style === 'canyon' || style === 'volcanic' ? 'rgba(48,18,15,.72)' :
+        style === 'aurora' || style === 'crystal' ? 'rgba(9,40,63,.66)' :
+        style === 'temple' || style === 'ruins' ? 'rgba(27,17,43,.72)' :
+        'rgba(13,30,55,.62)');
+      skyContext.fillStyle = horizon;
+      skyContext.fillRect(0, 145, 512, 111);
+
+      // Distant mountain / canopy silhouette with a soft atmospheric edge.
+      skyContext.beginPath();
+      skyContext.moveTo(0, 204);
+      for (let x = 0; x <= 512; x += 16) {
+        const wave = Math.sin(x * 0.021 + theme.id * 0.7) * 12 +
+          Math.sin(x * 0.047 + theme.id) * 7;
+        const ridge = style === 'jungle' ? 190 + wave :
+          style === 'canyon' || style === 'volcanic' ? 168 + wave :
+          style === 'aurora' || style === 'crystal' ? 174 + wave :
+          183 + wave;
+        skyContext.lineTo(x, ridge);
+      }
+      skyContext.lineTo(512, 256);
+      skyContext.lineTo(0, 256);
+      skyContext.closePath();
+      skyContext.fillStyle = style === 'jungle' ? 'rgba(5,48,34,.48)' :
+        style === 'canyon' || style === 'volcanic' ? 'rgba(65,28,22,.46)' :
+        style === 'aurora' || style === 'crystal' ? 'rgba(17,58,78,.42)' :
+        style === 'temple' || style === 'ruins' ? 'rgba(42,28,55,.46)' :
+        'rgba(22,43,68,.42)';
+      skyContext.fill();
+
+      // A restrained celestial disc and fine stars add depth without visual noise.
+      const orbX = 385 - (theme.id % 4) * 34;
+      const orbY = 74 + (theme.id % 3) * 13;
+      const orb = skyContext.createRadialGradient(orbX, orbY, 2, orbX, orbY, 42);
+      orb.addColorStop(0, 'rgba(255,244,211,.82)');
+      orb.addColorStop(.18, 'rgba(255,222,157,.28)');
+      orb.addColorStop(1, 'rgba(255,222,157,0)');
+      skyContext.fillStyle = orb;
+      skyContext.fillRect(orbX - 44, orbY - 44, 88, 88);
+      for (let i = 0; i < 92; i++) {
+        const sx = (i * 73 + theme.id * 29) % 512;
+        const sy = (i * 41 + theme.id * 17) % 150;
+        const radius = i % 11 === 0 ? 1.35 : 0.55;
+        skyContext.fillStyle = `rgba(235,246,255,${i % 4 === 0 ? .48 : .22})`;
+        skyContext.beginPath();
+        skyContext.arc(sx, sy, radius, 0, Math.PI * 2);
+        skyContext.fill();
+      }
     }
     const skyTexture = new THREE.CanvasTexture(skyCanvas);
     skyTexture.colorSpace = THREE.SRGBColorSpace;
