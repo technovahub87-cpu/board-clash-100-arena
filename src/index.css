@@ -1305,3 +1305,64 @@
     overflow-y:auto!important;overscroll-behavior:contain;
   }
 }
+
+
+/* ASTRA ROLL — collision-proof landscape action dock (final override).
+   Reserve a clear top lane for Missions/Pause; keep all turn actions bottom-right. */
+@media screen and (orientation:landscape) {
+  .astra-top-controls {
+    position: fixed !important;
+    top: max(8px, env(safe-area-inset-top)) !important;
+    right: max(10px, env(safe-area-inset-right)) !important;
+    left: auto !important;
+    z-index: 70 !important;
+    max-width: min(48vw, 430px) !important;
+  }
+  .astra-roll-dice-pod {
+    position: fixed !important;
+    left: auto !important;
+    right: max(10px, env(safe-area-inset-right)) !important;
+    top: auto !important;
+    bottom: max(10px, env(safe-area-inset-bottom)) !important;
+    transform: none !important;
+    width: clamp(176px, 20vw, 218px) !important;
+    max-height: calc(100dvh - 118px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    z-index: 60 !important;
+    padding: 8px !important;
+    gap: 6px !important;
+  }
+  .astra-roll-dice-pod > button:first-of-type {
+    min-height: 42px !important;
+    padding: 8px 9px !important;
+  }
+  .astra-roll-dice-pod .astra-boss-mini-hud {
+    padding: 7px 8px !important;
+    margin: 0 !important;
+  }
+  .astra-roll-dice-pod .astra-boss-strike-button {
+    min-height: 36px !important;
+    padding: 7px 8px !important;
+  }
+}
+@media screen and (max-width: 900px) and (orientation:landscape) {
+  .astra-roll-dice-pod {
+    width: clamp(164px, 22vw, 194px) !important;
+    max-height: calc(100dvh - 112px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+    border-radius: 15px !important;
+  }
+  .astra-top-controls { gap: 6px !important; }
+  .astra-top-controls > button { min-height: 32px !important; padding: 6px 8px !important; }
+}
+@media screen and (orientation:portrait) and (pointer:coarse) {
+  .astra-roll-dice-pod {
+    right: max(10px, env(safe-area-inset-right)) !important;
+    bottom: max(10px, env(safe-area-inset-bottom)) !important;
+    top: auto !important;
+    left: auto !important;
+    transform: none !important;
+  }
+}
