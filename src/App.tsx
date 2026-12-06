@@ -367,6 +367,8 @@ export default function App() {
   const [matchResult, setMatchResult] = useState<MatchResult | null>(null);
   const [bossHealth, setBossHealth] = useState(100);
   const [playerHealth, setPlayerHealth] = useState(100);
+  const [bossLives, setBossLives] = useState(3);
+  const [playerLives, setPlayerLives] = useState(3);
   const [bossStrikeUsed, setBossStrikeUsed] = useState(false);
   const [showLevelTwist, setShowLevelTwist] = useState(false);
   const [crashActor, setCrashActor] = useState<string | null>(null);
@@ -427,6 +429,8 @@ export default function App() {
   const bossTwistTriggeredRef = useRef(false);
   const bossHealthRef = useRef(100);
   const playerHealthRef = useRef(100);
+  const bossLivesRef = useRef(3);
+  const playerLivesRef = useRef(3);
   const bossStrikeUsedRef = useRef(false);
   const playerLastRollRef = useRef<number | null>(null);
   const curiosityCooldownRef = useRef(0);
@@ -1278,10 +1282,14 @@ export default function App() {
       bossTwistTriggeredRef.current = false;
       bossHealthRef.current = 100;
       playerHealthRef.current = 100;
+      bossLivesRef.current = 3;
+      playerLivesRef.current = 3;
       bossStrikeUsedRef.current = false;
       playerLastRollRef.current = null;
       setBossHealth(100);
       setPlayerHealth(100);
+      setBossLives(3);
+      setPlayerLives(3);
       setBossStrikeUsed(false);
       curiosityCooldownRef.current = 0;
       rivalFrozenRef.current = false;
@@ -1543,16 +1551,9 @@ export default function App() {
   );
 
   const handleBossStrike = useCallback(async () => {
-    if (
-      levelRef.current % 20 !== 0 ||
-      phaseRef.current !== 'playing' ||
-      turnRef.current !== 'player' ||
-      isBusyRef.current ||
-      pausedRef.current ||
-      bossStrikeUsedRef.current ||
-      bossHealthRef.current <= 0
-    ) return;
-
+    if (levelRef.current % 20 !== 0 || phaseRef.current !== 'playing' ||
+      turnRef.current !== 'player' || isBusyRef.current || pausedRef.current ||
+      bossStrikeUsedRef.current || bossLivesRef.current <= 0) return;
     const engine = engineRef.current;
     if (!engine) return;
     bossStrikeUsedRef.current = true;
@@ -1567,28 +1568,34 @@ export default function App() {
     setBossHealth(nextBossHealth);
     soundEngine.playBossTwist();
     engine.playBossCombatImpact(levelRef.current, 0xfbbf24, damage >= 30 ? 2 : 1);
-    const strikeText = nextBossHealth <= 0
-      ? `${rivalNameRef.current} defeated! The arena is yours!`
-      : `Direct hit! ${damage} damage dealt to ${rivalNameRef.current}.`;
+    const phaseBroken = nextBossHealth <= 0;
+    const nextBossLives = phaseBroken ? Math.max(0, bossLivesRef.current - 1) : bossLivesRef.current;
+    if (phaseBroken) {
+      bossLivesRef.current = nextBossLives;
+      setBossLives(nextBossLives);
+      if (nextBossLives > 0) { bossHealthRef.current = 100; setBossHealth(100); }
+    }
+    const finalBossDefeat = phaseBroken && nextBossLives === 0;
+    const strikeText = finalBossDefeat
+      ? `${rivalNameRef.current} defeated after all three phases! The arena is yours!`
+      : phaseBroken
+        ? `Boss phase broken! ${nextBossLives} boss chances remain. Keep racing to Tile 100!`
+        : `Direct hit! ${damage} damage dealt to ${rivalNameRef.current}.`;
     setStatusBanner(strikeText);
-    setDramaticEvent({
-      kind: nextBossHealth <= 0 ? 'victory' : 'boss_twist',
-      title: nextBossHealth <= 0 ? 'BOSS SHATTERED!' : 'HERO STRIKE!',
-      reason: `${rivalNameRef.current} · ${damage} damage`,
-      detail: strikeText,
-    });
-    await delay(720);
+    setDramaticEvent({kind:finalBossDefeat?'victory':'boss_twist',
+      title:finalBossDefeat?'BOSS FINALLY DEFEATED!':phaseBroken?'BOSS PHASE BROKEN!':'HERO STRIKE!',
+      reason:`${rivalNameRef.current} · ${damage} damage`,detail:strikeText});
+    await delay(1050);
     if (matchIdRef.current !== currentMatchId || phaseRef.current !== 'playing') return;
-    if (nextBossHealth <= 0) {
-      soundEngine.playVictoryCheer();
-      soundEngine.playFireworkBurst();
-      await engine.playVictoryZoom('player');
-      finishMatch('player');
+    if (finalBossDefeat) {
+      soundEngine.playVictoryCheer(); soundEngine.playFireworkBurst();
+      await engine.playVictoryZoom('player'); finishMatch('player');
     } else {
       setDramaticEvent(null);
-      setStatusBanner(`Boss HP ${nextBossHealth}/100 · Roll to advance or strike again next turn.`);
-      isBusyRef.current = false;
-      setIsBusy(false);
+      setStatusBanner(phaseBroken
+        ? `Boss phase ${4-nextBossLives}/3 cleared · ${nextBossLives} chances remain · Race to Tile 100!`
+        : `Boss HP ${nextBossHealth}/100 · Strike again next turn or roll to advance.`);
+      isBusyRef.current = false; setIsBusy(false);
     }
   }, [finishMatch]);
   const resolveMovementAndTile = useCallback(
@@ -3580,23 +3587,28 @@ export default function App() {
           playerHealthRef.current = nextPlayerHealth;
           setPlayerHealth(nextPlayerHealth);
           engine.playBossCombatImpact(playerTileRef.current, 0xef4444, 1);
-          const counterText = shielded
-            ? `Shield absorbed most of the Boss counterstrike · ${damage} vitality lost.`
-            : `${rivalNameRef.current} counterstrikes! ${damage} vitality lost.`;
+          const lifeLost = nextPlayerHealth <= 0;
+          const nextPlayerLives = lifeLost ? Math.max(0, playerLivesRef.current - 1) : playerLivesRef.current;
+          if (lifeLost) {
+            playerLivesRef.current = nextPlayerLives;
+            setPlayerLives(nextPlayerLives);
+            if (nextPlayerLives > 0) { playerHealthRef.current = 100; setPlayerHealth(100); }
+          }
+          const counterText = lifeLost
+            ? nextPlayerLives > 0
+              ? `Hero chance lost! ${nextPlayerLives} chances remain. Vitality restored for the next phase.`
+              : 'All three hero chances are gone. The Boss wins this trial.'
+            : shielded
+              ? `Shield absorbed most of the Boss counterstrike · ${damage} vitality lost.`
+              : `${rivalNameRef.current} counterstrikes! ${damage} vitality lost.`;
           setStatusBanner(counterText);
-          setDramaticEvent({
-            kind: 'boss_twist',
-            title: 'BOSS COUNTERSTRIKE!',
-            reason: `${rivalNameRef.current} attacks back`,
-            detail: counterText,
-          });
-          await delay(620);
+          setDramaticEvent({kind:'boss_twist',
+            title:lifeLost?(nextPlayerLives>0?'HERO PHASE LOST!':'LAST CHANCE LOST!'):'BOSS COUNTERSTRIKE!',
+            reason:`${rivalNameRef.current} attacks back`,detail:counterText});
+          await delay(850);
           if (!(await waitWhilePaused(currentMatchId))) return;
           setDramaticEvent(null);
-          if (nextPlayerHealth <= 0) {
-            finishMatch('rival');
-            return;
-          }
+          if (lifeLost && nextPlayerLives === 0) { finishMatch('rival'); return; }
           bossStrikeUsedRef.current = false;
           setBossStrikeUsed(false);
         }
@@ -4177,6 +4189,18 @@ export default function App() {
       )}
 
       {phase === 'playing' && (
+        <div className="astra-rotate-guide" role="status" aria-live="polite">
+          <div className="astra-rotate-guide-card">
+            <div className="astra-rotate-phone" aria-hidden="true">▯</div>
+            <div className="text-[10px] font-black uppercase tracking-[.24em] text-cyan-200">ASTRA ROLL · ARENA MODE</div>
+            <h2 className="mt-2 text-2xl font-black text-white">Rotate to Landscape</h2>
+            <p className="mt-2 max-w-xs text-sm leading-relaxed text-slate-300">Turn your phone sideways to see the complete 3D board and both action panels.</p>
+            <div className="mt-4 text-[10px] font-bold uppercase tracking-[.16em] text-amber-200">Designed for a wide-screen adventure</div>
+          </div>
+        </div>
+      )}
+
+      {phase === 'playing' && (
         <GameHUD
           level={level}
           theme={theme}
@@ -4206,6 +4230,8 @@ export default function App() {
           bossName={rivalProfile.name}
           bossHealth={bossHealth}
           playerHealth={playerHealth}
+          bossLives={bossLives}
+          playerLives={playerLives}
           bossStrikeUsed={bossStrikeUsed}
           onBossStrike={handleBossStrike}
           onRollDice={handleRollDice}
