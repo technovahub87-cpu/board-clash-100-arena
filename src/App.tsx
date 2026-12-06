@@ -1577,26 +1577,23 @@ export default function App() {
     }
     const finalBossDefeat = phaseBroken && nextBossLives === 0;
     const strikeText = finalBossDefeat
-      ? `${rivalNameRef.current} defeated after all three phases! The arena is yours!`
+      ? \`All 3 Boss phases defeated! Now finish the 1–100 race to claim victory!\`
       : phaseBroken
-        ? `Boss phase broken! ${nextBossLives} boss chances remain. Keep racing to Tile 100!`
-        : `Direct hit! ${damage} damage dealt to ${rivalNameRef.current}.`;
+        ? \`Boss phase broken! \${nextBossLives} Boss chances remain. Keep racing to Tile 100!\`
+        : \`Direct hit! \${damage} damage dealt to \${rivalNameRef.current}.\`;
     setStatusBanner(strikeText);
     setDramaticEvent({kind:finalBossDefeat?'victory':'boss_twist',
-      title:finalBossDefeat?'BOSS FINALLY DEFEATED!':phaseBroken?'BOSS PHASE BROKEN!':'HERO STRIKE!',
-      reason:`${rivalNameRef.current} · ${damage} damage`,detail:strikeText});
+      title:finalBossDefeat?'BOSS ALL PHASES DEFEATED!':phaseBroken?'BOSS PHASE BROKEN!':'HERO STRIKE!',
+      reason:\`\${rivalNameRef.current} · \${damage} damage\`,detail:strikeText});
     await delay(1050);
     if (matchIdRef.current !== currentMatchId || phaseRef.current !== 'playing') return;
-    if (finalBossDefeat) {
-      soundEngine.playVictoryCheer(); soundEngine.playFireworkBurst();
-      await engine.playVictoryZoom('player'); finishMatch('player');
-    } else {
-      setDramaticEvent(null);
-      setStatusBanner(phaseBroken
-        ? `Boss phase ${4-nextBossLives}/3 cleared · ${nextBossLives} chances remain · Race to Tile 100!`
-        : `Boss HP ${nextBossHealth}/100 · Strike again next turn or roll to advance.`);
-      isBusyRef.current = false; setIsBusy(false);
-    }
+    setDramaticEvent(null);
+    setStatusBanner(finalBossDefeat
+      ? 'Boss defeated! Complete the full board journey to Tile 100 for victory.'
+      : phaseBroken
+        ? \`Boss phase \${4-nextBossLives}/3 cleared · \${nextBossLives} chances remain · Race to Tile 100!\`
+        : \`Boss HP \${nextBossHealth}/100 · Roll to advance or strike on your next turn.\`);
+    isBusyRef.current = false; setIsBusy(false);
   }, [finishMatch]);
   const resolveMovementAndTile = useCallback(
     async (owner: TurnOwner, rawSteps: number, rollSummary: string) => {
@@ -3611,7 +3608,7 @@ export default function App() {
         }
         await runRivalTurn();
       } else {
-        if (levelRef.current % 20 === 0) {
+        if (levelRef.current % 20 === 0 && bossLivesRef.current > 0) {
           const baseDamage = 11 + Math.floor(Math.random() * 6);
           const shielded = powerUpsRef.current.shieldArmed;
           const damage = shielded ? Math.ceil(baseDamage * 0.35) : baseDamage;
@@ -3640,7 +3637,12 @@ export default function App() {
           await delay(850);
           if (!(await waitWhilePaused(currentMatchId))) return;
           setDramaticEvent(null);
-          if (lifeLost && nextPlayerLives === 0) { finishMatch('rival'); return; }
+          if (lifeLost && nextPlayerLives === 0) {
+            // Combat chances do not end the board race before Tile 100.
+            playerHealthRef.current = 1;
+            setPlayerHealth(1);
+            setStatusBanner('LAST STAND! All 3 Hero chances used — keep racing to Tile 100.');
+          }
           bossStrikeUsedRef.current = false;
           setBossStrikeUsed(false);
         }
@@ -3710,6 +3712,12 @@ export default function App() {
         rolled = 4 + Math.floor(Math.random() * 2);
       }
 
+      if (isBossMatch && bossLivesRef.current > 0 && bossHealthRef.current < 100 && rolled >= 4) {
+        const recovery = rolled === 6 ? 10 : rolled === 5 ? 8 : 6;
+        bossHealthRef.current = Math.min(100, bossHealthRef.current + recovery);
+        setBossHealth(bossHealthRef.current);
+        setStatusBanner(`Boss rallies! Dice ${rolled} restored +${recovery} Boss HP.`);
+      }
       setLastRoll(rolled);
       if (playerTileRef.current >= 85 || rivalTileRef.current >= 85) {
         soundEngine.playDangerPulse();
@@ -3797,6 +3805,15 @@ export default function App() {
       ? 4 + Math.floor(Math.random() * 2)
       : 1 + Math.floor(Math.random() * 6);
     playerLastRollRef.current = rolled;
+
+    if (levelRef.current % 20 === 0 && playerHealthRef.current < 100) {
+      const recovery = rolled >= 6 ? 10 : rolled >= 5 ? 8 : rolled >= 4 ? 6 : 0;
+      if (recovery > 0) {
+        playerHealthRef.current = Math.min(100, playerHealthRef.current + recovery);
+        setPlayerHealth(playerHealthRef.current);
+        setStatusBanner(`Hero rally! Dice ${rolled} restored +${recovery} vitality.`);
+      }
+    }
 
     setLastRoll(rolled);
     setStatusBanner(
