@@ -628,14 +628,14 @@ export class ArenaEngine {
     const normalized = new THREE.Group();
     normalized.add(piece);
     // Shared animal-token size standard; feet stay on the board plane.
-    normalized.scale.setScalar(3.55 / height);
+    normalized.scale.setScalar(2.62 / height);
     // Widen the animal silhouette slightly so the lion reads clearly at phone scale;
     // keep the original height normalization so feet and mane remain inside one tile step.
-    normalized.scale.x *= 1.16;
-    normalized.scale.z *= 1.16;
+    normalized.scale.x *= 1.10;
+    normalized.scale.z *= 1.10;
     normalized.position.y = 0;
     // 3/4 presentation: reveal the animal's body, mane and tail from the board camera.
-    normalized.rotation.y = THREE.MathUtils.degToRad(40);
+    normalized.rotation.y = 0;
     return normalized;
   }
 
@@ -1192,12 +1192,12 @@ export class ArenaEngine {
         // Place scenery as a deliberate perimeter set around the plinth, not
         // in a single distant row. This keeps the board framed on all sides.
         const perimeter = [
-          { x: -20.5, z: 0, yaw: Math.PI / 2 }, { x: 20.5, z: 0, yaw: -Math.PI / 2 },
-          { x: -19.5, z: -18.5, yaw: Math.PI / 4 }, { x: 19.5, z: -18.5, yaw: -Math.PI / 4 },
-          { x: -19.5, z: 18.5, yaw: (3 * Math.PI) / 4 }, { x: 19.5, z: 18.5, yaw: -(3 * Math.PI) / 4 },
-          { x: 0, z: -22.5, yaw: 0 }, { x: 0, z: 22.5, yaw: Math.PI },
-          { x: -10.5, z: -23.5, yaw: Math.PI / 8 }, { x: 10.5, z: -23.5, yaw: -Math.PI / 8 },
-          { x: -10.5, z: 23.5, yaw: (7 * Math.PI) / 8 }, { x: 10.5, z: 23.5, yaw: -(7 * Math.PI) / 8 },
+          { x: -17.2, z: 0, yaw: Math.PI / 2 }, { x: 17.2, z: 0, yaw: -Math.PI / 2 },
+          { x: -16.8, z: -15.8, yaw: Math.PI / 4 }, { x: 16.8, z: -15.8, yaw: -Math.PI / 4 },
+          { x: -16.8, z: 15.8, yaw: (3 * Math.PI) / 4 }, { x: 16.8, z: 15.8, yaw: -(3 * Math.PI) / 4 },
+          { x: 0, z: -18.2, yaw: 0 }, { x: 0, z: 18.2, yaw: Math.PI },
+          { x: -8.8, z: -19.0, yaw: Math.PI / 8 }, { x: 8.8, z: -19.0, yaw: -Math.PI / 8 },
+          { x: -8.8, z: 19.0, yaw: (7 * Math.PI) / 8 }, { x: 8.8, z: 19.0, yaw: -(7 * Math.PI) / 8 },
         ];
         const anchor = perimeter[index % perimeter.length];
         // Each individual level rotates its landmark ring a little, so the
@@ -2128,7 +2128,7 @@ export class ArenaEngine {
     state.duration = durationMs / 1000;
     // A lower travel arc reads as a grounded stride; embedded GLB walk/run clips
     // supply creature-specific leg cycles whenever the selected asset has them.
-    state.arcHeight = 0.035;
+    state.arcHeight = 0.012;
     token.rotation.y = Math.atan2(state.endPos.x - state.startPos.x, state.endPos.z - state.startPos.z);
     state.isMoving = true;
     // A soft take-off ring makes each hop read as a deliberate movement,
@@ -4037,7 +4037,7 @@ export class ArenaEngine {
       // These heavyweight models are loaded only for boss encounters.
       try {
         const bossModelByLevel: Record<number, string> = {
-          20: 'King.glb',
+          20: 'african-lion.glb',
           40: 'Executioner.glb',
           60: '18_WaterDragon.glb',
           80: 'LightningWizard.glb',
@@ -4045,7 +4045,9 @@ export class ArenaEngine {
         };
         const bossModelFile = bossModelByLevel[bossTileNumber] ?? 'King.glb';
         const gltf = await this.tokenGltfLoader.loadAsync(
-          `/assets/board/cards-events/special-cards/${bossModelFile}`
+          bossTileNumber === 20
+            ? `/assets/${bossModelFile}`
+            : `/assets/board/cards-events/special-cards/${bossModelFile}`
         );
         if (this.disposed) return;
         const boss = cloneSkeleton(gltf.scene);
@@ -4072,13 +4074,13 @@ export class ArenaEngine {
         if (!bounds.isEmpty()) {
           const size = bounds.getSize(new THREE.Vector3());
           const center = bounds.getCenter(new THREE.Vector3());
-          const fit = Math.min(1, 3.6 / Math.max(size.x, size.y, size.z, 0.001));
+          const fit = Math.min(1, (bossTileNumber === 20 ? 4.25 : 3.6) / Math.max(size.x, size.y, size.z, 0.001));
           const normalized = new THREE.Group();
           normalized.add(boss);
           normalized.scale.setScalar(fit);
           boss.position.set(-center.x, -bounds.min.y, -center.z);
           normalized.position.set(bossTile.x, 0.38, bossTile.z);
-          normalized.scale.setScalar(fit * 0.72);
+          normalized.scale.setScalar(fit * (bossTileNumber === 20 ? 0.92 : 0.72));
           normalized.rotation.y = Math.PI * 0.18;
           this.effectsGroup.add(normalized);
           this.activeBossModel = normalized;
@@ -4477,7 +4479,8 @@ export class ArenaEngine {
         state.curve = null;
         state.bouncePhase = 1;
         token.position.copy(state.endPos);
-        token.rotation.set(0, 0, 0);
+        token.rotation.x = 0;
+        token.rotation.z = 0;
         token.scale.set(1, 1, 1);
         if (state.funnyMode === 'boing_flip') {
           state.funnyMode = 'none';
