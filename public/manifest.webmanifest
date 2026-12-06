@@ -5,8 +5,19 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "any",
   "background_color": "#070b1b",
   "theme_color": "#070b1b",
-  "icons": []
+  "icons": [
+    {
+      "src": "/icons/astra-roll.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }
