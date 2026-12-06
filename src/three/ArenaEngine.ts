@@ -2797,10 +2797,28 @@ export class ArenaEngine {
     r2.position.y = 0.02;
     grp.add(puddle, r1, r2);
 
+    const clodGeo = new THREE.DodecahedronGeometry(0.13, 0);
+    const clodMat = new THREE.MeshStandardMaterial({ color: 0x713f12, roughness: 0.94 });
+    const clods: THREE.Mesh[] = [];
+    for (let i = 0; i < 14; i++) {
+      const clod = new THREE.Mesh(clodGeo, clodMat);
+      clod.position.set(Math.cos(i * 2.399) * (0.42 + (i % 3) * 0.16), 0.08, Math.sin(i * 2.399) * (0.42 + (i % 3) * 0.16));
+      clod.scale.setScalar(0.55 + (i % 4) * 0.22);
+      grp.add(clod); clods.push(clod);
+    }
+    const suctionGeo = new THREE.TorusGeometry(0.76, 0.045, 8, 42);
+    const suctionMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.72 });
+    const suction = new THREE.Mesh(suctionGeo, suctionMat);
+    suction.rotation.x = Math.PI / 2; suction.position.y = 0.035; grp.add(suction);
+
     this.tempEffects.push({
       age: 0,
       duration: 4.5,
       onUpdate: (t) => {
+        suction.rotation.z = t * Math.PI * 9;
+        suction.scale.setScalar(0.7 + Math.sin(t * Math.PI * 7) * 0.16 + t * 0.25);
+        suctionMat.opacity = 0.72 * (1 - t * 0.72);
+        clods.forEach((clod, i) => { const a = i * 2.399 + t * 5.5; const r = 0.42 + (i % 3) * 0.16 + t * 0.58; clod.position.x = Math.cos(a) * r; clod.position.z = Math.sin(a) * r; clod.position.y = 0.08 + Math.sin(t * Math.PI * 3 + i) * 0.14 + t * 0.18; clod.rotation.set(t * 5 + i, t * 4, t * 3); });
         const openScale =
           t < 0.16
             ? 0.35 + (t / 0.16) * 0.72
@@ -2820,6 +2838,7 @@ export class ArenaEngine {
         this.effectsGroup.remove(grp);
         puddleGeo.dispose();
         puddleMat.dispose();
+        clodGeo.dispose(); clodMat.dispose(); suctionGeo.dispose(); suctionMat.dispose();
         rippleGeo.dispose();
         rippleMat.dispose();
       },
@@ -3255,6 +3274,10 @@ export class ArenaEngine {
     halo.rotation.x = Math.PI / 2;
     halo.position.y = 0.08;
     root.add(halo);
+    const runeGeo = new THREE.TorusGeometry(1.22, 0.025, 6, 48);
+    const runeMat = new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.78, depthWrite: false });
+    const runeRing = new THREE.Mesh(runeGeo, runeMat);
+    runeRing.rotation.x = Math.PI / 2; runeRing.position.y = -0.02; root.add(runeRing);
     const glow = new THREE.PointLight(0xfbbf24, 3.4, 7, 2);
     glow.position.y = 1.05;
     root.add(glow);
@@ -3269,6 +3292,9 @@ export class ArenaEngine {
         root.rotation.y = t * Math.PI * 3.2;
         relic.rotation.z = Math.sin(t * Math.PI * 5) * 0.07;
         halo.rotation.z = -t * Math.PI * 4;
+        runeRing.rotation.z = t * Math.PI * 2.8;
+        runeRing.scale.setScalar(0.85 + Math.sin(t * Math.PI * 6) * 0.12);
+        runeMat.opacity = 0.78 * (1 - t * 0.55);
         halo.scale.setScalar(0.72 + t * 0.48);
         haloMat.opacity = 0.9 * (1 - t * 0.58);
         glow.intensity = 3.4 + Math.sin(t * Math.PI * 8) * 1.1;
@@ -3283,7 +3309,7 @@ export class ArenaEngine {
           else mesh.material.dispose();
         });
         haloGeo.dispose();
-        haloMat.dispose();
+        haloMat.dispose(); runeGeo.dispose(); runeMat.dispose();
       },
     });
     this.spawnLandingBurst(pos, 0xfbbf24, 1.25);
@@ -3942,12 +3968,16 @@ export class ArenaEngine {
     const tile = this.tiles[Math.max(0, Math.min(this.tiles.length - 1, tileNumber - 1))];
     if (!tile || this.disposed) return;
     const pos = new THREE.Vector3(tile.x, 0.42, tile.z);
+    const bossLevel = this.currentTheme?.id ?? 20;
+    const phase = Math.max(1, Math.min(3, Math.floor((bossLevel - 1) / 20) % 3 + 1));
+    const phaseColor = phase === 1 ? 0xf59e0b : phase === 2 ? 0xef4444 : 0xa855f7;
+    colorHex = bossLevel >= 20 ? phaseColor : colorHex;
     this.spawnLandingBurst(pos, colorHex, 0.82);
     this.spawnLandingBurst(new THREE.Vector3(tile.x, 0.46, tile.z), 0xffffff, 0.48);
     this.playSparkleMoment('player', tileNumber, colorHex);
     if (strength >= 2) this.spawnConfettiBurst(pos, 18);
 
-    const shockGeo = new THREE.RingGeometry(0.5, 0.78, 48);
+    const shockGeo = new THREE.RingGeometry(phase === 1 ? 0.5 : phase === 2 ? 0.34 : 0.62, phase === 1 ? 0.78 : phase === 2 ? 1.02 : 0.9, phase === 3 ? 6 : 48);
     shockGeo.rotateX(-Math.PI / 2);
     const shockMat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false });
     const shock = new THREE.Mesh(shockGeo, shockMat);
@@ -3955,9 +3985,10 @@ export class ArenaEngine {
     this.effectsGroup.add(shock);
     this.tempEffects.push({
       age: 0,
-      duration: 0.9,
+      duration: phase === 1 ? 0.9 : phase === 2 ? 1.15 : 1.35,
       onUpdate: (t) => {
-        shock.scale.setScalar(0.65 + t * (2.2 + strength * 0.35));
+        shock.rotation.y = phase === 2 ? t * Math.PI * 2.5 : phase === 3 ? t * Math.PI * 1.5 : 0;
+        shock.scale.setScalar(0.65 + t * (phase === 3 ? 3.0 : 2.2 + strength * 0.35));
         shockMat.opacity = 0.92 * (1 - t);
       },
       onDispose: () => {
