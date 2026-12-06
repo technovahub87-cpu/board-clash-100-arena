@@ -1366,3 +1366,45 @@
     transform: none !important;
   }
 }
+
+
+/* ASTRA ROLL · verified mobile landscape HUD geometry.
+   Missions/Pause own the top-right lane; turn actions are anchored bottom-right. */
+@media screen and (max-width: 900px) and (orientation: landscape) {
+  .astra-top-controls {
+    position: fixed !important;
+    top: max(7px, env(safe-area-inset-top)) !important;
+    right: max(8px, env(safe-area-inset-right)) !important;
+    left: auto !important;
+    bottom: auto !important;
+    z-index: 80 !important;
+  }
+  .astra-roll-dice-pod {
+    position: fixed !important;
+    top: auto !important;
+    right: max(9px, env(safe-area-inset-right)) !important;
+    bottom: max(9px, env(safe-area-inset-bottom)) !important;
+    left: auto !important;
+    transform: none !important;
+    width: clamp(166px, 21vw, 196px) !important;
+    max-height: min(66dvh, calc(100dvh - 94px - env(safe-area-inset-top) - env(safe-area-inset-bottom))) !important;
+    height: auto !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    z-index: 65 !important;
+    padding: 7px !important;
+    gap: 5px !important;
+  }
+  .astra-roll-dice-pod > button:first-of-type {
+    min-height: 40px !important;
+    flex: 0 0 auto !important;
+  }
+  .astra-roll-dice-pod .astra-boss-mini-hud {
+    flex: 0 0 auto !important;
+  }
+  .astra-roll-dice-pod .astra-boss-strike-button {
+    min-height: 36px !important;
+    flex: 0 0 auto !important;
+  }
+}
