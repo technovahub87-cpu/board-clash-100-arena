@@ -236,6 +236,19 @@ export function getTurnLimitForLevel(level: number): number {
   return 20;
 }
 
+function blendHex(base: number, tint: number, amount: number): number {
+  const channel = (shift: number) => {
+    const a = (base >> shift) & 255;
+    const b = (tint >> shift) & 255;
+    return Math.round(a * (1 - amount) + b * amount);
+  };
+  return (channel(16) << 16) | (channel(8) << 8) | channel(0);
+}
+function blendCssHex(base: string, tint: number, amount: number): string {
+  const value = Number.parseInt(base.replace('#', ''), 16);
+  return `#${blendHex(value, tint, amount).toString(16).padStart(6, '0')}`;
+}
+
 export function getThemeForLevel(level: number): LevelTheme {
   const safeLevel = Math.max(1, Math.min(100, Math.floor(level)));
   const difficulty = getDifficultyForLevel(safeLevel);
@@ -265,6 +278,12 @@ export function getThemeForLevel(level: number): LevelTheme {
 
   const world = worlds[Math.floor((safeLevel - 1) / 10)] ?? worlds[0];
   const bossLevel = safeLevel % 20 === 0;
+  // Ten authored world families with ten distinct stage palettes each.
+  const stageTints = [0x38bdf8,0x22c55e,0xf59e0b,0xa78bfa,0xf97316,0x14b8a6,0xec4899,0x60a5fa,0xd4a373,0xef4444];
+  const stageTint = stageTints[(safeLevel - 1) % 10];
+  const stageMix = 0.10 + ((safeLevel - 1) % 3) * 0.025;
+  const tint = (value: number) => blendHex(value, stageTint, stageMix);
+  const bossBoost = bossLevel ? 0.08 : 0;
   return {
     ...base,
     id: safeLevel,
@@ -275,26 +294,26 @@ export function getThemeForLevel(level: number): LevelTheme {
       ? `LEVEL ${safeLevel} · ${world.name.toUpperCase()} BOSS TRIAL`
       : `LEVEL ${safeLevel} · ${difficulty.toUpperCase()} — ${world.name}`,
     sceneryStyle: world.style,
-    skyTop: world.skyTop,
-    skyBottom: world.skyBottom,
-    bgHex: world.bgHex,
-    fogHex: world.fogHex,
+    skyTop: blendCssHex(world.skyTop, stageTint, stageMix),
+    skyBottom: blendCssHex(world.skyBottom, stageTint, stageMix + bossBoost),
+    bgHex: tint(world.bgHex),
+    fogHex: tint(world.fogHex),
     fogDensity: safeLevel <= 10 ? 0.0042 : 0.0068,
-    deckHex: world.deckHex,
-    deckRimHex: world.rimHex,
-    gridLineHex: world.gridHex,
-    groundHex: world.groundHex,
-    tileBaseHex: world.tileHex,
-    tileAltHex: world.tileAltHex,
-    tileBorderHex: world.tileBorderHex,
+    deckHex: tint(world.deckHex),
+    deckRimHex: tint(world.rimHex),
+    gridLineHex: tint(world.gridHex),
+    groundHex: tint(world.groundHex),
+    tileBaseHex: tint(world.tileHex),
+    tileAltHex: tint(world.tileAltHex),
+    tileBorderHex: tint(world.tileBorderHex),
     tileTextHex: '#fffaf0',
-    keyLightHex: world.lightHex,
-    keyLightIntensity: 2.4,
-    hemiSkyHex: world.hemiSkyHex,
-    hemiGroundHex: world.hemiGroundHex,
-    rimLightHex: world.rimLightHex,
-    particleHex: world.particleHex,
-    accentCss: world.accentCss,
+    keyLightHex: tint(world.lightHex),
+    keyLightIntensity: bossLevel ? 2.65 : 2.3 + ((safeLevel - 1) % 5) * 0.07,
+    hemiSkyHex: tint(world.hemiSkyHex),
+    hemiGroundHex: tint(world.hemiGroundHex),
+    rimLightHex: tint(world.rimLightHex),
+    particleHex: tint(world.particleHex),
+    accentCss: blendCssHex(world.accentCss, stageTint, stageMix),
   };
 }
 
