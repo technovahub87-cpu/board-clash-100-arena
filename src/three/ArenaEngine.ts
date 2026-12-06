@@ -1847,7 +1847,8 @@ export class ArenaEngine {
     state.endPos.copy(this.getTileSurfacePos(toTile, owner));
     state.progress = 0;
     state.duration = durationMs / 1000;
-    state.arcHeight = 1.08;
+    state.arcHeight = 0.24;
+    token.rotation.y = Math.atan2(state.endPos.x - state.startPos.x, state.endPos.z - state.startPos.z);
     state.isMoving = true;
     // A soft take-off ring makes each hop read as a deliberate movement,
     // while the landing rings below provide the brighter impact cue.
@@ -2236,7 +2237,7 @@ export class ArenaEngine {
     const pos = this.getTileSurfacePos(tileNum, owner);
     const state = owner === 'player' ? this.playerState : this.rivalState;
     this.focusOnTile(tileNum, 8.2, 8.8);
-    await this.waitMs(750);
+    await this.waitMs(550);
     if (this.disposed) return;
 
     const rootGrp = new THREE.Group();
@@ -2475,13 +2476,74 @@ export class ArenaEngine {
       },
     });
 
-    await this.waitMs(2100);
+    await this.waitMs(1850);
     if (this.disposed) return;
     if (shielded) this.spawnShieldBlockFx(pos);
     else this.spawnLandingBurst(pos, 0xef4444);
-    await this.waitMs(2400);
+    await this.waitMs(2100);
     if (this.disposed) return;
     this.clearCameraFocus();
+  }
+
+  public async playCobraBiteEffect(owner: TurnOwner, tileNum: number, shielded: boolean, onBiteImpact?: () => void): Promise<void> {
+    const pos = this.getTileSurfacePos(tileNum, owner);
+    const state = owner === 'player' ? this.playerState : this.rivalState;
+    this.focusOnTile(tileNum, 7.8, 8.4);
+    await this.waitMs(320);
+    if (this.disposed) return;
+    let source: THREE.Group;
+    try {
+      const gltf = await this.tokenGltfLoader.loadAsync('/assets/king-cobra.glb');
+      source = gltf.scene;
+    } catch {
+      source = new THREE.Group();
+      const hood = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 12), new THREE.MeshStandardMaterial({color:0x65a30d,roughness:0.48}));
+      hood.scale.set(1,1.25,0.48);
+      source.add(hood);
+    }
+    if (this.disposed) return;
+    const root = new THREE.Group();
+    root.position.set(pos.x, pos.y - 0.82, pos.z);
+    this.effectsGroup.add(root);
+    const cobra = this.createImportedTokenPiece(source);
+    cobra.scale.multiplyScalar(0.76);
+    cobra.rotation.y = owner === 'player' ? Math.PI : 0;
+    root.add(cobra);
+    const ringGeo = new THREE.RingGeometry(0.48,0.72,28);
+    ringGeo.rotateX(-Math.PI/2);
+    const ringMat = new THREE.MeshBasicMaterial({color:0x84cc16,transparent:true,opacity:0.72,side:THREE.DoubleSide,depthWrite:false});
+    const ring = new THREE.Mesh(ringGeo,ringMat);
+    ring.position.set(pos.x,pos.y+0.025,pos.z);
+    this.effectsGroup.add(ring);
+    this.tempEffects.push({
+      age:0,duration:3.7,
+      onUpdate:(t)=>{
+        const rise=t<0.34?t/0.34:t<0.66?1:1-((t-0.66)/0.34)*0.16;
+        root.position.y=pos.y-0.82+rise*1.18;
+        cobra.rotation.x=t>0.55?-0.22-Math.sin((t-0.55)*Math.PI*4)*0.12:Math.sin(t*Math.PI*2)*0.025;
+        ring.scale.setScalar(0.65+t*1.15);
+        ringMat.opacity=0.72*(1-t*0.8);
+      },
+      onDispose:()=>{
+        this.effectsGroup.remove(root,ring);
+        root.traverse((obj)=>{
+          const mesh=obj as THREE.Mesh;
+          if(!mesh.isMesh)return;
+          mesh.geometry.dispose();
+          if(Array.isArray(mesh.material))mesh.material.forEach((m)=>m.dispose());
+          else mesh.material.dispose();
+        });
+        ringGeo.dispose();ringMat.dispose();
+      },
+    });
+    await this.waitMs(1450);
+    if(this.disposed)return;
+    onBiteImpact?.();
+    state.flinchTimer=0.62;
+    if(shielded)this.spawnShieldBlockFx(pos);
+    else {this.spawnLandingBurst(pos,0x84cc16,1.05);this.spawnLandingBurst(pos,0xef4444,0.7);}
+    await this.waitMs(2150);
+    if(!this.disposed)this.clearCameraFocus();
   }
 
   public async playMudTrapEffect(
@@ -4040,16 +4102,22 @@ export class ArenaEngine {
       if (state.curve) {
         const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
         state.curve.getPoint(eased, _vec3A);
+        const stride = Math.sin(t * Math.PI * 6);
+        _vec3A.y += Math.abs(stride) * 0.045;
         token.position.copy(_vec3A);
+        token.rotation.z = stride * 0.035;
+        token.rotation.x = Math.cos(t * Math.PI * 6) * 0.02;
       } else {
         // Smoothstep gives the hop a softer take-off and touchdown instead
         // of the abrupt easing that can make the lion look like it is sliding.
         const eased = t * t * (3 - 2 * t);
         _vec3A.lerpVectors(state.startPos, state.endPos, eased);
-        _vec3A.y += Math.sin(t * Math.PI) * state.arcHeight;
+        const stride = Math.sin(t * Math.PI * 6);
+        _vec3A.y += Math.sin(t * Math.PI) * state.arcHeight + Math.abs(stride) * 0.055;
         token.position.copy(_vec3A);
-
-        const stretch = 1 + Math.sin(t * Math.PI) * 0.18;
+        token.rotation.z = stride * 0.045;
+        token.rotation.x = Math.cos(t * Math.PI * 6) * 0.025;
+        const stretch = 1 + Math.sin(t * Math.PI) * 0.055;
         token.scale.set(1 / Math.sqrt(stretch), stretch, 1 / Math.sqrt(stretch));
       }
 
