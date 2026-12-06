@@ -1066,6 +1066,28 @@ export class ArenaEngine {
     ground.receiveShadow = true;
     this.environmentGroup.add(ground);
 
+    if (theme.id % 20 === 0) {
+      const bossRingMat = new THREE.MeshStandardMaterial({ color: theme.deckHex, metalness: 0.62, roughness: 0.34 });
+      const bossGlowMat = new THREE.MeshBasicMaterial({ color: theme.rimLightHex, transparent: true, opacity: 0.58 });
+      for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 2;
+        const x = Math.cos(angle) * 25.5;
+        const z = Math.sin(angle) * 25.5;
+        const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.3, 0.42, 8), bossRingMat);
+        plinth.position.set(x, -0.36, z);
+        plinth.castShadow = true;
+        this.environmentGroup.add(plinth);
+        const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.56, 4.8, 8), bossRingMat);
+        pillar.position.set(x, 2.15, z);
+        pillar.castShadow = true;
+        this.environmentGroup.add(pillar);
+        const crown = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.075, 6, 16), bossGlowMat);
+        crown.position.set(x, 4.58, z);
+        crown.rotation.x = Math.PI / 2;
+        this.environmentGroup.add(crown);
+      }
+    }
+
     // Low-contrast concentric arena inlays add scale and depth without
     // competing with the 1–100 play path.
     const inlayMaterial = new THREE.MeshBasicMaterial({
@@ -3327,56 +3349,79 @@ export class ArenaEngine {
   ): Promise<void> {
     const pos = this.getTileSurfacePos(tileNum, owner);
     this.focusOnTile(tileNum, 8.2, 8.6);
-    await this.waitMs(900);
+    await this.waitMs(420);
     if (this.disposed) return;
 
     const grp = new THREE.Group();
-    grp.position.set(pos.x, pos.y + 0.3, pos.z);
+    grp.position.set(pos.x, pos.y + 0.12, pos.z);
     this.effectsGroup.add(grp);
-
-    const ringGeo = new THREE.TorusGeometry(1.05, 0.085, 8, 20, Math.PI * 1.45);
-    ringGeo.rotateX(Math.PI / 2);
-    const ringMat = new THREE.MeshBasicMaterial({
-      color: isForward ? 0x22d3ee : 0xfbbf24,
-      transparent: true,
-      opacity: 0.95,
-      depthWrite: false,
-    });
+    const tint = isForward ? 0x67e8f9 : 0xfbbf24;
+    const vortexGeo = new THREE.TorusGeometry(0.9, 0.075, 8, 28);
+    const vortexMat = new THREE.MeshBasicMaterial({ color: tint, transparent: true, opacity: 0.9, depthWrite: false });
     const rings: THREE.Mesh[] = [];
-    for (let i = 0; i < 3; i++) {
-      const m = new THREE.Mesh(ringGeo, ringMat);
-      m.position.y = i * 0.42;
-      grp.add(m);
-      rings.push(m);
+    for (let i = 0; i < 5; i++) {
+      const ring = new THREE.Mesh(vortexGeo, vortexMat);
+      ring.position.y = i * 0.38;
+      ring.rotation.x = Math.PI / 2 + (i % 2 ? 0.22 : -0.22);
+      grp.add(ring);
+      rings.push(ring);
     }
 
-    this.spawnLandingBurst(pos, isForward ? 0x22d3ee : 0xfbbf24);
+    const dustGeo = new THREE.SphereGeometry(0.075, 6, 5);
+    const dustMat = new THREE.MeshBasicMaterial({ color: 0xd6c7a0, transparent: true, opacity: 0.78 });
+    const dust: THREE.Mesh[] = [];
+    for (let i = 0; i < 34; i++) {
+      const particle = new THREE.Mesh(dustGeo, dustMat);
+      particle.userData = { angle: (i / 34) * Math.PI * 2, height: (i % 9) * 0.31, radius: 0.42 + (i % 4) * 0.16, speed: 2.2 + (i % 5) * 0.24 };
+      grp.add(particle);
+      dust.push(particle);
+    }
+    const groundShockGeo = new THREE.RingGeometry(0.72, 1.02, 40);
+    groundShockGeo.rotateX(-Math.PI / 2);
+    const groundShockMat = new THREE.MeshBasicMaterial({ color: tint, transparent: true, opacity: 0.82, side: THREE.DoubleSide, depthWrite: false });
+    const groundShock = new THREE.Mesh(groundShockGeo, groundShockMat);
+    groundShock.position.y = 0.025;
+    grp.add(groundShock);
 
+    const state = owner === 'player' ? this.playerState : this.rivalState;
+    state.flinchTimer = 0.65;
+    state.flinchDuration = 0.65;
+    this.spawnLandingBurst(pos, tint, 0.9);
     this.tempEffects.push({
       age: 0,
-      duration: 3.2,
+      duration: 3.85,
       onUpdate: (t) => {
-        ringMat.opacity = 0.95 * (1 - t);
-        rings.forEach((m, idx) => {
-          m.rotation.y = (isForward ? 1 : -1) * (t * Math.PI * 8 + idx * 1.2);
-          m.scale.setScalar(0.9 + t * (0.75 + idx * 0.22));
-          m.position.y = idx * 0.35 + t * 1.25;
+        const fade = t > 0.76 ? Math.max(0, (1 - t) / 0.24) : 1;
+        rings.forEach((ring, index) => {
+          const phase = t * Math.PI * 7 * (index % 2 ? -1 : 1);
+          ring.rotation.y = phase + index * 0.8;
+          ring.rotation.x = Math.PI / 2 + Math.sin(t * Math.PI * 3 + index) * 0.18;
+          ring.position.y = index * 0.34 + t * 0.72;
+          ring.scale.setScalar(0.72 + Math.sin(t * Math.PI * 2 + index) * 0.09 + t * 0.18);
         });
+        dust.forEach((particle) => {
+          const data = particle.userData as { angle: number; height: number; radius: number; speed: number };
+          const angle = data.angle + t * data.speed * Math.PI * 2;
+          const climb = (data.height + t * 5.2) % 4.4;
+          const radius = data.radius * (0.92 + 0.18 * Math.sin(t * 8 + data.angle));
+          particle.position.set(Math.cos(angle) * radius, climb, Math.sin(angle) * radius);
+          particle.scale.setScalar(0.65 + 0.45 * Math.sin(t * 9 + data.angle));
+        });
+        vortexMat.opacity = 0.9 * fade;
+        dustMat.opacity = 0.78 * fade;
+        groundShock.scale.setScalar(0.8 + t * 2.7);
+        groundShockMat.opacity = 0.82 * (1 - t);
+        grp.rotation.y += 0.018;
       },
       onDispose: () => {
         this.effectsGroup.remove(grp);
-        ringGeo.dispose();
-        ringMat.dispose();
+        vortexGeo.dispose(); vortexMat.dispose();
+        dustGeo.dispose(); dustMat.dispose();
+        groundShockGeo.dispose(); groundShockMat.dispose();
       },
     });
-
-    await this.waitMs(1700);
-    if (this.disposed) return;
-    this.spawnLandingBurst(pos, isForward ? 0x22d3ee : 0xfbbf24);
-    await this.waitMs(1600);
-    if (!keepFocus && !this.disposed) {
-      this.clearCameraFocus();
-    }
+    await this.waitMs(3850);
+    if (!keepFocus && !this.disposed) this.clearCameraFocus();
   }
 
   public async playTripleSixCrashEffect(owner: TurnOwner, tileNum: number): Promise<void> {
@@ -3813,7 +3858,28 @@ export class ArenaEngine {
     this.spawnLandingBurst(pos, colorHex, 0.82);
     this.spawnLandingBurst(new THREE.Vector3(tile.x, 0.46, tile.z), 0xffffff, 0.48);
     this.playSparkleMoment('player', tileNumber, colorHex);
-    if (strength >= 2) this.spawnConfettiBurst(pos, 14);
+    if (strength >= 2) this.spawnConfettiBurst(pos, 18);
+
+    const shockGeo = new THREE.RingGeometry(0.5, 0.78, 48);
+    shockGeo.rotateX(-Math.PI / 2);
+    const shockMat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false });
+    const shock = new THREE.Mesh(shockGeo, shockMat);
+    shock.position.set(tile.x, 0.455, tile.z);
+    this.effectsGroup.add(shock);
+    this.tempEffects.push({
+      age: 0,
+      duration: 0.9,
+      onUpdate: (t) => {
+        shock.scale.setScalar(0.65 + t * (2.2 + strength * 0.35));
+        shockMat.opacity = 0.92 * (1 - t);
+      },
+      onDispose: () => {
+        this.effectsGroup.remove(shock);
+        shockGeo.dispose();
+        shockMat.dispose();
+      },
+    });
+
     if (this.activeBossModel && tileNumber === this.currentTheme?.id) {
       const boss = this.activeBossModel;
       const basePosition = boss.position.clone();
@@ -3821,13 +3887,13 @@ export class ArenaEngine {
       const baseScale = boss.scale.clone();
       this.tempEffects.push({
         age: 0,
-        duration: 0.72,
+        duration: 0.82,
         onUpdate: (t) => {
           const impact = Math.sin(t * Math.PI);
-          boss.position.x = basePosition.x + Math.sin(t * Math.PI * 5) * 0.2 * (1 - t);
-          boss.position.y = basePosition.y + impact * 0.18;
-          boss.rotation.z = baseRotation + Math.sin(t * Math.PI * 4) * 0.075 * (1 - t);
-          boss.scale.copy(baseScale).multiplyScalar(1 - impact * 0.055);
+          boss.position.x = basePosition.x + Math.sin(t * Math.PI * 7) * 0.24 * (1 - t);
+          boss.position.y = basePosition.y + impact * (0.24 + strength * 0.035);
+          boss.rotation.z = baseRotation + Math.sin(t * Math.PI * 5) * 0.095 * (1 - t);
+          boss.scale.copy(baseScale).multiplyScalar(1 - impact * 0.075);
         },
         onDispose: () => {
           boss.position.copy(basePosition);
