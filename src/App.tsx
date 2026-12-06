@@ -1791,6 +1791,8 @@ export default function App() {
             return 'Rival Clash';
           case 'lion':
             return 'Lion Ambush';
+          case 'cobra':
+            return 'King Cobra Ambush';
           case 'mud':
             return 'Mud Sink';
           case 'portal':
