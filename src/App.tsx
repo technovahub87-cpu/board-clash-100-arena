@@ -1577,22 +1577,22 @@ export default function App() {
     }
     const finalBossDefeat = phaseBroken && nextBossLives === 0;
     const strikeText = finalBossDefeat
-      ? \`All 3 Boss phases defeated! Now finish the 1–100 race to claim victory!\`
+      ? `All 3 Boss phases defeated! Now finish the 1–100 race to claim victory!`
       : phaseBroken
-        ? \`Boss phase broken! \${nextBossLives} Boss chances remain. Keep racing to Tile 100!\`
-        : \`Direct hit! \${damage} damage dealt to \${rivalNameRef.current}.\`;
+        ? `Boss phase broken! ${nextBossLives} Boss chances remain. Keep racing to Tile 100!`
+        : `Direct hit! ${damage} damage dealt to ${rivalNameRef.current}.`;
     setStatusBanner(strikeText);
     setDramaticEvent({kind:finalBossDefeat?'victory':'boss_twist',
       title:finalBossDefeat?'BOSS ALL PHASES DEFEATED!':phaseBroken?'BOSS PHASE BROKEN!':'HERO STRIKE!',
-      reason:\`\${rivalNameRef.current} · \${damage} damage\`,detail:strikeText});
+      reason:`${rivalNameRef.current} · ${damage} damage`,detail:strikeText});
     await delay(1050);
     if (matchIdRef.current !== currentMatchId || phaseRef.current !== 'playing') return;
     setDramaticEvent(null);
     setStatusBanner(finalBossDefeat
       ? 'Boss defeated! Complete the full board journey to Tile 100 for victory.'
       : phaseBroken
-        ? \`Boss phase \${4-nextBossLives}/3 cleared · \${nextBossLives} chances remain · Race to Tile 100!\`
-        : \`Boss HP \${nextBossHealth}/100 · Roll to advance or strike on your next turn.\`);
+        ? `Boss phase ${4-nextBossLives}/3 cleared · ${nextBossLives} chances remain · Race to Tile 100!`
+        : `Boss HP ${nextBossHealth}/100 · Roll to advance or strike on your next turn.`);
     isBusyRef.current = false; setIsBusy(false);
   }, [finishMatch]);
   const resolveMovementAndTile = useCallback(
