@@ -3425,7 +3425,7 @@ export class ArenaEngine {
 
     // Reveal the uploaded chest model above the tile while the reward particles orbit.
     try {
-      const chestGltf = await this.tokenGltfLoader.loadAsync('/assets/board/scene-decor/props/Chest.glb');
+      const chestGltf = await this.tokenGltfLoader.loadAsync('/assets/board/scene-decor/props/Chest_Gold.glb');
       if (this.disposed) return;
       const rewardChest = cloneSkeleton(chestGltf.scene);
       rewardChest.traverse((object) => {
@@ -3471,6 +3471,72 @@ export class ArenaEngine {
       });
     } catch {
       // Keep the existing orbital coin/gem reward effect if the optional model fails.
+    }
+
+    // Jumanji-style relic gateway: the Gothic arch is a real uploaded GLB,
+    // with an animated emerald vortex layered inside its opening.
+    let portalFrame: THREE.Group | null = null;
+    try {
+      const archGltf = await this.tokenGltfLoader.loadAsync('/assets/board/architecture/Arch_Gothic.glb');
+      if (this.disposed) return;
+      portalFrame = cloneSkeleton(archGltf.scene);
+      portalFrame.traverse((object) => {
+        const mesh = object as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        mesh.geometry = mesh.geometry.clone();
+        mesh.material = Array.isArray(mesh.material)
+          ? mesh.material.map((material) => material.clone())
+          : mesh.material.clone();
+        mesh.castShadow = true;
+      });
+      portalFrame.updateMatrixWorld(true);
+      const archBounds = new THREE.Box3().setFromObject(portalFrame);
+      const archSize = archBounds.getSize(new THREE.Vector3());
+      const archCenter = archBounds.getCenter(new THREE.Vector3());
+      const archFit = 3.25 / Math.max(archSize.x, archSize.y, archSize.z, 0.001);
+      portalFrame.scale.setScalar(archFit);
+      portalFrame.position.set(
+        pos.x - archCenter.x * archFit,
+        pos.y + 0.12 - archBounds.min.y * archFit,
+        pos.z - 1.05 - archCenter.z * archFit
+      );
+      this.effectsGroup.add(portalFrame);
+      const vortexGeo = new THREE.RingGeometry(0.32, 1.22, 48, 2);
+      vortexGeo.rotateY(Math.PI / 2);
+      const vortexMat = new THREE.MeshBasicMaterial({
+        color: 0x45f0b4, transparent: true, opacity: 0.0,
+        side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending,
+      });
+      const vortex = new THREE.Mesh(vortexGeo, vortexMat);
+      vortex.position.set(pos.x, pos.y + 1.55, pos.z - 1.12);
+      this.effectsGroup.add(vortex);
+      this.tempEffects.push({
+        age: 0,
+        duration: 4.2,
+        onUpdate: (t, delta) => {
+          const reveal = Math.min(1, t * 5);
+          portalFrame?.scale.setScalar(archFit * reveal);
+          vortex.rotation.z += delta * (t < 0.55 ? 2.8 : -1.8);
+          vortex.scale.setScalar(0.55 + Math.sin(t * Math.PI) * 0.7);
+          vortexMat.opacity = Math.sin(Math.min(1, t * 2.2) * Math.PI) * 0.62;
+        },
+        onDispose: () => {
+          this.effectsGroup.remove(vortex);
+          vortexGeo.dispose(); vortexMat.dispose();
+          if (portalFrame) {
+            this.effectsGroup.remove(portalFrame);
+            portalFrame.traverse((object) => {
+              const mesh = object as THREE.Mesh;
+              if (!mesh.isMesh) return;
+              mesh.geometry.dispose();
+              const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+              materials.forEach((material) => material.dispose());
+            });
+          }
+        },
+      });
+    } catch {
+      // The treasure reveal remains playable if the optional arch GLB is unavailable.
     }
 
     const orbGeo = new THREE.OctahedronGeometry(0.22, 0);
