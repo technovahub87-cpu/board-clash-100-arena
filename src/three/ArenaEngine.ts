@@ -4166,7 +4166,7 @@ export class ArenaEngine {
               normalized.rotation.y += delta * 0.18;
               const reveal = Math.min(1, elapsed * 4.5);
               const pulse = 1 + Math.sin(elapsed * 3.2) * 0.012;
-              normalized.scale.setScalar(fit * 0.72 * reveal * pulse);
+              normalized.scale.setScalar(fit * (bossTileNumber === 20 ? 0.92 : 0.72) * reveal * pulse);
               if (mixer && attackClip && !bossAttackTriggered && elapsed >= 1.25) {
                 const nextAction = mixer.clipAction(attackClip);
                 activeBossAction?.fadeOut(0.12);
