@@ -1225,6 +1225,8 @@ export default function App() {
       setShowCoinRain(false);
       clearFireworksOverlay();
       engineRef.current?.setPaused(false);
+      // Invalidate old 3D movement before the next level's board is created.
+      engineRef.current?.resetTokenPositions();
       engineRef.current?.resetBoardViewForMatch();
       flushPauseWaiters();
       const matchSeed = Math.floor(Math.random() * 100000) + 1;
@@ -1278,7 +1280,7 @@ export default function App() {
       starsRef.current = 0;
       trapsBlockedRef.current = 0;
       tileStreakRef.current = 0;
-      engine.setComboStreak(0);
+      engineRef.current?.setComboStreak(0);
       finalStretchAnnouncedRef.current = false;
       bossTwistTriggeredRef.current = false;
       bossHealthRef.current = 100;
@@ -1324,6 +1326,12 @@ export default function App() {
       );
 
       engineRef.current?.loadLevel(newTiles, newTheme);
+      // loadLevel rebuilds the 100 tiles; force both GLB tokens onto that new board.
+      engineRef.current?.resetTokenPositions();
+      playerTileRef.current = 1;
+      rivalTileRef.current = 1;
+      setPlayerTile(1);
+      setRivalTile(1);
       if (targetSpecial?.isBoss) {
         soundEngine.playBossIntro();
         soundEngine.speakCallout(
