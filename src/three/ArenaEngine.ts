@@ -2581,14 +2581,14 @@ export class ArenaEngine {
     const state = owner === 'player' ? this.playerState : this.rivalState;
     const token = owner === 'player' ? this.playerToken : this.rivalToken;
     this.focusOnTile(tileNum, 7.6, 8.2);
-    await this.waitMs(950);
+    await this.waitMs(450);
     if (this.disposed) return;
 
     if (shielded) {
       this.spawnShieldBlockFx(pos);
       this.spawnLandingBurst(pos, 0x22d3ee);
       state.bouncePhase = 1;
-      await this.waitMs(2400);
+      await this.waitMs(1250);
       if (this.disposed) return;
       this.spawnShieldBlockFx(pos);
       await this.waitMs(2400);
@@ -2657,9 +2657,9 @@ export class ArenaEngine {
 
     state.endPos.copy(pos);
     state.submergeMode = 'mud_sink';
-    state.submergeTimer = 2.9;
-    state.submergeDuration = 2.9;
-    await this.waitMs(2900);
+    state.submergeTimer = 1.65;
+    state.submergeDuration = 1.65;
+    await this.waitMs(1650);
     if (this.disposed) return;
 
     token.visible = false;
@@ -2670,7 +2670,7 @@ export class ArenaEngine {
     if (destTileNum !== tileNum) {
       this.focusOnTile(destTileNum, 7.6, 8.2);
     }
-    await this.waitMs(1100);
+    await this.waitMs(400);
     if (this.disposed) return;
 
     const emergeGrp = new THREE.Group();
@@ -2722,9 +2722,9 @@ export class ArenaEngine {
     onEmerge?.();
     token.visible = true;
     state.submergeMode = 'mud_emerge';
-    state.submergeTimer = 1.75;
-    state.submergeDuration = 1.75;
-    await this.waitMs(1750);
+    state.submergeTimer = 1.5;
+    state.submergeDuration = 1.5;
+    await this.waitMs(1500);
     if (this.disposed) return;
 
     state.submergeMode = 'none';
