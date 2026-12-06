@@ -861,7 +861,7 @@ export class ArenaEngine {
         '/assets/board/scene-decor/ruins-details/stone-lantern.glb',
         '/assets/board/scene-decor/ruins-details/broken-column.glb',
         '/assets/board/scene-decor/ruins-details/ruined-wall.glb',
-        '/assets/board/scene-decor/architecture/Arch_Gothic.glb',
+        '/assets/board/architecture/Arch_Gothic.glb',
         '/assets/board/scene-decor/ruins-details/SKULL.glb',
         '/assets/board/scene-decor/ruins-details/Candles_1.glb',
         '/assets/board/scene-decor/ruins-details/rubble-pile.glb',
@@ -873,6 +873,10 @@ export class ArenaEngine {
         '/assets/board/scene-decor/ruins-details/tourch.glb',
         '/assets/board/scene-decor/ruins-details/Candles_2.glb',
         '/assets/board/scene-decor/ruins-details/broken-column.glb',
+        '/assets/board/architecture/Arch_Round.glb',
+        '/assets/board/architecture/Arch_Gothic_RoundColumn.glb',
+        '/assets/board/architecture/Wall_Overgrown.glb',
+        '/assets/board/scene-decor/ruins-details/tourch.glb',
       ],
       canyon: [
         '/assets/board/scene-decor/nature/Mountain_A.glb',
@@ -881,6 +885,10 @@ export class ArenaEngine {
         '/assets/board/scene-decor/nature/rock_large.glb',
         '/assets/board/scene-decor/nature/Mountain_A.glb',
         '/assets/board/scene-decor/nature/Rock_A.glb',
+        '/assets/board/architecture/Arch_Gothic.glb',
+        '/assets/board/architecture/Wall_Broken.glb',
+        '/assets/board/scene-decor/ruins-details/Statue_stage.glb',
+        '/assets/board/scene-decor/nature/dead_tree_3.glb',
       ],
       village: [
         '/assets/board/scene-decor/village-details/medieval-cottage-01.glb',
@@ -889,6 +897,10 @@ export class ArenaEngine {
         '/assets/board/scene-decor/village-details/wooden-cart-01.glb',
         '/assets/board/scene-decor/village-details/lamp_post.glb',
         '/assets/board/scene-decor/village-details/medieval-cottage-01.glb',
+        '/assets/board/scene-decor/medieval-kingdom/Church.glb',
+        '/assets/board/scene-decor/medieval-kingdom/watchtower-01.glb',
+        '/assets/board/scene-decor/village-details/blacksmith-forge-01.glb',
+        '/assets/board/scene-decor/village-details/wooden-fence-01.glb',
       ],
       pirate: [
         '/assets/board/scene-decor/medieval-kingdom/Bridge_A.glb',
@@ -897,6 +909,10 @@ export class ArenaEngine {
         '/assets/board/scene-decor/medieval-kingdom/flag_round.glb',
         '/assets/board/scene-decor/medieval-kingdom/house_shop.glb',
         '/assets/board/scene-decor/medieval-kingdom/Bridge_A.glb',
+        '/assets/board/scene-decor/medieval-kingdom/Wall_Gate.glb',
+        '/assets/board/scene-decor/medieval-kingdom/stone-wall-tower-01.glb',
+        '/assets/board/scene-decor/medieval-kingdom/house_stone.glb',
+        '/assets/board/scene-decor/medieval-kingdom/flag_gothic.glb',
       ],
       aurora: [
         '/assets/board/scene-decor/nature/pine-tree-01.glb',
@@ -905,6 +921,10 @@ export class ArenaEngine {
         '/assets/board/scene-decor/nature/rock_large.glb',
         '/assets/board/scene-decor/nature/bush_small.glb',
         '/assets/board/scene-decor/nature/pine-tree-01.glb',
+        '/assets/board/scene-decor/nature/Mountain_A.glb',
+        '/assets/board/scene-decor/nature/dead_tree_1.glb',
+        '/assets/board/scene-decor/nature/rock-cluster-01.glb',
+        '/assets/board/scene-decor/nature/tree_pine.glb',
       ],
       sky: [
         '/assets/board/scene-decor/medieval-kingdom/Castle_Blue.glb',
@@ -937,6 +957,10 @@ export class ArenaEngine {
         '/assets/board/scene-decor/ruins-details/tourch.glb',
         '/assets/board/scene-decor/ruins-details/Candles_1.glb',
         '/assets/board/scene-decor/ruins-details/stone-lantern.glb',
+        '/assets/board/architecture/Arch_Gothic.glb',
+        '/assets/board/architecture/Wall_Broken.glb',
+        '/assets/board/scene-decor/ruins-details/SKULL.glb',
+        '/assets/board/scene-decor/ruins-details/broken-column.glb',
       ],
       crystal: [
         '/assets/board/scene-decor/nature/Mountain_A.glb',
@@ -945,10 +969,14 @@ export class ArenaEngine {
         '/assets/board/scene-decor/nature/rock_large.glb',
         '/assets/board/scene-decor/nature/Mountain_A.glb',
         '/assets/board/scene-decor/nature/pine-tree-01.glb',
+        '/assets/board/scene-decor/nature/Mountain_A.glb',
+        '/assets/board/scene-decor/nature/rock_large.glb',
+        '/assets/board/scene-decor/nature/tree_birch.glb',
+        '/assets/board/scene-decor/nature/bush_small.glb',
       ],
     };
     const basePaths = sceneryByStyle[theme.sceneryStyle] ?? sceneryByStyle.arcade;
-    // Eight grounded landmarks frame the board from the sides, corners and both rear/front sightlines.
+    // Twelve grounded landmarks frame the board from the sides, corners and front/rear sightlines.
     // Repeat only the already-curated GLBs for this theme; never load the full asset library at once.
     const levelAssetOffset = (theme.id - 1) % basePaths.length;
     const paths = Array.from(
