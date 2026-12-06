@@ -141,6 +141,7 @@ export class ArenaEngine {
   // One lightweight scenic GLB is staged behind the board per 10-level world.
   // The playable board remains the foreground and is never replaced by scenery.
   private environmentGroup = new THREE.Group();
+  private worldGroundTexture: THREE.CanvasTexture | null = null;
   private environmentRequestId = 0;
   private frameArchitectureRequestId = 0;
   private chestAssetRequestId = 0;
@@ -887,15 +888,86 @@ export class ArenaEngine {
     const paths = Array.from({ length: 8 }, (_, index) => basePaths[index % basePaths.length]);
     const requestId = ++this.environmentRequestId;
     this.clearGroupChildren(this.environmentGroup);
+    this.worldGroundTexture?.dispose();
+    this.worldGroundTexture = null;
     this.environmentGroup.visible = false;
 
-    // A continuous themed ground plane ties the scenery and board into one
-    // arena instead of leaving imported props suspended against empty space.
+    // Generate a lightweight biome-specific surface texture. This is a real
+    // repeating material map (not a flat color swap), with different detail
+    // language for jungle, desert, frost, ruins and volcanic worlds.
+    const surfaceCanvas = document.createElement('canvas');
+    surfaceCanvas.width = 384;
+    surfaceCanvas.height = 384;
+    const surfaceContext = surfaceCanvas.getContext('2d');
+    if (surfaceContext) {
+      const image = surfaceContext.createImageData(384, 384);
+      let seed = (theme.id * 7919 + theme.bgHex) >>> 0;
+      const random = () => {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+      for (let i = 0; i < image.data.length; i += 4) {
+        const shade = 218 + Math.floor(random() * 37);
+        image.data[i] = shade;
+        image.data[i + 1] = shade;
+        image.data[i + 2] = shade;
+        image.data[i + 3] = 255;
+      }
+      surfaceContext.putImageData(image, 0, 0);
+      const style = theme.sceneryStyle;
+      const detailColor =
+        style === 'jungle' || style === 'savanna' ? 'rgba(35,75,42,.18)' :
+        style === 'canyon' || style === 'volcanic' ? 'rgba(75,30,18,.22)' :
+        style === 'aurora' || style === 'crystal' ? 'rgba(180,235,255,.32)' :
+        style === 'temple' || style === 'ruins' ? 'rgba(65,48,76,.2)' :
+        'rgba(70,90,100,.18)';
+      surfaceContext.strokeStyle = detailColor;
+      surfaceContext.fillStyle = detailColor;
+      if (style === 'canyon' || style === 'volcanic') {
+        for (let i = 0; i < 34; i++) {
+          const y = random() * 384;
+          surfaceContext.lineWidth = 1 + random() * 3;
+          surfaceContext.beginPath();
+          surfaceContext.moveTo(0, y);
+          surfaceContext.bezierCurveTo(110, y - 18, 250, y + 22, 384, y + (random() - .5) * 28);
+          surfaceContext.stroke();
+        }
+      } else if (style === 'aurora' || style === 'crystal') {
+        for (let i = 0; i < 150; i++) {
+          const x = random() * 384, y = random() * 384, r = 1 + random() * 5;
+          surfaceContext.beginPath();
+          surfaceContext.moveTo(x, y - r);
+          surfaceContext.lineTo(x + r, y);
+          surfaceContext.lineTo(x, y + r);
+          surfaceContext.lineTo(x - r, y);
+          surfaceContext.closePath();
+          surfaceContext.fill();
+        }
+      } else {
+        for (let i = 0; i < 260; i++) {
+          const x = random() * 384, y = random() * 384, r = 1 + random() * 4;
+          surfaceContext.beginPath();
+          surfaceContext.arc(x, y, r, 0, Math.PI * 2);
+          surfaceContext.fill();
+        }
+      }
+    }
+    const surfaceTexture = new THREE.CanvasTexture(surfaceCanvas);
+    surfaceTexture.colorSpace = THREE.SRGBColorSpace;
+    surfaceTexture.wrapS = THREE.RepeatWrapping;
+    surfaceTexture.wrapT = THREE.RepeatWrapping;
+    surfaceTexture.repeat.set(13, 13);
+    surfaceTexture.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
+    this.worldGroundTexture = surfaceTexture;
+
+    // A continuous textured biome floor ties the scenery and board into one
+    // grounded arena instead of leaving imported props suspended on a flat plane.
     const groundMaterial = new THREE.MeshStandardMaterial({
       color: theme.groundHex,
-      roughness: 0.9,
-      metalness: 0.08,
-      envMapIntensity: 0.28,
+      map: surfaceTexture,
+      roughness: 0.94,
+      metalness: 0.025,
+      envMapIntensity: 0.18,
     });
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(92, 92), groundMaterial);
     ground.name = 'themed-world-ground';
