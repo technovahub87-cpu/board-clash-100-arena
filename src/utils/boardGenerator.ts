@@ -96,7 +96,7 @@ export function generateBoardTiles(level: number, matchSeed = 0): TileData[] {
       Math.floor(level / 34) +
       (isHazardRush || isStampede || isBoss ? 1 : 0)
   );
-  const cobraCount = Math.min(2, level < 12 ? 0 : 1 + Math.floor(level / 70));
+  const cobraCount = Math.min(3, 1 + Math.floor(level / 45));
   const portalCount = Math.min(
     6,
     (level >= 5 ? 2 : 1) + (isWarpChains || isQuicksand ? 3 : 0)
@@ -209,7 +209,7 @@ export function generateBoardTiles(level: number, matchSeed = 0): TileData[] {
   }
 
   for (let i = 0; i < cobraCount; i++) {
-    const t = pickFreeInBand(20 + i * 25, 94);
+    const t = pickFreeInBand(18 + i * 23, 95);
     if (t) { used.add(t); typeMap.set(t, 'cobra'); }
   }
 
