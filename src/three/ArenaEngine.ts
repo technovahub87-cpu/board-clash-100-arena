@@ -149,6 +149,7 @@ export class ArenaEngine {
 
   private portalRings: THREE.Mesh[] = [];
   private activePlayerRingMesh: THREE.Mesh | null = null;
+  private comboStreak = 0;
   private activeEventRingMesh: THREE.Mesh | null = null;
   private activeEventRingMat: THREE.MeshStandardMaterial | null = null;
   private activeEventTileNum: number | null = null;
@@ -578,6 +579,10 @@ export class ArenaEngine {
     piece.add(base1, base2, armor, shL, shR, helm, visor, hornL, hornR, crest);
     piece.scale.setScalar(2.02);
     return piece;
+  }
+
+  public setComboStreak(streak: number) {
+    this.comboStreak = Math.max(0, Math.min(12, Math.floor(streak)));
   }
 
   public setPlayerTokenStyle(
@@ -1868,7 +1873,7 @@ export class ArenaEngine {
     owner: TurnOwner,
     toTile: number,
     ringHex: number,
-    durationMs = 175
+    durationMs = 215
   ): Promise<void> {
     const state = owner === 'player' ? this.playerState : this.rivalState;
     const token = owner === 'player' ? this.playerToken : this.rivalToken;
@@ -1889,7 +1894,9 @@ export class ArenaEngine {
     state.endPos.copy(this.getTileSurfacePos(toTile, owner));
     state.progress = 0;
     state.duration = durationMs / 1000;
-    state.arcHeight = 0.24;
+    // A lower travel arc reads as a grounded stride; embedded GLB walk/run clips
+    // supply creature-specific leg cycles whenever the selected asset has them.
+    state.arcHeight = 0.095;
     token.rotation.y = Math.atan2(state.endPos.x - state.startPos.x, state.endPos.z - state.startPos.z);
     state.isMoving = true;
     // A soft take-off ring makes each hop read as a deliberate movement,
@@ -4162,7 +4169,7 @@ export class ArenaEngine {
         const eased = t * t * (3 - 2 * t);
         _vec3A.lerpVectors(state.startPos, state.endPos, eased);
         const stride = Math.sin(t * Math.PI * 6);
-        _vec3A.y += Math.sin(t * Math.PI) * state.arcHeight + Math.abs(stride) * 0.055;
+        _vec3A.y += Math.sin(t * Math.PI) * state.arcHeight + Math.abs(stride) * 0.032;
         token.position.copy(_vec3A);
         token.rotation.z = stride * 0.045;
         token.rotation.x = Math.cos(t * Math.PI * 6) * 0.025;
@@ -4503,6 +4510,19 @@ export class ArenaEngine {
       this.playerTokenMixer?.update(animDelta);
       this.updateTokenAnimation(this.playerState, this.playerToken, animDelta, elapsed);
       this.updateTokenAnimation(this.rivalState, this.rivalToken, animDelta, elapsed);
+      if (this.activePlayerRingMesh) {
+        const ring = this.activePlayerRingMesh;
+        ring.visible = this.comboStreak > 0;
+        if (ring.visible) {
+          ring.position.set(this.playerToken.position.x, 0.337, this.playerToken.position.z);
+          const pulse = 1 + Math.sin(elapsed * 5.2) * 0.025 + Math.min(0.08, this.comboStreak * 0.006);
+          ring.scale.setScalar(pulse);
+          const material = ring.material as THREE.MeshStandardMaterial;
+          material.opacity = 0.66 + Math.sin(elapsed * 4.2) * 0.12;
+          material.transparent = true;
+          material.emissiveIntensity = 0.65 + this.comboStreak * 0.08;
+        }
+      }
       this.updateDiceAnimation(animDelta);
       this.updateCameraFollow(delta);
       this.updateEffects(animDelta, elapsed);
