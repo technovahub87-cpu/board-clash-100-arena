@@ -2506,6 +2506,13 @@ export class ArenaEngine {
     root.position.set(pos.x, pos.y - 0.82, pos.z);
     this.effectsGroup.add(root);
     const cobra = this.createImportedTokenPiece(source);
+    source.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.geometry.dispose();
+      if (Array.isArray(mesh.material)) mesh.material.forEach((m) => m.dispose());
+      else mesh.material.dispose();
+    });
     cobra.scale.multiplyScalar(0.76);
     cobra.rotation.y = owner === 'player' ? Math.PI : 0;
     root.add(cobra);
