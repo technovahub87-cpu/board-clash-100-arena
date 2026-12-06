@@ -2808,6 +2808,12 @@ export default function App() {
             starsRef.current += 1;
             let earnedPts = 50;
             let starMsg = `Gold Star on Tile ${curr}! +50 Bonus Points!`;
+            if (levelRef.current % 20 === 0 && playerHealthRef.current < 100) {
+              const restored = Math.min(12, 100 - playerHealthRef.current);
+              playerHealthRef.current += restored;
+              setPlayerHealth(playerHealthRef.current);
+              starMsg += ` · +${restored} Hero HP`;
+            }
             if (isCoinRushEvent) {
               awardBonusCoins(25);
               starMsg = `Coin Rush Star on Tile ${curr}! +50 pts & +25 Coins!`;
