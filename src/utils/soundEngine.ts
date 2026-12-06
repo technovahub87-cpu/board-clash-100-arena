@@ -853,6 +853,12 @@ class SoundEngine {
     this.playNoiseBurst(0.75, 420, 1.4, 0.2, delaySec + 0.03);
   }
 
+  public playCobraHiss() {
+    this.playNoiseBurst(0.48,1450,2.1,0.15,0);
+    this.playTone(210,0.32,'sawtooth',0.1,95,0.08);
+    this.playTone(440,0.14,'triangle',0.08,680,0.28);
+  }
+
   public playLionBiteImpact() {
     this.playTone(155, 0.2, 'sawtooth', 0.16, 48, 0);
     this.playTone(95, 0.26, 'sine', 0.18, 38, 0.02);
