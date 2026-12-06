@@ -2286,254 +2286,108 @@ export class ArenaEngine {
     onBiteImpact?: () => void
   ): Promise<void> {
     const pos = this.getTileSurfacePos(tileNum, owner);
-    const state = owner === 'player' ? this.playerState : this.rivalState;
-    this.focusOnTile(tileNum, 8.2, 8.8);
-    await this.waitMs(550);
+    this.focusOnTile(tileNum, 7.6, 8.2);
+    await this.waitMs(320);
     if (this.disposed) return;
 
-    const rootGrp = new THREE.Group();
-    rootGrp.position.set(pos.x, pos.y + 0.9, pos.z);
-    this.effectsGroup.add(rootGrp);
-
-    const furMat = new THREE.MeshStandardMaterial({
-      color: 0xd97706,
-      roughness: 0.62,
-      metalness: 0.08,
-      transparent: true,
-      opacity: 0.98,
-    });
-    const snoutMat = new THREE.MeshStandardMaterial({
-      color: 0xfbbf24,
-      roughness: 0.5,
-      metalness: 0.06,
-      transparent: true,
-      opacity: 0.98,
-    });
-    const maneMat = new THREE.MeshStandardMaterial({
-      color: 0x78350f,
-      emissive: 0x451a03,
-      emissiveIntensity: 0.32,
-      roughness: 0.85,
-      transparent: true,
-      opacity: 0.98,
-    });
-    const noseMat = new THREE.MeshStandardMaterial({
-      color: 0x291205,
-      roughness: 0.35,
-      transparent: true,
-      opacity: 0.98,
-    });
-    const eyeMat = new THREE.MeshBasicMaterial({
-      color: 0xfef08a,
-      transparent: true,
-      opacity: 0.98,
-    });
-    const fangMat = new THREE.MeshStandardMaterial({
-      color: 0xfef9c3,
-      roughness: 0.22,
-      metalness: 0.12,
-      transparent: true,
-      opacity: 0.98,
-    });
-    const tongueMat = new THREE.MeshStandardMaterial({
-      color: 0xe11d48,
-      roughness: 0.4,
-      transparent: true,
-      opacity: 0.98,
-    });
-    const shockWaveMat = new THREE.MeshBasicMaterial({
-      color: 0xf97316,
-      transparent: true,
-      opacity: 0.85,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-    });
-
-    const headGeo = new THREE.SphereGeometry(0.68, 14, 12);
-    const snoutGeo = new THREE.BoxGeometry(0.56, 0.34, 0.62);
-    const maneGeo = new THREE.ConeGeometry(0.32, 0.72, 6);
-    const earGeo = new THREE.SphereGeometry(0.18, 8, 6);
-    const noseGeo = new THREE.ConeGeometry(0.14, 0.16, 4);
-    const eyeGeo = new THREE.SphereGeometry(0.095, 8, 6);
-    const fangGeo = new THREE.ConeGeometry(0.068, 0.32, 6);
-    const lowerJawGeo = new THREE.BoxGeometry(0.48, 0.2, 0.56);
-    const tongueGeo = new THREE.BoxGeometry(0.28, 0.07, 0.36);
-    const shockWaveGeo = new THREE.RingGeometry(0.55, 0.82, 24);
-    shockWaveGeo.rotateX(-Math.PI / 2);
-
-    const shockWave = new THREE.Mesh(shockWaveGeo, shockWaveMat);
-    shockWave.position.set(0, -0.75, 0);
-    shockWave.scale.setScalar(0.2);
-    rootGrp.add(shockWave);
-
-    const lionHead = new THREE.Group();
-    const cranium = new THREE.Mesh(headGeo, furMat);
-    cranium.scale.set(1.05, 0.92, 1.12);
-    lionHead.add(cranium);
-
-    for (let i = 0; i < 10; i++) {
-      const ang = (i / 10) * Math.PI * 2;
-      const tuft = new THREE.Mesh(maneGeo, maneMat);
-      tuft.position.set(Math.cos(ang) * 0.64, Math.sin(ang) * 0.62, -0.22);
-      tuft.rotation.z = ang - Math.PI / 2;
-      tuft.rotation.x = -0.25;
-      lionHead.add(tuft);
+    let lion: THREE.Group;
+    let mixer: THREE.AnimationMixer | null = null;
+    try {
+      const gltf = await this.tokenGltfLoader.loadAsync('/assets/african-lion.glb');
+      lion = this.createImportedTokenPiece(gltf.scene);
+      gltf.scene.traverse((object) => {
+        const mesh = object as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        mesh.geometry.dispose();
+        if (Array.isArray(mesh.material)) mesh.material.forEach((material) => material.dispose());
+        else mesh.material.dispose();
+      });
+      lion.scale.multiplyScalar(0.78);
+      const attackClip = gltf.animations.find((clip) => /attack|bite|roar|run|walk/i.test(clip.name)) ?? gltf.animations[0];
+      if (attackClip) {
+        mixer = new THREE.AnimationMixer(lion);
+        const action = mixer.clipAction(attackClip);
+        action.reset().setLoop(THREE.LoopOnce, 1);
+        action.clampWhenFinished = true;
+        action.play();
+      }
+    } catch {
+      lion = new THREE.Group();
+      const mane = new THREE.Mesh(new THREE.SphereGeometry(0.9, 22, 16), new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.82 }));
+      const face = new THREE.Mesh(new THREE.SphereGeometry(0.58, 20, 14), new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.62 }));
+      const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.24, 0.54), new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.5 }));
+      face.position.set(0, 0.04, 0.42);
+      jaw.position.set(0, -0.34, 0.72);
+      lion.add(mane, face, jaw);
     }
 
-    [-0.48, 0.48].forEach((ex) => {
-      const ear = new THREE.Mesh(earGeo, furMat);
-      ear.position.set(ex, 0.58, -0.05);
-      ear.scale.set(1, 0.85, 0.55);
-      lionHead.add(ear);
-    });
-    [-0.25, 0.25].forEach((ex) => {
-      const eye = new THREE.Mesh(eyeGeo, eyeMat);
-      eye.position.set(ex, 0.24, 0.62);
-      lionHead.add(eye);
-    });
+    const root = new THREE.Group();
+    const start = new THREE.Vector3(pos.x + (owner === 'player' ? -2.7 : 2.7), pos.y + 0.1, pos.z + (owner === 'player' ? 1.7 : -1.7));
+    root.position.copy(start);
+    root.rotation.y = Math.atan2(pos.x - start.x, pos.z - start.z);
+    root.add(lion);
+    const impactLight = new THREE.PointLight(0xf97316, 0, 6, 2);
+    impactLight.position.set(0, 1.1, 0.5);
+    root.add(impactLight);
+    this.effectsGroup.add(root);
 
-    const upperSnout = new THREE.Mesh(snoutGeo, snoutMat);
-    upperSnout.position.set(0, -0.02, 0.62);
-    const nose = new THREE.Mesh(noseGeo, noseMat);
-    nose.rotation.x = Math.PI;
-    nose.position.set(0, 0.12, 0.92);
-    const upperFangL = new THREE.Mesh(fangGeo, fangMat);
-    upperFangL.rotation.x = Math.PI;
-    upperFangL.position.set(-0.18, -0.28, 0.84);
-    const upperFangR = new THREE.Mesh(fangGeo, fangMat);
-    upperFangR.rotation.x = Math.PI;
-    upperFangR.position.set(0.18, -0.28, 0.84);
-    lionHead.add(upperSnout, nose, upperFangL, upperFangR);
-
-    const lowerJawPivot = new THREE.Group();
-    lowerJawPivot.position.set(0, -0.24, 0.28);
-    const lowerJaw = new THREE.Mesh(lowerJawGeo, snoutMat);
-    lowerJaw.position.set(0, -0.08, 0.28);
-    const tongue = new THREE.Mesh(tongueGeo, tongueMat);
-    tongue.position.set(0, 0.03, 0.3);
-    const lowerFangL = new THREE.Mesh(fangGeo, fangMat);
-    lowerFangL.scale.setScalar(0.86);
-    lowerFangL.position.set(-0.16, 0.12, 0.48);
-    const lowerFangR = new THREE.Mesh(fangGeo, fangMat);
-    lowerFangR.scale.setScalar(0.86);
-    lowerFangR.position.set(0.16, 0.12, 0.48);
-    lowerJawPivot.add(lowerJaw, tongue, lowerFangL, lowerFangR);
-    lionHead.add(lowerJawPivot);
-
-    // High-energy leap from afar -> fast lunge & bite snap onto token
-    lionHead.position.set(2.8, 2.2, 3.2);
-    lionHead.lookAt(0, 0.0, 0);
-    rootGrp.add(lionHead);
-
-    let impactFired = false;
-    this.spawnLandingBurst(pos, shielded ? 0x22d3ee : 0xfb923c);
+    const shockGeo = new THREE.RingGeometry(0.55, 0.78, 32);
+    shockGeo.rotateX(-Math.PI / 2);
+    const shockMat = new THREE.MeshBasicMaterial({ color: shielded ? 0x67e8f9 : 0xf97316, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false });
+    const shock = new THREE.Mesh(shockGeo, shockMat);
+    shock.position.set(pos.x, pos.y + 0.035, pos.z);
+    this.effectsGroup.add(shock);
+    let impactDone = false;
 
     this.tempEffects.push({
       age: 0,
-      duration: 4.5,
+      duration: 4.35,
       onUpdate: (t) => {
-        if (t < 0.22) {
-          // Fast pounce/lunge from outer edge toward token with wide jaw
-          const p = t / 0.22;
-          const ease = p * p;
-          const arcY = Math.sin(p * Math.PI) * 0.9;
-          lionHead.scale.setScalar(0.75 + p * 0.65);
-          lionHead.position.set(
-            2.8 * (1 - ease * 0.88),
-            2.2 * (1 - ease * 0.82) + arcY,
-            3.2 * (1 - ease * 0.88)
-          );
-          lionHead.lookAt(0, 0.0, 0);
-          lowerJawPivot.rotation.x = 0.25 + p * 0.65;
-          shockWave.scale.setScalar(0.2 + p * 0.8);
-          shockWaveMat.opacity = 0.7 * (1 - p);
-        } else if (t < 0.28) {
-          // Explosive snap bite!
-          const p = (t - 0.22) / 0.06;
-          lionHead.scale.setScalar(1.4);
-          lionHead.position.set(0.34 * (1 - p * 0.72), 0.4 * (1 - p * 0.45), 0.38 * (1 - p * 0.72));
-          lionHead.lookAt(0, 0.0, 0);
-          lowerJawPivot.rotation.x = 0.9 * (1 - p) + 0.02;
-          shockWave.scale.setScalar(0.6 + p * 1.9);
-          shockWaveMat.opacity = 0.9 * (1 - p);
-        } else if (t < 0.72) {
-          if (!impactFired) {
-            impactFired = true;
-            onBiteImpact?.();
-            if (shielded) {
-              this.spawnShieldBlockFx(pos);
-              this.spawnLandingBurst(pos, 0x22d3ee);
-              state.bouncePhase = 1;
-            } else {
-              this.spawnLandingBurst(pos, 0xef4444);
-              this.spawnLandingBurst(pos, 0xfb923c);
-              this.spawnDizzyStarsFx(pos, 2.5);
-              state.flinchTimer = 2.2;
-              state.flinchDuration = 2.2;
-            }
-          }
-          const holdP = (t - 0.28) / 0.44;
-          if (shielded) {
-            const recoil = Math.sin(Math.min(1, holdP * 2.4) * Math.PI * 0.5);
-            lionHead.position.set(0.12 + recoil * 1.1, 0.25 + recoil * 0.65, 0.14 + recoil * 1.2);
-            lionHead.lookAt(0, 0.0, 0);
-            lowerJawPivot.rotation.x = 0.28;
-          } else {
-            lionHead.position.set(
-              0.1 + Math.sin(holdP * Math.PI * 10) * 0.09,
-              0.22 + Math.cos(holdP * Math.PI * 8) * 0.08,
-              0.12
-            );
-            lionHead.lookAt(0, 0.0, 0);
-            lowerJawPivot.rotation.x = 0.02 + Math.abs(Math.sin(holdP * Math.PI * 4)) * 0.14;
-          }
-        } else {
-          const outP = (t - 0.72) / 0.28;
-          lionHead.position.set(0.1 + outP * 1.8, 0.22 + outP * 1.4, 0.12 + outP * 1.8);
-          lionHead.lookAt(0, 0.0, 0);
-          lionHead.scale.setScalar(1.4 * (1 - outP * 0.6));
-          lowerJawPivot.rotation.x = 0.18 + outP * 0.25;
+        const approach = Math.min(1, t / 0.36);
+        const ease = approach * approach * (3 - 2 * approach);
+        const retreat = t > 0.72 ? Math.min(1, (t - 0.72) / 0.28) : 0;
+        root.position.lerpVectors(start, pos, ease);
+        if (retreat > 0) root.position.lerpVectors(pos, start, retreat * retreat);
+        root.position.y += Math.sin(t * Math.PI * 8) * 0.055;
+        root.rotation.x = t > 0.38 && t < 0.68 ? -Math.sin(((t - 0.38) / 0.3) * Math.PI) * 0.28 : 0;
+        lion.rotation.z = Math.sin(t * Math.PI * 7) * 0.035;
+        mixer?.setTime(t * 4.35);
+        if (!impactDone && t >= 0.47) {
+          impactDone = true;
+          onBiteImpact?.();
+          impactLight.intensity = shielded ? 2.5 : 5.2;
+          shockMat.opacity = 0.92;
+          this.spawnLandingBurst(pos, shielded ? 0x67e8f9 : 0xf97316, 1.2);
+          if (shielded) this.spawnShieldBlockFx(pos);
+          else this.spawnConfettiBurst(pos, 18);
         }
-
-        const fade = t < 0.8 ? 1 : Math.max(0, (1 - t) / 0.2);
-        furMat.opacity = 0.98 * fade;
-        snoutMat.opacity = 0.98 * fade;
-        maneMat.opacity = 0.98 * fade;
-        noseMat.opacity = 0.98 * fade;
-        eyeMat.opacity = 0.98 * fade;
-        fangMat.opacity = 0.98 * fade;
-        tongueMat.opacity = 0.98 * fade;
+        if (t > 0.47) {
+          const pulse = Math.max(0, 1 - (t - 0.47) / 0.4);
+          shock.scale.setScalar(1 + (1 - pulse) * 1.9);
+          shockMat.opacity = pulse * 0.92;
+          impactLight.intensity = pulse * (shielded ? 2.5 : 5.2);
+        }
       },
       onDispose: () => {
-        this.effectsGroup.remove(rootGrp);
-        headGeo.dispose();
-        snoutGeo.dispose();
-        maneGeo.dispose();
-        earGeo.dispose();
-        noseGeo.dispose();
-        eyeGeo.dispose();
-        fangGeo.dispose();
-        lowerJawGeo.dispose();
-        tongueGeo.dispose();
-        shockWaveGeo.dispose();
-        furMat.dispose();
-        snoutMat.dispose();
-        maneMat.dispose();
-        noseMat.dispose();
-        eyeMat.dispose();
-        fangMat.dispose();
-        tongueMat.dispose();
-        shockWaveMat.dispose();
+        this.effectsGroup.remove(root, shock);
+        mixer?.stopAllAction();
+        root.traverse((object) => {
+          const mesh = object as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          mesh.geometry.dispose();
+          if (Array.isArray(mesh.material)) mesh.material.forEach((material) => material.dispose());
+          else mesh.material.dispose();
+        });
+        shockGeo.dispose();
+        shockMat.dispose();
       },
     });
 
-    await this.waitMs(1850);
-    if (this.disposed) return;
-    if (shielded) this.spawnShieldBlockFx(pos);
-    else this.spawnLandingBurst(pos, 0xef4444);
-    await this.waitMs(2100);
-    if (this.disposed) return;
-    this.clearCameraFocus();
+    await this.waitMs(4350);
+    if (!this.disposed) {
+      if (!impactDone) onBiteImpact?.();
+      this.clearCameraFocus();
+    }
   }
 
   public async playCobraBiteEffect(owner: TurnOwner, tileNum: number, shielded: boolean, onBiteImpact?: () => void): Promise<void> {
