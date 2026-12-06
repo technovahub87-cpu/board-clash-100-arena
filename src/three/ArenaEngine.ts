@@ -171,6 +171,10 @@ export class ArenaEngine {
   private playerIdleAction: THREE.AnimationAction | null = null;
   private playerMoveAction: THREE.AnimationAction | null = null;
   private playerActionMoving = false;
+  private rivalTokenMixer: THREE.AnimationMixer | null = null;
+  private rivalIdleAction: THREE.AnimationAction | null = null;
+  private rivalMoveAction: THREE.AnimationAction | null = null;
+  private rivalActionMoving = false;
   private playerContactShadow: THREE.Mesh | null = null;
   private rivalContactShadow: THREE.Mesh | null = null;
   private readonly tokenGltfLoader = new GLTFLoader();
@@ -695,10 +699,15 @@ export class ArenaEngine {
   ) {
     const requestId = ++this.tokenVisualRequestId;
     this.playerTokenMixer?.stopAllAction();
+    this.rivalTokenMixer?.stopAllAction();
     this.playerTokenMixer = null;
     this.playerIdleAction = null;
     this.playerMoveAction = null;
     this.playerActionMoving = false;
+    this.rivalTokenMixer = null;
+    this.rivalIdleAction = null;
+    this.rivalMoveAction = null;
+    this.rivalActionMoving = false;
     this.clearGroupChildren(this.playerVisual);
     this.clearGroupChildren(this.rivalVisual);
 
@@ -706,8 +715,49 @@ export class ArenaEngine {
     this.playerVisual.visible = false;
     this.loadPlayerBoardToken(playerStyle, requestId);
 
-    const rMesh = this.buildRivalGladiatorPiece();
-    this.rivalVisual.add(rMesh);
+    this.rivalVisual.visible = false;
+    this.loadRivalBoardToken(requestId);
+  }
+
+
+  /**
+   * The rival is a creature champion, not the retired placeholder gladiator.
+   * Its own GLB mixer is driven independently so both sides animate during turns.
+   */
+  private loadRivalBoardToken(requestId: number) {
+    const assetPath = '/assets/white-tiger.glb';
+    let assetPromise = this.tokenAssetPromises.get('sky_dragon');
+    if (!assetPromise) {
+      assetPromise = this.tokenGltfLoader.loadAsync(assetPath).then((gltf) => ({
+        scene: gltf.scene,
+        animations: gltf.animations,
+      }));
+      this.tokenAssetPromises.set('sky_dragon', assetPromise);
+      assetPromise.catch((error) => {
+        this.tokenAssetPromises.delete('sky_dragon');
+        console.error('Rival creature GLB failed to load:', assetPath, error);
+      });
+    }
+    assetPromise.then((asset) => {
+      if (this.disposed || requestId !== this.tokenVisualRequestId) return;
+      this.rivalTokenMixer?.stopAllAction();
+      this.rivalTokenMixer = null;
+      this.clearGroupChildren(this.rivalVisual);
+      const rivalPiece = this.createImportedTokenPiece(asset.scene);
+      this.rivalVisual.add(rivalPiece);
+      if (asset.animations.length > 0) {
+        this.rivalTokenMixer = new THREE.AnimationMixer(rivalPiece);
+        const idleClip = asset.animations.find((clip) => /idle|stand|breath|rest/i.test(clip.name)) ?? asset.animations[0];
+        const moveClip = asset.animations.find((clip) => /walk|run|move|gait|step/i.test(clip.name) && clip !== idleClip) ?? null;
+        this.rivalIdleAction = this.rivalTokenMixer.clipAction(idleClip);
+        this.rivalIdleAction.reset().setEffectiveWeight(1).play();
+        this.rivalMoveAction = moveClip ? this.rivalTokenMixer.clipAction(moveClip) : null;
+        if (this.rivalMoveAction) this.rivalMoveAction.reset().setEffectiveWeight(0).play();
+      }
+      this.rivalVisual.visible = true;
+    }).catch(() => {
+      // Keep the rival slot clear if the optional creature asset cannot be loaded.
+    });
   }
 
   private createDieMeshGroup(owner: TurnOwner): THREE.Group {
@@ -965,6 +1015,36 @@ export class ArenaEngine {
     surfaceTexture.repeat.set(13, 13);
     surfaceTexture.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
     this.worldGroundTexture = surfaceTexture;
+
+    // A level-specific panoramic gradient replaces the generic blue starfield.
+    // It is lightweight, follows camera rotation naturally and fills the horizon
+    // even when the player orbits to the back corners of the arena.
+    const skyCanvas = document.createElement('canvas');
+    skyCanvas.width = 512;
+    skyCanvas.height = 256;
+    const skyContext = skyCanvas.getContext('2d');
+    if (skyContext) {
+      const gradient = skyContext.createLinearGradient(0, 0, 0, 256);
+      gradient.addColorStop(0, theme.skyTop);
+      gradient.addColorStop(0.52, theme.bgHex ? `#${theme.bgHex.toString(16).padStart(6, '0')}` : theme.skyTop);
+      gradient.addColorStop(1, theme.skyBottom);
+      skyContext.fillStyle = gradient;
+      skyContext.fillRect(0, 0, 512, 256);
+      const haze = skyContext.createRadialGradient(256, 176, 8, 256, 176, 210);
+      haze.addColorStop(0, 'rgba(255,238,190,0.22)');
+      haze.addColorStop(1, 'rgba(255,238,190,0)');
+      skyContext.fillStyle = haze;
+      skyContext.fillRect(0, 0, 512, 256);
+    }
+    const skyTexture = new THREE.CanvasTexture(skyCanvas);
+    skyTexture.colorSpace = THREE.SRGBColorSpace;
+    const skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(145, 40, 24),
+      new THREE.MeshBasicMaterial({ map: skyTexture, side: THREE.BackSide, depthWrite: false, fog: false })
+    );
+    skyDome.name = `level-${theme.id}-sky-dome`;
+    skyDome.position.y = 14;
+    this.environmentGroup.add(skyDome);
 
     // A continuous textured biome floor ties the scenery and board into one
     // grounded arena instead of leaving imported props suspended on a flat plane.
@@ -1232,11 +1312,13 @@ export class ArenaEngine {
     });
   }
 
-  private applyCleanBackground(_level: number) {
-    // One shared CSS cosmic background is rendered behind the transparent WebGL canvas.
-    // No per-level images, skyboxes, panorama textures or scenery meshes are created.
+  private applyCleanBackground(level: number) {
+    // Keep the CSS canvas transparent, but let the level-owned sky dome provide
+    // the actual in-world horizon, gradient and atmospheric depth.
     this.scene.background = null;
-    this.scene.fog = null;
+    const theme = this.currentTheme;
+    if (!theme) return;
+    this.scene.fog = new THREE.FogExp2(theme.fogHex, Math.max(0.0012, theme.fogDensity * 0.42));
   }
 
     private clearBoardGroup() {
@@ -1793,8 +1875,8 @@ export class ArenaEngine {
     const side = owner === 'player' ? -1 : 1;
     // Slightly shrink only the sculpted pieces when sharing a tile; shadows and
     // status effects retain their normal size. Diagonal spacing keeps both pieces readable.
-    this.playerVisual.scale.setScalar(sameTile ? 0.74 : 1);
-    this.rivalVisual.scale.setScalar(sameTile ? 0.74 : 1);
+    this.playerVisual.scale.setScalar(sameTile ? 0.78 : 1);
+    this.rivalVisual.scale.setScalar(sameTile ? 0.72 : 0.84);
     const offsetX = sameTile ? side * 0.46 : 0;
     const offsetY = sameTile ? side * 0.5 : 0;
     return new THREE.Vector3(tile.x + offsetX, 0.308, tile.z + offsetY);
@@ -1958,7 +2040,7 @@ export class ArenaEngine {
     owner: TurnOwner,
     toTile: number,
     ringHex: number,
-    durationMs = 215
+    durationMs = 320
   ): Promise<void> {
     const generation = this.animationGeneration;
     const state = owner === 'player' ? this.playerState : this.rivalState;
@@ -1982,7 +2064,7 @@ export class ArenaEngine {
     state.duration = durationMs / 1000;
     // A lower travel arc reads as a grounded stride; embedded GLB walk/run clips
     // supply creature-specific leg cycles whenever the selected asset has them.
-    state.arcHeight = 0.095;
+    state.arcHeight = 0.035;
     token.rotation.y = Math.atan2(state.endPos.x - state.startPos.x, state.endPos.z - state.startPos.z);
     state.isMoving = true;
     // A soft take-off ring makes each hop read as a deliberate movement,
@@ -4177,21 +4259,21 @@ export class ArenaEngine {
         const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
         state.curve.getPoint(eased, _vec3A);
         const stride = Math.sin(t * Math.PI * 6);
-        _vec3A.y += Math.abs(stride) * 0.045;
+        _vec3A.y += Math.abs(stride) * 0.028;
         token.position.copy(_vec3A);
-        token.rotation.z = stride * 0.035;
-        token.rotation.x = Math.cos(t * Math.PI * 6) * 0.02;
+        token.rotation.z = stride * 0.018;
+        token.rotation.x = Math.cos(t * Math.PI * 6) * 0.012;
       } else {
         // Smoothstep gives the hop a softer take-off and touchdown instead
         // of the abrupt easing that can make the lion look like it is sliding.
         const eased = t * t * (3 - 2 * t);
         _vec3A.lerpVectors(state.startPos, state.endPos, eased);
         const stride = Math.sin(t * Math.PI * 6);
-        _vec3A.y += Math.sin(t * Math.PI) * state.arcHeight + Math.abs(stride) * 0.032;
+        _vec3A.y += Math.sin(t * Math.PI) * state.arcHeight + Math.abs(stride) * 0.024;
         token.position.copy(_vec3A);
-        token.rotation.z = stride * 0.045;
-        token.rotation.x = Math.cos(t * Math.PI * 6) * 0.025;
-        const stretch = 1 + Math.sin(t * Math.PI) * 0.055;
+        token.rotation.z = stride * 0.024;
+        token.rotation.x = Math.cos(t * Math.PI * 6) * 0.014;
+        const stretch = 1 + Math.sin(t * Math.PI) * 0.025;
         token.scale.set(1 / Math.sqrt(stretch), stretch, 1 / Math.sqrt(stretch));
       }
 
@@ -4526,6 +4608,15 @@ export class ArenaEngine {
         else this.playerMoveAction.fadeOut(0.16);
       }
       this.playerTokenMixer?.update(animDelta);
+      if (this.rivalMoveAction && this.rivalIdleAction && this.rivalActionMoving !== this.rivalState.isMoving) {
+        this.rivalActionMoving = this.rivalState.isMoving;
+        this.rivalIdleAction.setEffectiveWeight(this.rivalActionMoving ? 0 : 1);
+        this.rivalMoveAction.setEffectiveWeight(this.rivalActionMoving ? 1 : 0);
+        this.rivalIdleAction.fadeIn(0.16);
+        if (this.rivalActionMoving) this.rivalMoveAction.fadeIn(0.16);
+        else this.rivalMoveAction.fadeOut(0.16);
+      }
+      this.rivalTokenMixer?.update(animDelta);
       this.updateTokenAnimation(this.playerState, this.playerToken, animDelta, elapsed);
       this.updateTokenAnimation(this.rivalState, this.rivalToken, animDelta, elapsed);
       if (this.activePlayerRingMesh) {
