@@ -281,7 +281,7 @@ export function getThemeForLevel(level: number): LevelTheme {
   // Ten authored world families with ten distinct stage palettes each.
   const stageTints = [0x38bdf8,0x22c55e,0xf59e0b,0xa78bfa,0xf97316,0x14b8a6,0xec4899,0x60a5fa,0xd4a373,0xef4444];
   const stageTint = stageTints[(safeLevel - 1) % 10];
-  const stageMix = 0.10 + ((safeLevel - 1) % 3) * 0.025;
+  const stageMix = 0.24 + ((safeLevel - 1) % 3) * 0.045;
   const tint = (value: number) => blendHex(value, stageTint, stageMix);
   const bossBoost = bossLevel ? 0.08 : 0;
   return {
