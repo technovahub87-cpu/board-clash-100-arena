@@ -1352,6 +1352,29 @@ export default function App() {
   const launchLevelWithMode = useCallback(
     (targetLevel: number, targetMode: GameMode) => {
       soundEngine.unlock();
+      // Immediately clear visible and ref-backed turn state before any menu,
+      // matchmaking delay, or previous animation can paint the next level.
+      playerTileRef.current = 1;
+      rivalTileRef.current = 1;
+      setPlayerTile(1);
+      setRivalTile(1);
+      turnRef.current = 'player';
+      setTurn('player');
+      isBusyRef.current = false;
+      setIsBusy(false);
+      setLastRoll(null);
+      pendingSixesRef.current = [];
+      setPendingSixes([]);
+      setBossHealth(100);
+      setPlayerHealth(100);
+      setBossLives(3);
+      setPlayerLives(3);
+      setBossStrikeUsed(false);
+      bossHealthRef.current = 100;
+      playerHealthRef.current = 100;
+      bossLivesRef.current = 3;
+      playerLivesRef.current = 3;
+      bossStrikeUsedRef.current = false;
       const targetSpecial = getSpecialTwistForLevel(targetLevel);
       if (targetMode === 'ai') {
         setFoundRival(null);
@@ -1600,7 +1623,14 @@ export default function App() {
     async (owner: TurnOwner, rawSteps: number, rollSummary: string) => {
       const currentMatchId = matchIdRef.current;
       const engine = engineRef.current;
-      if (!engine) return;
+      if (!engine) {
+        turnRef.current = 'player';
+        setTurn('player');
+        isBusyRef.current = false;
+        setIsBusy(false);
+        setStatusBanner('Arena is reinitializing — roll again in a moment.');
+        return;
+      }
 
       const actorName = owner === 'player' ? 'You' : rivalNameRef.current;
       let steps = rawSteps;
@@ -3702,7 +3732,15 @@ export default function App() {
   const runRivalTurn = useCallback(async () => {
     const currentMatchId = matchIdRef.current;
     const engine = engineRef.current;
-    if (!engine) return;
+    if (!engine) {
+      // Never leave the HUD permanently displaying RIVAL TURN if WebGL is unavailable.
+      turnRef.current = 'player';
+      setTurn('player');
+      isBusyRef.current = false;
+      setIsBusy(false);
+      setStatusBanner('Arena is reinitializing — your turn is ready.');
+      return;
+    }
 
     turnRef.current = 'rival';
     setTurn('rival');
