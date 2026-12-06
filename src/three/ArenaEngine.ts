@@ -876,7 +876,10 @@ export class ArenaEngine {
         '/assets/board/scene-decor/nature/pine-tree-01.glb',
       ],
     };
-    const paths = sceneryByStyle[theme.sceneryStyle] ?? sceneryByStyle.arcade;
+    const basePaths = sceneryByStyle[theme.sceneryStyle] ?? sceneryByStyle.arcade;
+    // Eight grounded landmarks frame the board from the sides, corners and both rear/front sightlines.
+    // Repeat only the already-curated GLBs for this theme; never load the full asset library at once.
+    const paths = Array.from({ length: 8 }, (_, index) => basePaths[index % basePaths.length]);
     const requestId = ++this.environmentRequestId;
     this.clearGroupChildren(this.environmentGroup);
     this.environmentGroup.visible = false;
@@ -964,6 +967,8 @@ export class ArenaEngine {
           { x: 18.0, z: -17.0, yaw: -Math.PI / 4 },
           { x: -18.0, z: 17.0, yaw: (3 * Math.PI) / 4 },
           { x: 18.0, z: 17.0, yaw: -(3 * Math.PI) / 4 },
+          { x: 0, z: -20.5, yaw: 0 },
+          { x: 0, z: 20.5, yaw: Math.PI },
         ];
         const anchor = perimeter[index % perimeter.length];
         // Each individual level rotates its landmark ring a little, so the
