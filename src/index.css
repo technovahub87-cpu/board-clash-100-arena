@@ -1435,3 +1435,17 @@
   .astra-roll-dice-pod .astra-boss-strike-button { min-height: 36px !important; }
   .astra-top-controls { z-index: 80 !important; }
 }
+
+
+/* Landscape action hierarchy: top row is reserved for Missions/Pause;
+   keep the dice/boss action pod anchored at the lower-right edge. */
+@media screen and (max-width: 900px) and (orientation: landscape) {
+  .astra-top-controls { top: max(8px, env(safe-area-inset-top)) !important; z-index: 120 !important; }
+  .astra-roll-dice-pod {
+    position: fixed !important; top: auto !important; bottom: max(14px, env(safe-area-inset-bottom)) !important;
+    right: max(12px, env(safe-area-inset-right)) !important; left: auto !important;
+    transform: none !important; width: clamp(174px, 23vw, 208px) !important;
+    max-height: min(62dvh, calc(100dvh - 76px - env(safe-area-inset-top) - env(safe-area-inset-bottom))) !important;
+    overflow-y: auto !important; z-index: 70 !important;
+  }
+}
