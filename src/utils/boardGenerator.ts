@@ -96,7 +96,9 @@ export function generateBoardTiles(level: number, matchSeed = 0): TileData[] {
       Math.floor(level / 34) +
       (isHazardRush || isStampede || isBoss ? 1 : 0)
   );
-  const cobraCount = Math.min(3, 1 + Math.floor(level / 45));
+  // Cobra ambushes are a discoverable board event, not a dormant effect:
+  // guarantee one early encounter and add more as the campaign gets harder.
+  const cobraCount = Math.min(4, 1 + Math.floor(level / 30));
   const portalCount = Math.min(
     6,
     (level >= 5 ? 2 : 1) + (isWarpChains || isQuicksand ? 3 : 0)
@@ -209,7 +211,9 @@ export function generateBoardTiles(level: number, matchSeed = 0): TileData[] {
   }
 
   for (let i = 0; i < cobraCount; i++) {
-    const t = pickFreeInBand(18 + i * 23, 95);
+    const bandStart = 18 + i * 22;
+    const bandEnd = Math.min(95, bandStart + 20);
+    const t = pickFreeInBand(bandStart, bandEnd, 120) ?? pickFreeInBand(18, 95, 120);
     if (t) { used.add(t); typeMap.set(t, 'cobra'); }
   }
 
