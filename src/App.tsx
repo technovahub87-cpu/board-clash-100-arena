@@ -1600,6 +1600,7 @@ export default function App() {
     setBossHealth(nextBossHealth);
     soundEngine.playBossTwist();
     engine.playBossCombatImpact(levelRef.current, 0xfbbf24, damage >= 30 ? 2 : 1);
+    await engine.playBossPhaseAttack(levelRef.current, 4 - bossLivesRef.current);
     const phaseBroken = nextBossHealth <= 0;
     const nextBossLives = phaseBroken ? Math.max(0, bossLivesRef.current - 1) : bossLivesRef.current;
     if (phaseBroken) {
@@ -3095,6 +3096,7 @@ export default function App() {
             reason: chainSourceLabel ? `${chainSourceLabel} → Wind Gust` : 'Wild Wind Slow-Mo Event',
             detail: `${actorName} swept from Tile ${curr} → Tile ${dest}!`,
           });
+          await engine.playWhirlwindEffect(owner, curr, isForward);
           await engine.playWindStampedeEffect(owner, curr, isForward, true);
           if (!(await waitWhilePaused(currentMatchId))) return;
           curr = dest;
