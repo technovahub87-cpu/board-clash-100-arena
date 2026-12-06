@@ -2867,10 +2867,17 @@ export class ArenaEngine {
     const suction = new THREE.Mesh(suctionGeo, suctionMat);
     suction.rotation.x = Math.PI / 2; suction.position.y = 0.035; grp.add(suction);
 
+    let emergenceFocused = false;
     this.tempEffects.push({
       age: 0,
       duration: 4.5,
       onUpdate: (t) => {
+        // Shift the camera to the exit tile during the emergence beat so the
+        // sink -> disappearance -> reappearance reads as one directed sequence.
+        if (!emergenceFocused && t >= 0.62 && destTileNum !== tileNum) {
+          emergenceFocused = true;
+          this.focusOnTile(destTileNum, 6.4, 7.2);
+        }
         suction.rotation.z = t * Math.PI * 9;
         suction.scale.setScalar(0.7 + Math.sin(t * Math.PI * 7) * 0.16 + t * 0.25);
         suctionMat.opacity = 0.72 * (1 - t * 0.72);
