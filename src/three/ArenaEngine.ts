@@ -2160,7 +2160,7 @@ export class ArenaEngine {
     owner: TurnOwner,
     toTile: number,
     ringHex: number,
-    durationMs = 320
+    durationMs = 430
   ): Promise<void> {
     const generation = this.animationGeneration;
     const state = owner === 'player' ? this.playerState : this.rivalState;
@@ -4504,23 +4504,35 @@ export class ArenaEngine {
       if (state.curve) {
         const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
         state.curve.getPoint(eased, _vec3A);
-        const stride = Math.sin(t * Math.PI * 6);
-        _vec3A.y += Math.abs(stride) * 0.028;
+        const stridePhase = t * Math.PI * 8;
+        const footfall = Math.pow(Math.max(0, Math.sin(stridePhase)), 2);
+        _vec3A.y += footfall * 0.01;
         token.position.copy(_vec3A);
-        token.rotation.z = stride * 0.018;
-        token.rotation.x = Math.cos(t * Math.PI * 6) * 0.012;
+        token.rotation.z = Math.sin(stridePhase * 0.5) * 0.012;
+        token.rotation.x = Math.cos(stridePhase) * 0.009;
+        const gaitVisual = token === this.playerToken ? this.playerVisual : this.rivalVisual;
+        gaitVisual.rotation.z = Math.sin(stridePhase * 0.5) * 0.025;
+        gaitVisual.rotation.x = Math.sin(stridePhase) * 0.018;
+        gaitVisual.position.y = footfall * 0.018;
       } else {
         // Smoothstep gives the hop a softer take-off and touchdown instead
         // of the abrupt easing that can make the lion look like it is sliding.
+        // Grounded creature gait: travel along the tile surface, with alternating
+        // footfall pulses and a subtle shoulder roll instead of the old pogo-hop.
         const eased = t * t * (3 - 2 * t);
         _vec3A.lerpVectors(state.startPos, state.endPos, eased);
-        const stride = Math.sin(t * Math.PI * 6);
-        _vec3A.y += Math.sin(t * Math.PI) * state.arcHeight + Math.abs(stride) * 0.024;
+        const stridePhase = t * Math.PI * 8;
+        const footfall = Math.pow(Math.max(0, Math.sin(stridePhase)), 2);
+        _vec3A.y += state.arcHeight + footfall * 0.008;
         token.position.copy(_vec3A);
-        token.rotation.z = stride * 0.024;
-        token.rotation.x = Math.cos(t * Math.PI * 6) * 0.014;
-        const stretch = 1 + Math.sin(t * Math.PI) * 0.025;
-        token.scale.set(1 / Math.sqrt(stretch), stretch, 1 / Math.sqrt(stretch));
+        token.rotation.z = Math.sin(stridePhase * 0.5) * 0.012;
+        token.rotation.x = Math.cos(stridePhase) * 0.009;
+        const gaitVisual = token === this.playerToken ? this.playerVisual : this.rivalVisual;
+        gaitVisual.rotation.z = Math.sin(stridePhase * 0.5) * 0.025;
+        gaitVisual.rotation.x = Math.sin(stridePhase) * 0.018;
+        gaitVisual.position.y = footfall * 0.018;
+        const compression = 1 - footfall * 0.012;
+        token.scale.set(1 / Math.sqrt(compression), compression, 1 / Math.sqrt(compression));
       }
 
       if (state.funnyTimer > 0 && state.funnyMode === 'boing_flip') {
@@ -4538,6 +4550,9 @@ export class ArenaEngine {
         token.rotation.x = 0;
         token.rotation.z = 0;
         token.scale.set(1, 1, 1);
+        const settledVisual = token === this.playerToken ? this.playerVisual : this.rivalVisual;
+        settledVisual.rotation.set(0, 0, 0);
+        settledVisual.position.y = 0;
         if (state.funnyMode === 'boing_flip') {
           state.funnyMode = 'none';
           state.funnyTimer = 0;
