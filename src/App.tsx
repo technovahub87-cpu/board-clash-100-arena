@@ -2512,6 +2512,30 @@ export default function App() {
             setDramaticEvent(null);
           }
           break;
+        } else if (landed.type === 'cobra') {
+          const shielded = owner === 'player' && powerUpsRef.current.shieldArmed;
+          if (shielded) {
+            const nextPU = {...powerUpsRef.current,shieldArmed:false,shieldCount:Math.max(0,powerUpsRef.current.shieldCount-1)};
+            powerUpsRef.current=nextPU;setPowerUps(nextPU);engine.setShieldActive(false);trapsBlockedRef.current+=1;
+            soundEngine.playShieldBlock();
+            setStatusBanner(`Cobra strike blocked at Tile ${curr}! Your shield absorbed the venom.`);
+          } else {
+            const biteTarget=Math.max(1,curr-3);
+            if(owner==='player'){playerTileRef.current=biteTarget;setPlayerTile(biteTarget);tileStreakRef.current=0;}
+            else {rivalTileRef.current=biteTarget;setRivalTile(biteTarget);}
+            soundEngine.playCobraHiss();
+            setStatusBanner(`COBRA STRIKE! ${actorName} was bitten at Tile ${curr} and driven back to ${biteTarget}!`);
+          }
+          setDramaticEvent({kind:'cobra',title:shielded?'COBRA STRIKE BLOCKED!':'KING COBRA AMBUSH!',
+            reason:shielded?'Shield absorbed the venom':`Venom strike · ${curr} → ${Math.max(1,curr-3)}`,
+            detail:shielded?'The cobra hits the shield and recoils.':`${actorName} is knocked back three tiles by the cobra bite.`});
+          await engine.playCobraBiteEffect(owner,curr,shielded,()=>{
+            if(matchIdRef.current===currentMatchId&&!pausedRef.current)soundEngine.playCobraHiss();
+          });
+          if(!(await waitWhilePaused(currentMatchId)))return;
+          if(!shielded){const biteTarget=Math.max(1,curr-3);engine.focusOnTile(biteTarget,8.0,8.5);await engine.animateTokenAlongArch(owner,biteTarget,0x84cc16,1.35,650);engine.clearCameraFocus();}
+          setDramaticEvent(null);
+          break;
         } else if (landed.type === 'mud') {
           const shielded = owner === 'player' && powerUpsRef.current.shieldArmed;
           if (shielded) {
