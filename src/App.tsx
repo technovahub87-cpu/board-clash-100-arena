@@ -2856,10 +2856,12 @@ export default function App() {
         } else if (landed.type === 'chest') {
           if (owner === 'player') {
             recordMissionProgress('treasure_or_star', 1);
-            const rewardRoll = (curr + turnsRef.current) % 5;
+            const rewardRoll = (curr + turnsRef.current) % 6;
             let chestDetail = '';
             let isMimic = false;
             let mimicShielded = false;
+            let isRelic = false;
+            let relicDestination: number | null = null;
 
             if (rewardRoll === 0) {
               soundEngine.playCoinShower();
@@ -2905,6 +2907,24 @@ export default function App() {
               powerUpsRef.current = nextPU;
               setPowerUps(nextPU);
               chestDetail = `Lucky Chest! +1 Lucky Surge & +50 Coins!`;
+            } else if (rewardRoll === 4) {
+              isRelic = true;
+              soundEngine.playCoinFanfare();
+              soundEngine.playFireworkBurst();
+              triggerFireworksOverlay(4200);
+              awardBonusCoins(60);
+              const nextPU = {
+                ...powerUpsRef.current,
+                turboCount: powerUpsRef.current.turboCount + 1,
+              };
+              powerUpsRef.current = nextPU;
+              setPowerUps(nextPU);
+              if (levelRef.current % 20 === 0 && playerHealthRef.current < 100) {
+                playerHealthRef.current = Math.min(100, playerHealthRef.current + 18);
+                setPlayerHealth(playerHealthRef.current);
+              }
+              relicDestination = Math.min(99, curr + 3);
+              chestDetail = `Ancient Relic Lantern! +60 Coins, +1 Turbo, +3 tiles & restored vitality!`;
             } else {
               isMimic = true;
               if (powerUpsRef.current.shieldArmed) {
@@ -2939,7 +2959,7 @@ export default function App() {
             setStatusBanner(`${chainSourceLabel ? `${chainSourceLabel} → ` : ''}${chestDetail}`);
             setDramaticEvent({
               kind: isMimic && !mimicShielded ? 'lion' : mimicShielded ? 'shield' : 'chest',
-              title: isMimic && !mimicShielded ? 'CHEST MIMIC SURPRISE!' : 'MYSTERY CHEST!',
+              title: isRelic ? 'ANCIENT RELIC DISCOVERED!' : isMimic && !mimicShielded ? 'CHEST MIMIC SURPRISE!' : 'MYSTERY CHEST!',
               reason: chainSourceLabel
                 ? `${chainSourceLabel} → Tile ${curr}`
                 : isMimic
@@ -2950,6 +2970,16 @@ export default function App() {
             const keepChestFocus = isMimic && !mimicShielded;
             await engine.playMysteryChestEffect(owner, curr, keepChestFocus);
             if (!(await waitWhilePaused(currentMatchId))) return;
+            if (isRelic && relicDestination !== null) {
+              await engine.playRelicLanternEffect(owner, curr);
+              if (!(await waitWhilePaused(currentMatchId))) return;
+              if (relicDestination > curr) {
+                await engine.animateTokenAlongArch(owner, relicDestination, 0xfbbf24, 1.55, 820);
+                curr = relicDestination;
+                playerTileRef.current = curr;
+                setPlayerTile(curr);
+              }
+            }
             if (isMimic && !mimicShielded) {
               const mimicBack = Math.max(1, curr - 2);
               while (curr > mimicBack) {
