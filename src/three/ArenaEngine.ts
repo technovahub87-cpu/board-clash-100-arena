@@ -2744,6 +2744,19 @@ export class ArenaEngine {
     }
     fangFlash.visible = false;
     cobra.add(fangFlash);
+    const venomGeo = new THREE.SphereGeometry(0.075, 10, 8);
+    const venomMat = new THREE.MeshBasicMaterial({ color: 0xc6f66b, transparent: true, opacity: 0.96 });
+    const venomDrops: THREE.Mesh[] = [];
+    for (let i = 0; i < 7; i++) {
+      const drop = new THREE.Mesh(venomGeo, venomMat);
+      drop.visible = false; root.add(drop); venomDrops.push(drop);
+    }
+    const venomFlashGeo = new THREE.RingGeometry(0.16, 0.28, 28);
+    venomFlashGeo.rotateX(-Math.PI / 2);
+    const venomFlashMat = new THREE.MeshBasicMaterial({ color: 0xb5f23d, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false });
+    const venomFlash = new THREE.Mesh(venomFlashGeo, venomFlashMat);
+    venomFlash.position.set(pos.x, pos.y + 0.06, pos.z);
+    this.effectsGroup.add(venomFlash);
 
     let impactDone = false;
     this.tempEffects.push({
@@ -2758,6 +2771,16 @@ export class ArenaEngine {
         cobra.rotation.z = Math.sin(t * 5.5) * 0.025;
         mixer?.update(delta);
         fangFlash.visible = strike > 0.55;
+        venomDrops.forEach((drop, i) => {
+          const active = t > 0.58 && t < 0.84;
+          drop.visible = active;
+          const fan = (i - 3) * 0.105;
+          const progress = Math.max(0, Math.min(1, (t - 0.62) / 0.18));
+          drop.position.set(fan * progress, 1.38 - progress * (0.55 + Math.abs(fan)), 0.34 + progress * (0.75 + Math.abs(fan)));
+          drop.scale.setScalar(0.7 + progress * 0.8);
+        });
+        venomFlash.scale.setScalar(0.7 + Math.max(0, t - 0.62) * 5.5);
+        venomFlashMat.opacity = t > 0.62 && t < 0.88 ? 0.72 * (1 - (t - 0.62) / 0.26) : 0;
         groundRing.scale.setScalar(0.78 + t * 1.3);
         groundMat.opacity = 0.82 * (1 - t * 0.78);
         if (!impactDone && t >= 0.64) {
@@ -2772,7 +2795,8 @@ export class ArenaEngine {
         }
       },
       onDispose: () => {
-        this.effectsGroup.remove(root, groundRing);
+        this.effectsGroup.remove(root, groundRing, venomFlash);
+        venomFlashGeo.dispose(); venomFlashMat.dispose();
         mixer?.stopAllAction();
         root.traverse((obj) => {
           const mesh = obj as THREE.Mesh;
@@ -2783,6 +2807,7 @@ export class ArenaEngine {
         });
         groundGeo.dispose();
         groundMat.dispose();
+        venomGeo.dispose(); venomMat.dispose();
         fangGeo.dispose();
         fangMat.dispose();
       },
