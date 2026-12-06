@@ -1265,3 +1265,20 @@
 .astra-arena-cosmos-gameplay::before{opacity:.12!important}
 .astra-arena-cosmos-gameplay .astra-arena-twinkle-layer{opacity:.08!important;animation:none!important}
 .astra-arena-cosmos-gameplay::after{opacity:.22!important}
+
+
+/* Mobile browser safe viewport and landscape gameplay composition. */
+@supports (height: 100dvh) { html, body, #root { height:100dvh; min-height:100dvh; } }
+.astra-rotate-guide{display:none}
+@media(max-width:900px) and (orientation:portrait) and (pointer:coarse){
+ .astra-rotate-guide{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:max(22px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 35%,rgba(28,85,153,.42),transparent 58%),linear-gradient(145deg,rgba(3,9,26,.985),rgba(8,13,36,.99));backdrop-filter:blur(16px)}
+ .astra-rotate-guide-card{width:min(100%,390px);padding:30px 22px;text-align:center;border:1px solid rgba(125,211,252,.32);border-radius:24px;background:linear-gradient(150deg,rgba(12,31,67,.96),rgba(11,15,43,.98));box-shadow:0 24px 80px rgba(0,0,0,.55),0 0 38px rgba(56,189,248,.14)}
+ .astra-rotate-phone{display:inline-grid;place-items:center;width:58px;height:58px;margin-bottom:18px;border:2px solid rgba(125,211,252,.85);border-radius:14px;color:#67e8f9;font-size:38px;line-height:1;transform:rotate(90deg);box-shadow:0 0 24px rgba(34,211,238,.22)}
+}
+@media screen and (orientation:landscape) and (max-height:600px){
+ .astra-top-controls{top:max(6px,env(safe-area-inset-top))!important;right:max(7px,env(safe-area-inset-right))!important;gap:8px!important;max-width:calc(100vw - 190px)}
+ .astra-top-controls>button{min-height:32px;padding:6px 10px!important}
+ .astra-roll-dice-pod{left:auto!important;right:max(8px,env(safe-area-inset-right))!important;top:auto!important;bottom:max(8px,env(safe-area-inset-bottom))!important;transform:none!important;max-height:calc(100dvh - 62px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
+ .astra-game-status-panel{max-height:calc(100dvh - 14px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+}
+@media(max-width:699px) and (orientation:landscape){.astra-top-controls{gap:6px!important}.astra-top-controls>button{padding:5px 8px!important;font-size:10px!important}}
