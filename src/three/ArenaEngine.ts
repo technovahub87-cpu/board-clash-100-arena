@@ -144,6 +144,7 @@ export class ArenaEngine {
   // The playable board remains the foreground and is never replaced by scenery.
   private environmentGroup = new THREE.Group();
   private worldGroundTexture: THREE.CanvasTexture | null = null;
+  private worldSkyTexture: THREE.CanvasTexture | null = null;
   private environmentRequestId = 0;
   private frameArchitectureRequestId = 0;
   private chestAssetRequestId = 0;
@@ -946,6 +947,8 @@ export class ArenaEngine {
     this.clearGroupChildren(this.environmentGroup);
     this.worldGroundTexture?.dispose();
     this.worldGroundTexture = null;
+    this.worldSkyTexture?.dispose();
+    this.worldSkyTexture = null;
     this.environmentGroup.visible = false;
 
     // Generate a lightweight biome-specific surface texture. This is a real
@@ -1038,6 +1041,7 @@ export class ArenaEngine {
     }
     const skyTexture = new THREE.CanvasTexture(skyCanvas);
     skyTexture.colorSpace = THREE.SRGBColorSpace;
+    this.worldSkyTexture = skyTexture;
     const skyDome = new THREE.Mesh(
       new THREE.SphereGeometry(145, 40, 24),
       new THREE.MeshBasicMaterial({ map: skyTexture, side: THREE.BackSide, depthWrite: false, fog: false })
