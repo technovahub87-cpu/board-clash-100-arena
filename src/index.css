@@ -1282,3 +1282,26 @@
  .astra-game-status-panel{max-height:calc(100dvh - 14px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 }
 @media(max-width:699px) and (orientation:landscape){.astra-top-controls{gap:6px!important}.astra-top-controls>button{padding:5px 8px!important;font-size:10px!important}}
+
+/* Final responsive pass: action dock never collides with the top-right controls. */
+@media (orientation:landscape) {
+  .astra-roll-dice-pod{
+    left:auto!important;right:max(10px,env(safe-area-inset-right))!important;
+    top:auto!important;bottom:max(10px,env(safe-area-inset-bottom))!important;
+    transform:none!important;width:clamp(150px,18vw,190px)!important;
+    max-height:calc(100dvh - 76px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+    overflow-y:auto!important;z-index:42!important;
+  }
+  .astra-top-controls{
+    top:max(8px,env(safe-area-inset-top))!important;
+    right:max(10px,env(safe-area-inset-right))!important;
+    z-index:50!important;max-width:calc(100vw - 210px)!important;
+  }
+}
+@media(max-width:640px){
+  .astra-cosmos-modal,.astra-cosmos-modal-shade{max-height:100dvh!important}
+  .astra-cosmos-modal .astra-cosmos-panel,.astra-cosmos-modal .astra-menu-shell{
+    max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 18px)!important;
+    overflow-y:auto!important;overscroll-behavior:contain;
+  }
+}
