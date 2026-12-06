@@ -170,6 +170,12 @@ const EVENT_STYLES: Record<
     kicker: 'text-orange-300',
     title: 'text-orange-100',
   },
+  cobra: {
+    border: 'border-lime-400',
+    bg: 'bg-[#17220a]/96',
+    kicker: 'text-lime-300',
+    title: 'text-lime-100',
+  },
   mud: {
     border: 'border-amber-500',
     bg: 'bg-[#211408]/96',
