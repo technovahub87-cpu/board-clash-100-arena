@@ -1408,3 +1408,30 @@
     flex: 0 0 auto !important;
   }
 }
+
+
+/* Mobile landscape: pin the complete action stack to the lower-right safe zone.
+   Keep a deliberate gap below Missions/Pause, including the taller Boss HUD. */
+@media screen and (max-width: 900px) and (orientation: landscape) {
+  .astra-roll-dice-pod {
+    position: fixed !important;
+    top: auto !important;
+    right: max(10px, env(safe-area-inset-right)) !important;
+    bottom: max(12px, env(safe-area-inset-bottom)) !important;
+    left: auto !important;
+    transform: none !important;
+    width: clamp(168px, 22vw, 198px) !important;
+    max-height: min(58dvh, calc(100dvh - 82px - env(safe-area-inset-top) - env(safe-area-inset-bottom))) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    z-index: 65 !important;
+    padding: 7px !important;
+    gap: 5px !important;
+    scrollbar-width: thin;
+  }
+  .astra-roll-dice-pod > button:first-of-type { min-height: 42px !important; }
+  .astra-roll-dice-pod .astra-boss-mini-hud { padding: 6px 7px !important; }
+  .astra-roll-dice-pod .astra-boss-strike-button { min-height: 36px !important; }
+  .astra-top-controls { z-index: 80 !important; }
+}
