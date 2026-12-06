@@ -4020,6 +4020,107 @@ export class ArenaEngine {
     if (!this.disposed) this.clearCameraFocus();
   }
 
+  public async playBossPhaseAttack(tileNumber: number, phase: number): Promise<void> {
+    const safePhase = Math.max(1, Math.min(3, phase));
+    const tilePos = this.getTileSurfacePos(tileNumber, 'player');
+    this.focusOnTile(tileNumber, safePhase === 3 ? 5.8 : 6.6, safePhase === 3 ? 6.8 : 7.4);
+    await this.waitMs(180);
+    if (this.disposed) return;
+    const tint = safePhase === 1 ? 0xfbbf24 : safePhase === 2 ? 0xef4444 : 0xa78bfa;
+    const arena = new THREE.Group();
+    arena.position.set(tilePos.x, tilePos.y + 0.04, tilePos.z);
+    this.effectsGroup.add(arena);
+    const ringGeo = new THREE.RingGeometry(0.62, safePhase === 3 ? 1.08 : 0.86, 56);
+    ringGeo.rotateX(-Math.PI / 2);
+    const ringMat = new THREE.MeshBasicMaterial({ color: tint, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    arena.add(ring);
+    const shards: THREE.Mesh[] = [];
+    const shardGeo = new THREE.ConeGeometry(safePhase === 2 ? 0.16 : 0.22, safePhase === 3 ? 1.15 : 0.78, 5);
+    const shardMat = new THREE.MeshStandardMaterial({ color: tint, emissive: tint, emissiveIntensity: 1.15, roughness: 0.34, metalness: 0.5 });
+    for (let i = 0; i < 8; i++) {
+      const shard = new THREE.Mesh(shardGeo, shardMat);
+      const angle = i / 8 * Math.PI * 2;
+      shard.position.set(Math.cos(angle) * 1.35, 0.22, Math.sin(angle) * 1.35);
+      shard.rotation.z = Math.PI;
+      arena.add(shard); shards.push(shard);
+    }
+    const boss = this.activeBossModel;
+    const bossStart = boss?.position.clone();
+    const bossRotation = boss?.rotation.y ?? 0;
+    const bossScale = boss?.scale.clone();
+    this.spawnLandingBurst(new THREE.Vector3(tilePos.x, tilePos.y + 0.12, tilePos.z), tint, safePhase === 3 ? 1.8 : 1.15);
+    if (safePhase === 1) this.spawnConfettiBurst(new THREE.Vector3(tilePos.x, tilePos.y + 0.3, tilePos.z), 14);
+    this.tempEffects.push({
+      age: 0, duration: safePhase === 1 ? 2.8 : safePhase === 2 ? 3.2 : 3.7,
+      onUpdate: (t) => {
+        const pulse = Math.sin(t * Math.PI);
+        ring.scale.setScalar(0.65 + t * (safePhase === 3 ? 3.5 : 2.7));
+        ring.rotation.z = safePhase === 2 ? t * Math.PI * 4 : 0;
+        ringMat.opacity = 0.9 * (1 - t);
+        shards.forEach((shard, i) => {
+          const a = i / shards.length * Math.PI * 2 + t * (safePhase === 2 ? 8 : 3.2);
+          const radius = safePhase === 2 ? 1.35 + pulse * 0.9 : 1.35 + t * 1.1;
+          shard.position.set(Math.cos(a) * radius, 0.2 + pulse * (safePhase === 3 ? 1.25 : 0.62), Math.sin(a) * radius);
+          shard.rotation.z = Math.PI + pulse * 0.45;
+        });
+        if (boss && bossStart && bossScale) {
+          const lunge = safePhase === 2 ? Math.sin(t * Math.PI * 2) * 0.48 : Math.sin(t * Math.PI * 3) * 0.12;
+          boss.position.x = bossStart.x + lunge;
+          boss.position.y = bossStart.y + pulse * (safePhase === 3 ? 0.48 : 0.18);
+          boss.rotation.y = bossRotation + (safePhase === 2 ? Math.sin(t * Math.PI * 2) * 0.34 : pulse * 0.08);
+          boss.scale.copy(bossScale).multiplyScalar(1 + pulse * (safePhase === 3 ? 0.11 : 0.045));
+        }
+      },
+      onDispose: () => {
+        this.effectsGroup.remove(arena);
+        ringGeo.dispose(); ringMat.dispose(); shardGeo.dispose(); shardMat.dispose();
+        if (boss && bossStart && bossScale) { boss.position.copy(bossStart); boss.rotation.y = bossRotation; boss.scale.copy(bossScale); }
+      },
+    });
+    await this.waitMs(safePhase === 1 ? 2800 : safePhase === 2 ? 3200 : 3700);
+    this.clearCameraFocus();
+  }
+
+  public async playWhirlwindEffect(owner: TurnOwner, tileNum: number, forward: boolean): Promise<void> {
+    const pos = this.getTileSurfacePos(tileNum, owner);
+    this.focusOnTile(tileNum, 6.8, 7.6);
+    await this.waitMs(120);
+    if (this.disposed) return;
+    const vortex = new THREE.Group();
+    vortex.position.set(pos.x, pos.y, pos.z);
+    this.effectsGroup.add(vortex);
+    const ribbons: THREE.Mesh[] = [];
+    const mats: THREE.MeshBasicMaterial[] = [];
+    for (let i = 0; i < 5; i++) {
+      const geo = new THREE.TorusGeometry(0.48 + i * 0.16, 0.055 + i * 0.008, 8, 48);
+      const mat = new THREE.MeshBasicMaterial({ color: i % 2 ? 0x67e8f9 : 0xfbbf24, transparent: true, opacity: 0.82, depthWrite: false });
+      const ribbon = new THREE.Mesh(geo, mat);
+      ribbon.rotation.x = Math.PI / 2 + (i - 2) * 0.13;
+      ribbon.position.y = 0.28 + i * 0.34;
+      vortex.add(ribbon); ribbons.push(ribbon); mats.push(mat);
+    }
+    const dustGeo = new THREE.OctahedronGeometry(0.095, 0);
+    const dustMat = new THREE.MeshBasicMaterial({ color: forward ? 0xfef3c7 : 0x93c5fd });
+    const dust: THREE.Mesh[] = [];
+    for (let i = 0; i < 18; i++) {
+      const p = new THREE.Mesh(dustGeo, dustMat);
+      vortex.add(p); dust.push(p);
+    }
+    this.tempEffects.push({
+      age: 0, duration: 3.25,
+      onUpdate: (t) => {
+        vortex.rotation.y = t * Math.PI * 7 * (forward ? 1 : -1);
+        const fade = Math.min(1, t * 5) * Math.min(1, (1 - t) * 5);
+        ribbons.forEach((r, i) => { r.rotation.z = t * (8 + i * 1.4) * (i % 2 ? -1 : 1); r.scale.setScalar(0.72 + Math.sin(t * 16 + i) * 0.12 + t * 0.42); mats[i].opacity = 0.82 * fade; });
+        dust.forEach((p, i) => { const a = i / dust.length * Math.PI * 2 + t * 13; const h = (t * 2.8 + i * 0.17) % 2.8; const radius = 0.28 + h * 0.34; p.position.set(Math.cos(a) * radius, h, Math.sin(a) * radius); p.scale.setScalar(0.45 + fade * 0.7); });
+      },
+      onDispose: () => { this.effectsGroup.remove(vortex); ribbons.forEach(r => r.geometry.dispose()); mats.forEach(m => m.dispose()); dustGeo.dispose(); dustMat.dispose(); },
+    });
+    await this.waitMs(3250);
+    this.clearCameraFocus();
+  }
+
   public playBossCombatImpact(tileNumber: number, colorHex = 0xfbbf24, strength = 1) {
     const tile = this.tiles[Math.max(0, Math.min(this.tiles.length - 1, tileNumber - 1))];
     if (!tile || this.disposed) return;
