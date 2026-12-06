@@ -837,6 +837,10 @@ export class ArenaEngine {
         '/assets/board/scene-decor/nature/rock-cluster-01.glb',
         '/assets/board/scene-decor/nature/tree_A.glb',
         '/assets/board/scene-decor/nature/bush_large.glb',
+        '/assets/board/scene-decor/medieval-kingdom/Tower_A.glb',
+        '/assets/board/scene-decor/medieval-kingdom/Church.glb',
+        '/assets/board/scene-decor/medieval-kingdom/stone-wall-tower-01.glb',
+        '/assets/board/scene-decor/nature/tree_B.glb',
       ],
       jungle: [
         '/assets/board/scene-decor/nature/hill_treeA.glb',
@@ -845,6 +849,10 @@ export class ArenaEngine {
         '/assets/board/scene-decor/nature/rock-cluster-01.glb',
         '/assets/board/scene-decor/nature/grass_1.glb',
         '/assets/board/scene-decor/nature/tree_1.glb',
+        '/assets/board/scene-decor/medieval-kingdom/Bridge_A.glb',
+        '/assets/board/scene-decor/ruins-details/Statue_stage.glb',
+        '/assets/board/scene-decor/nature/dead_tree_2.glb',
+        '/assets/board/scene-decor/nature/hill_treeB.glb',
       ],
       comic: [
         '/assets/board/scene-decor/ruins-details/ruined-wall.glb',
@@ -853,6 +861,10 @@ export class ArenaEngine {
         '/assets/board/scene-decor/ruins-details/stone-lantern.glb',
         '/assets/board/scene-decor/ruins-details/broken-column.glb',
         '/assets/board/scene-decor/ruins-details/ruined-wall.glb',
+        '/assets/board/scene-decor/architecture/Arch_Gothic.glb',
+        '/assets/board/scene-decor/ruins-details/SKULL.glb',
+        '/assets/board/scene-decor/ruins-details/Candles_1.glb',
+        '/assets/board/scene-decor/ruins-details/rubble-pile.glb',
       ],
       temple: [
         '/assets/board/scene-decor/ruins-details/Statue_stage.glb',
@@ -940,7 +952,7 @@ export class ArenaEngine {
     // Repeat only the already-curated GLBs for this theme; never load the full asset library at once.
     const levelAssetOffset = (theme.id - 1) % basePaths.length;
     const paths = Array.from(
-      { length: 8 },
+      { length: 12 },
       (_, index) => basePaths[(index + levelAssetOffset) % basePaths.length]
     );
     const requestId = ++this.environmentRequestId;
@@ -1152,14 +1164,12 @@ export class ArenaEngine {
         // Place scenery as a deliberate perimeter set around the plinth, not
         // in a single distant row. This keeps the board framed on all sides.
         const perimeter = [
-          { x: -18.5, z: 0, yaw: Math.PI / 2 },
-          { x: 18.5, z: 0, yaw: -Math.PI / 2 },
-          { x: -18.0, z: -17.0, yaw: Math.PI / 4 },
-          { x: 18.0, z: -17.0, yaw: -Math.PI / 4 },
-          { x: -18.0, z: 17.0, yaw: (3 * Math.PI) / 4 },
-          { x: 18.0, z: 17.0, yaw: -(3 * Math.PI) / 4 },
-          { x: 0, z: -20.5, yaw: 0 },
-          { x: 0, z: 20.5, yaw: Math.PI },
+          { x: -20.5, z: 0, yaw: Math.PI / 2 }, { x: 20.5, z: 0, yaw: -Math.PI / 2 },
+          { x: -19.5, z: -18.5, yaw: Math.PI / 4 }, { x: 19.5, z: -18.5, yaw: -Math.PI / 4 },
+          { x: -19.5, z: 18.5, yaw: (3 * Math.PI) / 4 }, { x: 19.5, z: 18.5, yaw: -(3 * Math.PI) / 4 },
+          { x: 0, z: -22.5, yaw: 0 }, { x: 0, z: 22.5, yaw: Math.PI },
+          { x: -10.5, z: -23.5, yaw: Math.PI / 8 }, { x: 10.5, z: -23.5, yaw: -Math.PI / 8 },
+          { x: -10.5, z: 23.5, yaw: (7 * Math.PI) / 8 }, { x: 10.5, z: 23.5, yaw: -(7 * Math.PI) / 8 },
         ];
         const anchor = perimeter[index % perimeter.length];
         // Each individual level rotates its landmark ring a little, so the
@@ -2496,7 +2506,7 @@ export class ArenaEngine {
         else mesh.material.dispose();
       });
       lion.scale.multiplyScalar(0.78);
-      const attackClip = gltf.animations.find((clip) => /attack|bite|roar|run|walk/i.test(clip.name)) ?? gltf.animations[0];
+      const attackClip = gltf.animations.find((clip) => /attack|bite|maul|claw|roar/i.test(clip.name)) ?? gltf.animations.find((clip) => /run|walk/i.test(clip.name)) ?? gltf.animations[0];
       if (attackClip) {
         mixer = new THREE.AnimationMixer(lion);
         const action = mixer.clipAction(attackClip);
@@ -2541,8 +2551,8 @@ export class ArenaEngine {
         const retreat = t > 0.72 ? Math.min(1, (t - 0.72) / 0.28) : 0;
         root.position.lerpVectors(start, pos, ease);
         if (retreat > 0) root.position.lerpVectors(pos, start, retreat * retreat);
-        root.position.y += Math.sin(t * Math.PI * 8) * 0.055;
-        root.rotation.x = t > 0.38 && t < 0.68 ? -Math.sin(((t - 0.38) / 0.3) * Math.PI) * 0.28 : 0;
+        root.position.y += Math.abs(Math.sin(t * Math.PI * 4)) * 0.018;
+        root.rotation.x = t > 0.38 && t < 0.68 ? -Math.sin(((t - 0.38) / 0.3) * Math.PI) * 0.16 : 0;
         lion.rotation.z = Math.sin(t * Math.PI * 7) * 0.035;
         mixer?.setTime(t * 4.35);
         if (!impactDone && t >= 0.47) {
@@ -2552,7 +2562,7 @@ export class ArenaEngine {
           shockMat.opacity = 0.92;
           this.spawnLandingBurst(pos, shielded ? 0x67e8f9 : 0xf97316, 1.2);
           if (shielded) this.spawnShieldBlockFx(pos);
-          else this.spawnConfettiBurst(pos, 18);
+          else { this.spawnLandingBurst(pos, 0x92400e, 0.9); this.spawnLandingBurst(pos, 0xf97316, 0.65); }
         }
         if (t > 0.47) {
           const pulse = Math.max(0, 1 - (t - 0.47) / 0.4);
@@ -2586,69 +2596,118 @@ export class ArenaEngine {
   public async playCobraBiteEffect(owner: TurnOwner, tileNum: number, shielded: boolean, onBiteImpact?: () => void): Promise<void> {
     const pos = this.getTileSurfacePos(tileNum, owner);
     const state = owner === 'player' ? this.playerState : this.rivalState;
-    this.focusOnTile(tileNum, 7.8, 8.4);
-    await this.waitMs(320);
+    this.focusOnTile(tileNum, 7.2, 7.9);
+    await this.waitMs(260);
     if (this.disposed) return;
-    let source: THREE.Group;
+
+    let cobra: THREE.Group;
+    let mixer: THREE.AnimationMixer | null = null;
+    let jawPivot: THREE.Group | null = null;
     try {
       const gltf = await this.tokenGltfLoader.loadAsync('/assets/king-cobra.glb');
-      source = gltf.scene;
+      if (this.disposed) return;
+      cobra = cloneSkeleton(gltf.scene) as THREE.Group;
+      cobra.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        mesh.geometry = mesh.geometry.clone();
+        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        const cloned = mats.map((m) => m.clone());
+        mesh.material = Array.isArray(mesh.material) ? cloned : cloned[0];
+        mesh.castShadow = true;
+      });
+      const clip = gltf.animations.find((a) => /hood|strike|attack|bite|spit|idle|rise/i.test(a.name)) ?? gltf.animations[0];
+      if (clip) {
+        mixer = new THREE.AnimationMixer(cobra);
+        const action = mixer.clipAction(clip);
+        action.reset().setLoop(THREE.LoopOnce, 1);
+        action.clampWhenFinished = true;
+        action.play();
+      }
     } catch {
-      source = new THREE.Group();
-      const hood = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 12), new THREE.MeshStandardMaterial({color:0x65a30d,roughness:0.48}));
-      hood.scale.set(1,1.25,0.48);
-      source.add(hood);
+      cobra = new THREE.Group();
+      const hood = new THREE.Mesh(new THREE.SphereGeometry(0.58, 20, 16), new THREE.MeshStandardMaterial({ color: 0x84cc16, roughness: 0.5 }));
+      hood.scale.set(1.05, 1.25, 0.42);
+      hood.position.y = 1.05;
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.32, 1.45, 12), new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.62 }));
+      neck.position.y = 0.48;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 12), new THREE.MeshStandardMaterial({ color: 0xa3e635, roughness: 0.4 }));
+      head.position.set(0, 1.55, 0.3);
+      cobra.add(neck, hood, head);
     }
-    if (this.disposed) return;
+
     const root = new THREE.Group();
-    root.position.set(pos.x, pos.y - 0.82, pos.z);
-    this.effectsGroup.add(root);
-    const cobra = this.createImportedTokenPiece(source);
-    source.traverse((obj) => {
-      const mesh = obj as THREE.Mesh;
-      if (!mesh.isMesh) return;
-      mesh.geometry.dispose();
-      if (Array.isArray(mesh.material)) mesh.material.forEach((m) => m.dispose());
-      else mesh.material.dispose();
-    });
-    cobra.scale.multiplyScalar(0.76);
-    cobra.rotation.y = owner === 'player' ? Math.PI : 0;
+    root.position.set(pos.x, pos.y - 0.08, pos.z);
+    root.rotation.y = owner === 'player' ? Math.PI : 0;
     root.add(cobra);
-    const ringGeo = new THREE.RingGeometry(0.48,0.72,28);
-    ringGeo.rotateX(-Math.PI/2);
-    const ringMat = new THREE.MeshBasicMaterial({color:0x84cc16,transparent:true,opacity:0.72,side:THREE.DoubleSide,depthWrite:false});
-    const ring = new THREE.Mesh(ringGeo,ringMat);
-    ring.position.set(pos.x,pos.y+0.025,pos.z);
-    this.effectsGroup.add(ring);
+    this.effectsGroup.add(root);
+
+    const groundGeo = new THREE.RingGeometry(0.55, 0.82, 40);
+    groundGeo.rotateX(-Math.PI / 2);
+    const groundMat = new THREE.MeshBasicMaterial({ color: 0x9bdc28, transparent: true, opacity: 0.82, side: THREE.DoubleSide, depthWrite: false });
+    const groundRing = new THREE.Mesh(groundGeo, groundMat);
+    groundRing.position.set(pos.x, pos.y + 0.025, pos.z);
+    this.effectsGroup.add(groundRing);
+
+    const fangGeo = new THREE.ConeGeometry(0.07, 0.28, 8);
+    const fangMat = new THREE.MeshBasicMaterial({ color: 0xfefce8 });
+    const fangFlash = new THREE.Group();
+    for (let i = 0; i < 2; i++) {
+      const fang = new THREE.Mesh(fangGeo, fangMat);
+      fang.position.set((i ? 1 : -1) * 0.18, 0.12, 0.34);
+      fang.rotation.x = Math.PI;
+      fangFlash.add(fang);
+    }
+    fangFlash.visible = false;
+    cobra.add(fangFlash);
+
+    let impactDone = false;
     this.tempEffects.push({
-      age:0,duration:3.7,
-      onUpdate:(t)=>{
-        const rise=t<0.34?t/0.34:t<0.66?1:1-((t-0.66)/0.34)*0.16;
-        root.position.y=pos.y-0.82+rise*1.18;
-        cobra.rotation.x=t>0.55?-0.22-Math.sin((t-0.55)*Math.PI*4)*0.12:Math.sin(t*Math.PI*2)*0.025;
-        ring.scale.setScalar(0.65+t*1.15);
-        ringMat.opacity=0.72*(1-t*0.8);
+      age: 0,
+      duration: 3.9,
+      onUpdate: (t, delta) => {
+        const rise = t < 0.26 ? t / 0.26 : t < 0.54 ? 1 : Math.max(0.72, 1 - (t - 0.54) * 0.42);
+        const strike = t > 0.54 && t < 0.72 ? Math.sin(((t - 0.54) / 0.18) * Math.PI) : 0;
+        root.position.y = pos.y - 0.08 + rise * 0.86 - strike * 0.22;
+        root.position.z = pos.z + (owner === 'player' ? 1 : -1) * strike * 0.82;
+        cobra.rotation.x = -strike * 0.52 + Math.sin(t * 8) * 0.018;
+        cobra.rotation.z = Math.sin(t * 5.5) * 0.025;
+        mixer?.update(delta);
+        fangFlash.visible = strike > 0.55;
+        groundRing.scale.setScalar(0.78 + t * 1.3);
+        groundMat.opacity = 0.82 * (1 - t * 0.78);
+        if (!impactDone && t >= 0.64) {
+          impactDone = true;
+          onBiteImpact?.();
+          state.flinchTimer = 0.72;
+          if (shielded) this.spawnShieldBlockFx(pos);
+          else {
+            this.spawnLandingBurst(pos, 0x9bdc28, 1.15);
+            this.spawnLandingBurst(pos, 0xeab308, 0.72);
+          }
+        }
       },
-      onDispose:()=>{
-        this.effectsGroup.remove(root,ring);
-        root.traverse((obj)=>{
-          const mesh=obj as THREE.Mesh;
-          if(!mesh.isMesh)return;
+      onDispose: () => {
+        this.effectsGroup.remove(root, groundRing);
+        mixer?.stopAllAction();
+        root.traverse((obj) => {
+          const mesh = obj as THREE.Mesh;
+          if (!mesh.isMesh) return;
           mesh.geometry.dispose();
-          if(Array.isArray(mesh.material))mesh.material.forEach((m)=>m.dispose());
-          else mesh.material.dispose();
+          const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          mats.forEach((m) => m.dispose());
         });
-        ringGeo.dispose();ringMat.dispose();
+        groundGeo.dispose();
+        groundMat.dispose();
+        fangGeo.dispose();
+        fangMat.dispose();
       },
     });
-    await this.waitMs(1450);
-    if(this.disposed)return;
-    onBiteImpact?.();
-    state.flinchTimer=0.62;
-    if(shielded)this.spawnShieldBlockFx(pos);
-    else {this.spawnLandingBurst(pos,0x84cc16,1.05);this.spawnLandingBurst(pos,0xef4444,0.7);}
-    await this.waitMs(2150);
-    if(!this.disposed)this.clearCameraFocus();
+    await this.waitMs(3900);
+    if (!this.disposed) {
+      if (!impactDone) onBiteImpact?.();
+      this.clearCameraFocus();
+    }
   }
 
   public async playMudTrapEffect(
