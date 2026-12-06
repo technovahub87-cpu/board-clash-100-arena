@@ -776,6 +776,8 @@ export class ArenaEngine {
         '/assets/board/scene-decor/nature/tree_oak.glb',
         '/assets/board/scene-decor/nature/bush_large.glb',
         '/assets/board/scene-decor/nature/rock-cluster-01.glb',
+        '/assets/board/scene-decor/nature/tree_A.glb',
+        '/assets/board/scene-decor/nature/bush_large.glb',
       ],
       jungle: [
         '/assets/board/scene-decor/nature/hill_treeA.glb',
@@ -783,12 +785,15 @@ export class ArenaEngine {
         '/assets/board/scene-decor/nature/bush3_1.glb',
         '/assets/board/scene-decor/nature/rock-cluster-01.glb',
         '/assets/board/scene-decor/nature/grass_1.glb',
+        '/assets/board/scene-decor/nature/tree_1.glb',
       ],
       comic: [
         '/assets/board/scene-decor/ruins-details/ruined-wall.glb',
         '/assets/board/scene-decor/ruins-details/broken-column.glb',
         '/assets/board/scene-decor/ruins-details/Statue_Fox.glb',
         '/assets/board/scene-decor/ruins-details/stone-lantern.glb',
+        '/assets/board/scene-decor/ruins-details/broken-column.glb',
+        '/assets/board/scene-decor/ruins-details/ruined-wall.glb',
       ],
       temple: [
         '/assets/board/scene-decor/ruins-details/Statue_stage.glb',
@@ -796,12 +801,15 @@ export class ArenaEngine {
         '/assets/board/scene-decor/ruins-details/ruined-wall.glb',
         '/assets/board/scene-decor/ruins-details/tourch.glb',
         '/assets/board/scene-decor/ruins-details/Candles_2.glb',
+        '/assets/board/scene-decor/ruins-details/broken-column.glb',
       ],
       canyon: [
         '/assets/board/scene-decor/nature/Mountain_A.glb',
         '/assets/board/scene-decor/nature/Rock_A.glb',
         '/assets/board/scene-decor/nature/dead_tree_1.glb',
         '/assets/board/scene-decor/nature/rock_large.glb',
+        '/assets/board/scene-decor/nature/Mountain_A.glb',
+        '/assets/board/scene-decor/nature/Rock_A.glb',
       ],
       village: [
         '/assets/board/scene-decor/village-details/medieval-cottage-01.glb',
@@ -809,6 +817,7 @@ export class ArenaEngine {
         '/assets/board/scene-decor/village-details/stone-well-01.glb',
         '/assets/board/scene-decor/village-details/wooden-cart-01.glb',
         '/assets/board/scene-decor/village-details/lamp_post.glb',
+        '/assets/board/scene-decor/village-details/medieval-cottage-01.glb',
       ],
       pirate: [
         '/assets/board/scene-decor/medieval-kingdom/Bridge_A.glb',
@@ -816,6 +825,7 @@ export class ArenaEngine {
         '/assets/board/scene-decor/medieval-kingdom/bridge.glb',
         '/assets/board/scene-decor/medieval-kingdom/flag_round.glb',
         '/assets/board/scene-decor/medieval-kingdom/house_shop.glb',
+        '/assets/board/scene-decor/medieval-kingdom/Bridge_A.glb',
       ],
       aurora: [
         '/assets/board/scene-decor/nature/pine-tree-01.glb',
@@ -823,6 +833,7 @@ export class ArenaEngine {
         '/assets/board/scene-decor/nature/Mountain_A.glb',
         '/assets/board/scene-decor/nature/rock_large.glb',
         '/assets/board/scene-decor/nature/bush_small.glb',
+        '/assets/board/scene-decor/nature/pine-tree-01.glb',
       ],
       sky: [
         '/assets/board/scene-decor/medieval-kingdom/Castle_Blue.glb',
@@ -846,6 +857,7 @@ export class ArenaEngine {
         '/assets/board/scene-decor/ruins-details/rubble-pile.glb',
         '/assets/board/scene-decor/ruins-details/SKULL.glb',
         '/assets/board/scene-decor/ruins-details/tourch.glb',
+        '/assets/board/scene-decor/ruins-details/broken-column.glb',
       ],
       volcanic: [
         '/assets/board/scene-decor/ruins-details/ruined-wall.glb',
@@ -853,12 +865,15 @@ export class ArenaEngine {
         '/assets/board/scene-decor/ruins-details/rubble-pile.glb',
         '/assets/board/scene-decor/ruins-details/tourch.glb',
         '/assets/board/scene-decor/ruins-details/Candles_1.glb',
+        '/assets/board/scene-decor/ruins-details/stone-lantern.glb',
       ],
       crystal: [
         '/assets/board/scene-decor/nature/Mountain_A.glb',
         '/assets/board/scene-decor/nature/pine-tree-01.glb',
         '/assets/board/scene-decor/nature/tree_birch.glb',
         '/assets/board/scene-decor/nature/rock_large.glb',
+        '/assets/board/scene-decor/nature/Mountain_A.glb',
+        '/assets/board/scene-decor/nature/pine-tree-01.glb',
       ],
     };
     const paths = sceneryByStyle[theme.sceneryStyle] ?? sceneryByStyle.arcade;
