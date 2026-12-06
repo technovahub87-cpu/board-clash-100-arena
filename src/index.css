@@ -1449,3 +1449,33 @@
     overflow-y: auto !important; z-index: 70 !important;
   }
 }
+
+/* ASTRA ROLL — hard bottom-right mobile landscape action dock.
+   Keep Roll Dice below the top-right Missions/Pause controls. */
+@media screen and (max-width: 900px) and (orientation: landscape) {
+  .astra-top-controls {
+    position: fixed !important;
+    top: max(8px, env(safe-area-inset-top)) !important;
+    right: max(10px, env(safe-area-inset-right)) !important;
+    left: auto !important;
+    bottom: auto !important;
+    z-index: 120 !important;
+  }
+  .astra-roll-dice-pod {
+    position: fixed !important;
+    top: auto !important;
+    right: max(10px, env(safe-area-inset-right)) !important;
+    bottom: max(8px, env(safe-area-inset-bottom)) !important;
+    left: auto !important;
+    transform: none !important;
+    width: clamp(158px, 20vw, 184px) !important;
+    max-height: calc(100dvh - 82px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    z-index: 90 !important;
+  }
+  .astra-roll-dice-pod > button:first-of-type {
+    min-height: 40px !important;
+    flex: 0 0 auto !important;
+  }
+}
