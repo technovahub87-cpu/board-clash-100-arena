@@ -885,7 +885,11 @@ export class ArenaEngine {
     const basePaths = sceneryByStyle[theme.sceneryStyle] ?? sceneryByStyle.arcade;
     // Eight grounded landmarks frame the board from the sides, corners and both rear/front sightlines.
     // Repeat only the already-curated GLBs for this theme; never load the full asset library at once.
-    const paths = Array.from({ length: 8 }, (_, index) => basePaths[index % basePaths.length]);
+    const levelAssetOffset = (theme.id - 1) % basePaths.length;
+    const paths = Array.from(
+      { length: 8 },
+      (_, index) => basePaths[(index + levelAssetOffset) % basePaths.length]
+    );
     const requestId = ++this.environmentRequestId;
     this.clearGroupChildren(this.environmentGroup);
     this.worldGroundTexture?.dispose();
@@ -4577,6 +4581,8 @@ export class ArenaEngine {
     this.clearGroupChildren(this.playerVisual);
     this.clearGroupChildren(this.rivalVisual);
     this.clearGroupChildren(this.environmentGroup);
+    this.worldGroundTexture?.dispose();
+    this.worldGroundTexture = null;
     this.environmentAssetPromises.forEach((promise) => {
       promise.then((scene) => {
         scene.traverse((object) => {
