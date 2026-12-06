@@ -1245,13 +1245,15 @@ export class ArenaEngine {
         const fitScale = Math.min(2.1, targetSize / maxDimension);
         // Place scenery as a deliberate perimeter set around the plinth, not
         // in a single distant row. This keeps the board framed on all sides.
+        // Bring landmarks into the active camera composition. The previous
+        // 17–19 unit ring sat behind the board in landscape and vanished at low tilt.
         const perimeter = [
-          { x: -17.2, z: 0, yaw: Math.PI / 2 }, { x: 17.2, z: 0, yaw: -Math.PI / 2 },
-          { x: -16.8, z: -15.8, yaw: Math.PI / 4 }, { x: 16.8, z: -15.8, yaw: -Math.PI / 4 },
-          { x: -16.8, z: 15.8, yaw: (3 * Math.PI) / 4 }, { x: 16.8, z: 15.8, yaw: -(3 * Math.PI) / 4 },
-          { x: 0, z: -18.2, yaw: 0 }, { x: 0, z: 18.2, yaw: Math.PI },
-          { x: -8.8, z: -19.0, yaw: Math.PI / 8 }, { x: 8.8, z: -19.0, yaw: -Math.PI / 8 },
-          { x: -8.8, z: 19.0, yaw: (7 * Math.PI) / 8 }, { x: 8.8, z: 19.0, yaw: -(7 * Math.PI) / 8 },
+          { x: -14.2, z: 0, yaw: Math.PI / 2 }, { x: 14.2, z: 0, yaw: -Math.PI / 2 },
+          { x: -13.6, z: -12.8, yaw: Math.PI / 4 }, { x: 13.6, z: -12.8, yaw: -Math.PI / 4 },
+          { x: -13.6, z: 12.8, yaw: (3 * Math.PI) / 4 }, { x: 13.6, z: 12.8, yaw: -(3 * Math.PI) / 4 },
+          { x: 0, z: -15.0, yaw: 0 }, { x: 0, z: 15.0, yaw: Math.PI },
+          { x: -7.2, z: -15.4, yaw: Math.PI / 8 }, { x: 7.2, z: -15.4, yaw: -Math.PI / 8 },
+          { x: -7.2, z: 15.4, yaw: (7 * Math.PI) / 8 }, { x: 7.2, z: 15.4, yaw: -(7 * Math.PI) / 8 },
         ];
         const anchor = perimeter[index % perimeter.length];
         // Each individual level rotates its landmark ring a little, so the
