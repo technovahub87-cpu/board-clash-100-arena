@@ -4594,3 +4594,80 @@ export class ArenaEngine {
     }
   }
 }
+  public async playRelicLanternEffect(owner: TurnOwner, tileNum: number): Promise<void> {
+    const pos = this.getTileSurfacePos(tileNum, owner);
+    this.focusOnTile(tileNum, 7.8, 8.4);
+    await this.waitMs(260);
+    if (this.disposed) return;
+
+    let relic: THREE.Group;
+    try {
+      const gltf = await this.tokenGltfLoader.loadAsync('/assets/board/scene-decor/ruins-details/stone-lantern.glb');
+      relic = this.createImportedTokenPiece(gltf.scene);
+      gltf.scene.traverse((object) => {
+        const mesh = object as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        mesh.geometry.dispose();
+        if (Array.isArray(mesh.material)) mesh.material.forEach((material) => material.dispose());
+        else mesh.material.dispose();
+      });
+      relic.scale.multiplyScalar(0.58);
+    } catch {
+      relic = new THREE.Group();
+      const gold = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 1.15, metalness: 0.72, roughness: 0.22 });
+      const glass = new THREE.MeshStandardMaterial({ color: 0x67e8f9, emissive: 0x22d3ee, emissiveIntensity: 1.8, transparent: true, opacity: 0.82, roughness: 0.12 });
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.48, 0.16, 20), gold);
+      const cage = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.72, 12, 1, true), gold);
+      const flame = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 1), glass);
+      cage.position.y = 0.44; flame.position.y = 0.46;
+      relic.add(base, cage, flame);
+    }
+
+    const root = new THREE.Group();
+    root.position.set(pos.x, pos.y + 0.22, pos.z);
+    root.add(relic);
+    const haloGeo = new THREE.TorusGeometry(0.86, 0.045, 8, 48);
+    const haloMat = new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.9 });
+    const halo = new THREE.Mesh(haloGeo, haloMat);
+    halo.rotation.x = Math.PI / 2;
+    halo.position.y = 0.08;
+    root.add(halo);
+    const glow = new THREE.PointLight(0xfbbf24, 3.4, 7, 2);
+    glow.position.y = 1.05;
+    root.add(glow);
+    this.effectsGroup.add(root);
+
+    this.tempEffects.push({
+      age: 0,
+      duration: 2.85,
+      onUpdate: (t) => {
+        const rise = Math.sin(Math.min(1, t * 1.25) * Math.PI * 0.5);
+        root.position.y = pos.y + 0.22 + rise * 0.72;
+        root.rotation.y = t * Math.PI * 3.2;
+        relic.rotation.z = Math.sin(t * Math.PI * 5) * 0.07;
+        halo.rotation.z = -t * Math.PI * 4;
+        halo.scale.setScalar(0.72 + t * 0.48);
+        haloMat.opacity = 0.9 * (1 - t * 0.58);
+        glow.intensity = 3.4 + Math.sin(t * Math.PI * 8) * 1.1;
+      },
+      onDispose: () => {
+        this.effectsGroup.remove(root);
+        root.traverse((object) => {
+          const mesh = object as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          mesh.geometry.dispose();
+          if (Array.isArray(mesh.material)) mesh.material.forEach((material) => material.dispose());
+          else mesh.material.dispose();
+        });
+        haloGeo.dispose();
+        haloMat.dispose();
+      },
+    });
+    this.spawnLandingBurst(pos, 0xfbbf24, 1.25);
+    await this.waitMs(1450);
+    if (this.disposed) return;
+    this.spawnLandingBurst(pos, 0x67e8f9, 0.9);
+    await this.waitMs(1400);
+    if (!this.disposed) this.clearCameraFocus();
+  }
+
