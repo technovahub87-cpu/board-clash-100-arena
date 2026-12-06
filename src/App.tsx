@@ -1931,6 +1931,7 @@ export default function App() {
               );
             } else if (!won) {
               tileStreakRef.current = 0;
+              engine.setComboStreak(0);
               soundEngine.playComedyLaugh();
               soundEngine.speakBanter(PLAYER_HIT_BANTER);
             }
@@ -2176,6 +2177,7 @@ export default function App() {
               soundEngine.speakBanter(MINIGAME_WIN_BANTER);
             } else {
               tileStreakRef.current = 0;
+              engine.setComboStreak(0);
               soundEngine.playEventSetback();
               soundEngine.playComedyLaugh();
               soundEngine.speakBanter(MINIGAME_FAIL_BANTER);
@@ -2375,6 +2377,7 @@ export default function App() {
             }
             if (owner === 'player') {
               tileStreakRef.current = 0;
+              engine.setComboStreak(0);
               if (isHazardRush) awardBonusCoins(20);
             }
             const trapMsg =
@@ -2471,6 +2474,7 @@ export default function App() {
             }
             if (owner === 'player') {
               tileStreakRef.current = 0;
+              engine.setComboStreak(0);
               if (isHazardRush) awardBonusCoins(15);
             }
             const lionMsg =
@@ -2592,6 +2596,7 @@ export default function App() {
             const mudEmergeTile = Math.max(1, curr - 1);
             if (owner === 'player') {
               tileStreakRef.current = 0;
+              engine.setComboStreak(0);
               if (isHazardRush) awardBonusCoins(15);
               playerMudRef.current = true;
               setPlayerMudSlowed(true);
@@ -2761,6 +2766,7 @@ export default function App() {
               soundEngine.playComedyLaugh();
               soundEngine.speakBanter(PLAYER_HIT_BANTER);
               tileStreakRef.current = 0;
+              engine.setComboStreak(0);
               if (isHazardRush) awardBonusCoins(15);
             }
             const trapDetail =
@@ -3188,6 +3194,7 @@ export default function App() {
                 soundEngine.speakBanter(PLAYER_CLASH_STEAL_BANTER);
               } else {
                 tileStreakRef.current = 0;
+              engine.setComboStreak(0);
                 soundEngine.playComedyLaugh();
                 soundEngine.speakBanter(PLAYER_HIT_BANTER);
               }
@@ -3255,6 +3262,7 @@ export default function App() {
                 soundEngine.speakBanter(PLAYER_WIN_BANTER);
               } else {
                 tileStreakRef.current = 0;
+              engine.setComboStreak(0);
                 soundEngine.playComedyLaugh();
                 soundEngine.speakBanter(PLAYER_HIT_BANTER);
               }
@@ -3329,6 +3337,7 @@ export default function App() {
                 soundEngine.speakBanter(MINIGAME_WIN_BANTER);
               } else {
                 tileStreakRef.current = 0;
+              engine.setComboStreak(0);
                 soundEngine.playEventSetback();
                 soundEngine.playComedyLaugh();
                 soundEngine.speakBanter(MINIGAME_FAIL_BANTER);
