@@ -629,7 +629,7 @@ export const TileChallengeModal: React.FC<TileChallengeModalProps> = ({
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="astra-challenge-choices grid grid-cols-2 gap-2.5">
             {(data.kind === 'clash' && data.blitzQuiz
               ? voiceLang === 'hi'
                 ? data.blitzQuiz.optionsHi
