@@ -986,18 +986,13 @@ export class ArenaEngine {
         '/assets/board/scene-decor/nature/bush_small.glb',
       ],
     };
-    // The starter kingdom's castle/tower set is intentionally reserved for the
-    // final Tile-100 arena. Level 1 stays open and uncluttered; the finale gets
-    // the grand architecture as a visible foreground reveal.
-    const isFinaleStage = theme.id === 100;
-    const isStarterStage = theme.id === 1;
-    const basePaths = isFinaleStage
-      ? sceneryByStyle.sky
-      : (sceneryByStyle[theme.sceneryStyle] ?? sceneryByStyle.arcade);
-    // Never load the starter architecture into Level 1. Keep the other worlds
-    // on their own biome asset family and load only this stage's curated set.
-    const levelAssetOffset = isFinaleStage ? 0 : (theme.id - 1) % basePaths.length;
-    const paths = isStarterStage ? [] : Array.from(
+    // Level 1 keeps its own Ancient Sky Kingdom architecture. Its landmarks
+    // belong beyond the far end of the board, directly in front of Tile 100 —
+    // never behind the Tile-1 / Go To Start end. Other levels keep their biome sets.
+    const isStartLevel = theme.id === 1;
+    const basePaths = sceneryByStyle[theme.sceneryStyle] ?? sceneryByStyle.arcade;
+    const levelAssetOffset = (theme.id - 1) % basePaths.length;
+    const paths = Array.from(
       { length: 12 },
       (_, index) => basePaths[(index + levelAssetOffset) % basePaths.length]
     );
@@ -1327,27 +1322,27 @@ export class ArenaEngine {
         const size = bounds.getSize(new THREE.Vector3());
         const center = bounds.getCenter(new THREE.Vector3());
         const maxDimension = Math.max(size.x, size.y, size.z, 0.001);
-        const isRoyalStage = isFinaleStage || theme.sceneryStyle === 'arcade' || theme.sceneryStyle === 'sky';
+        const isRoyalStage = isStartLevel || theme.sceneryStyle === 'arcade' || theme.sceneryStyle === 'sky';
         const isRoyalFlag = isRoyalStage && index >= 4;
         const isRoyalArchitecture = isRoyalStage && index >= 2 && index < 4;
         const targetSize = isRoyalFlag ? 4.2 : isRoyalArchitecture ? 7.0 : index < 2 ? 8.4 : 5.8;
         const fitScale = Math.min(2.1, targetSize / maxDimension);
         // The final boss architecture is concentrated in the camera-facing foreground.
         // The far/rear side remains clear so the castle silhouettes are visible in normal play.
-        const perimeter = isFinaleStage
+        const perimeter = isStartLevel
           ? [
-              { x: -23.0, z: 17.0, yaw: Math.PI / 3 },
-              { x: -19.0, z: 23.0, yaw: Math.PI / 4 },
-              { x: -13.0, z: 27.0, yaw: Math.PI / 6 },
-              { x: -7.0, z: 29.0, yaw: Math.PI / 10 },
-              { x: 0.0, z: 30.0, yaw: 0 },
-              { x: 7.0, z: 29.0, yaw: -Math.PI / 10 },
-              { x: 13.0, z: 27.0, yaw: -Math.PI / 6 },
-              { x: 19.0, z: 23.0, yaw: -Math.PI / 4 },
-              { x: 23.0, z: 17.0, yaw: -Math.PI / 3 },
-              { x: -10.0, z: 33.0, yaw: Math.PI / 12 },
-              { x: 10.0, z: 33.0, yaw: -Math.PI / 12 },
-              { x: 0.0, z: 36.0, yaw: 0 },
+              { x: -23.0, z: -17.0, yaw: -Math.PI / 3 },
+              { x: -19.0, z: -23.0, yaw: -Math.PI / 4 },
+              { x: -13.0, z: -27.0, yaw: -Math.PI / 6 },
+              { x: -7.0, z: -29.0, yaw: -Math.PI / 10 },
+              { x: 0.0, z: -30.0, yaw: Math.PI },
+              { x: 7.0, z: -29.0, yaw: Math.PI + Math.PI / 10 },
+              { x: 13.0, z: -27.0, yaw: Math.PI + Math.PI / 6 },
+              { x: 19.0, z: -23.0, yaw: Math.PI + Math.PI / 4 },
+              { x: 23.0, z: -17.0, yaw: Math.PI + Math.PI / 3 },
+              { x: -10.0, z: -33.0, yaw: -Math.PI / 12 },
+              { x: 10.0, z: -33.0, yaw: Math.PI + Math.PI / 12 },
+              { x: 0.0, z: -36.0, yaw: Math.PI },
             ]
           : [
               { x: -27.0, z: 5.0, yaw: Math.PI / 3 },
