@@ -1,4 +1,10 @@
 import React, { useState } from 'react';
+import tajMahalPhoto from '../assets/images/visual_taj_mahal_1796115395149.jpg';
+import eiffelTowerPhoto from '../assets/images/visual_eiffel_tower_1796115395034.jpg';
+import pyramidsPhoto from '../assets/images/visual_pyramids_giza_1796115395700.jpg';
+import bengalTigerPhoto from '../assets/images/visual_bengal_tiger_1796115396160.jpg';
+import peacockPhoto from '../assets/images/visual_indian_peacock_1796115397084.jpg';
+import jungleExplorerPhoto from '../assets/images/visual_jungle_explorer_1796115397370.jpg';
 
 export type VisualCardId =
   | 'taj_mahal'
@@ -15,30 +21,12 @@ export type VisualCardId =
   | 'banana_guardian';
 
 const LOCAL_PHOTO_MAP: Partial<Record<VisualCardId, { src: string; alt: string }>> = {
-  taj_mahal: {
-    src: '/src/assets/images/visual_taj_mahal_1796115395149.jpg',
-    alt: 'White marble dome monument with reflecting pool at sunrise',
-  },
-  eiffel_tower: {
-    src: '/src/assets/images/visual_eiffel_tower_1796115395034.jpg',
-    alt: 'Tall lattice iron tower above riverside city park',
-  },
-  pyramids_giza: {
-    src: '/src/assets/images/visual_pyramids_giza_1796115395700.jpg',
-    alt: 'Three golden stone pyramids in desert sands',
-  },
-  bengal_tiger: {
-    src: '/src/assets/images/visual_bengal_tiger_1796115396160.jpg',
-    alt: 'Orange and black striped big cat beside jungle foliage',
-  },
-  indian_peacock: {
-    src: '/src/assets/images/visual_indian_peacock_1796115397084.jpg',
-    alt: 'Colorful iridescent blue bird with fanned tail feathers',
-  },
-  jungle_explorer: {
-    src: '/src/assets/images/visual_jungle_explorer_1796115397370.jpg',
-    alt: 'Stylized 3D jungle explorer mascot holding a glowing golden compass',
-  },
+  taj_mahal: { src: tajMahalPhoto, alt: 'White marble dome monument with reflecting pool at sunrise' },
+  eiffel_tower: { src: eiffelTowerPhoto, alt: 'Tall lattice iron tower above riverside city park' },
+  pyramids_giza: { src: pyramidsPhoto, alt: 'Three golden stone pyramids in desert sands' },
+  bengal_tiger: { src: bengalTigerPhoto, alt: 'Orange and black striped big cat beside jungle foliage' },
+  indian_peacock: { src: peacockPhoto, alt: 'Colorful iridescent blue bird with fanned tail feathers' },
+  jungle_explorer: { src: jungleExplorerPhoto, alt: 'Stylized 3D jungle explorer mascot holding a glowing golden compass' },
 };
 
 function FallbackOrSvgArt({ id }: { id: VisualCardId }) {
