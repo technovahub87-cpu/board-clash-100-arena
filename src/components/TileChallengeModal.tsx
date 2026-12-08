@@ -23,6 +23,7 @@ import {
   getChallengePromptText,
 } from '../utils/tileChallenges';
 import { VisualCardArt } from './VisualCardArt';
+import { PuzzleCardArt } from './PuzzleCardArt';
 
 interface TileChallengeModalProps {
   visible: boolean;
@@ -543,7 +544,8 @@ export const TileChallengeModal: React.FC<TileChallengeModalProps> = ({
         </div>
 
         {/* Optional Visual Identification Artwork */}
-        {activeVisualId && <VisualCardArt visualId={activeVisualId} /> }
+        {activeVisualId && <VisualCardArt visualId={activeVisualId} />}
+        {data.kind === 'puzzle' && <PuzzleCardArt category={data.categoryLabel} />}
 
         {/* Prompt Card */}
         <div className="astra-challenge-prompt rounded-xl border border-slate-700/80 bg-[#111c3d] px-4 py-3 text-center shrink-0">
