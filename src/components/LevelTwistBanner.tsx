@@ -39,14 +39,22 @@ export const LevelTwistBanner: React.FC<LevelTwistBannerProps> = ({
   visible,
   onDismiss,
 }) => {
-  if (!visible) return null;
+  const [autoVisible, setAutoVisible] = React.useState(visible);
+  useEffect(() => {
+    setAutoVisible(visible);
+    if (!visible) return;
+    const dismissTimer = window.setTimeout(onDismiss, 1250);
+    return () => window.clearTimeout(dismissTimer);
+  }, [visible, specialTwist, groupTwist, onDismiss]);
+
+  if (!visible || !autoVisible) return null;
 
   const isBoss = Boolean(specialTwist?.isBoss);
   const borderClass = specialTwist ? specialTwist.accentColor : groupTwist.accentColor;
   const bgClass = isBoss ? 'bg-[#210912]/96' : 'bg-[#091024]/96';
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-12 sm:top-3.5 z-30 flex justify-center px-3">
+    <div className="astra-quick-status-banner pointer-events-none fixed inset-x-0 top-12 sm:top-3.5 z-30 flex justify-center px-3">
       <div
         onClick={onDismiss}
         role="status"
