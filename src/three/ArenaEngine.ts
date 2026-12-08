@@ -992,8 +992,11 @@ export class ArenaEngine {
     const isStartLevel = theme.id === 1;
     const basePaths = sceneryByStyle[theme.sceneryStyle] ?? sceneryByStyle.arcade;
     const levelAssetOffset = (theme.id - 1) % basePaths.length;
+    // Use the same visible U-shaped placement density in every world.
+    // Repeat biome-appropriate assets as needed; keep the open area beyond the
+    // outer scenic line empty so orbiting never reveals a hidden rear clutter row.
     const paths = Array.from(
-      { length: 12 },
+      { length: 18 },
       (_, index) => basePaths[(index + levelAssetOffset) % basePaths.length]
     );
     const requestId = ++this.environmentRequestId;
@@ -1329,43 +1332,37 @@ export class ArenaEngine {
         const fitScale = Math.min(2.1, targetSize / maxDimension);
         // The final boss architecture is concentrated in the camera-facing foreground.
         // The far/rear side remains clear so the castle silhouettes are visible in normal play.
-        const perimeter = isStartLevel
-          ? [
-              { x: -23.0, z: -17.0, yaw: -Math.PI / 3 },
-              { x: -19.0, z: -23.0, yaw: -Math.PI / 4 },
-              { x: -13.0, z: -27.0, yaw: -Math.PI / 6 },
-              { x: -7.0, z: -29.0, yaw: -Math.PI / 10 },
-              { x: 0.0, z: -30.0, yaw: Math.PI },
-              { x: 7.0, z: -29.0, yaw: Math.PI + Math.PI / 10 },
-              { x: 13.0, z: -27.0, yaw: Math.PI + Math.PI / 6 },
-              { x: 19.0, z: -23.0, yaw: Math.PI + Math.PI / 4 },
-              { x: 23.0, z: -17.0, yaw: Math.PI + Math.PI / 3 },
-              { x: -10.0, z: -33.0, yaw: -Math.PI / 12 },
-              { x: 10.0, z: -33.0, yaw: Math.PI + Math.PI / 12 },
-              { x: 0.0, z: -36.0, yaw: Math.PI },
-            ]
-          : [
-              { x: -27.0, z: 5.0, yaw: Math.PI / 3 },
-              { x: -26.0, z: 15.0, yaw: Math.PI / 3.5 },
-              { x: -20.0, z: 23.0, yaw: Math.PI / 4 },
-              { x: -10.0, z: 27.0, yaw: Math.PI / 8 },
-              { x: 0.0, z: 29.0, yaw: 0 },
-              { x: 10.0, z: 27.0, yaw: -Math.PI / 8 },
-              { x: 20.0, z: 23.0, yaw: -Math.PI / 4 },
-              { x: 26.0, z: 15.0, yaw: -Math.PI / 3.5 },
-              { x: 27.0, z: 5.0, yaw: -Math.PI / 3 },
-              { x: -15.0, z: 31.0, yaw: Math.PI / 10 },
-              { x: 15.0, z: 31.0, yaw: -Math.PI / 10 },
-              { x: 0.0, z: 35.0, yaw: 0 },
-            ];
+        // One consistent U-shaped scenic border for Levels 1–100:
+        // both board flanks are filled from the Start end toward Tile 100,
+        // then the far edge is rounded across the Tile-100 end.
+        // Nothing is placed behind this U-shaped line.
+        const perimeter = [
+          { x: -24.0, z: 15.0, yaw: Math.PI / 2 },
+          { x: -24.5, z: 7.0, yaw: Math.PI / 2 },
+          { x: -25.0, z: -1.0, yaw: Math.PI / 2 },
+          { x: -24.5, z: -9.0, yaw: Math.PI / 2 },
+          { x: -23.0, z: -17.0, yaw: Math.PI / 3 },
+          { x: -19.0, z: -23.0, yaw: Math.PI / 4 },
+          { x: -13.0, z: -27.0, yaw: Math.PI / 6 },
+          { x: -7.0, z: -29.0, yaw: Math.PI / 10 },
+          { x: 0.0, z: -30.0, yaw: 0 },
+          { x: 7.0, z: -29.0, yaw: -Math.PI / 10 },
+          { x: 13.0, z: -27.0, yaw: -Math.PI / 6 },
+          { x: 19.0, z: -23.0, yaw: -Math.PI / 4 },
+          { x: 23.0, z: -17.0, yaw: -Math.PI / 3 },
+          { x: 24.5, z: -9.0, yaw: -Math.PI / 2 },
+          { x: 25.0, z: -1.0, yaw: -Math.PI / 2 },
+          { x: 24.5, z: 7.0, yaw: -Math.PI / 2 },
+          { x: 24.0, z: 15.0, yaw: -Math.PI / 2 },
+          { x: 0.0, z: -35.0, yaw: 0 },
+        ];
         const anchor = perimeter[index % perimeter.length];
         // Each individual level rotates its landmark ring a little, so the
         // same world family gets a fresh silhouette across its ten stages.
-        const stageRotation = ((theme.id - 1) % 10) * (Math.PI / 45);
-        const stageCos = Math.cos(stageRotation);
-        const stageSin = Math.sin(stageRotation);
-        const anchorX = anchor.x * stageCos - anchor.z * stageSin;
-        const anchorZ = anchor.x * stageSin + anchor.z * stageCos;
+        // Keep the scenic border aligned identically across all 100 levels.
+        const stageRotation = 0;
+        const anchorX = anchor.x;
+        const anchorZ = anchor.z;
         const stageScale = fitScale * (0.96 + ((theme.id + index) % 3) * 0.025);
         model.scale.setScalar(stageScale);
         model.rotation.y = anchor.yaw + stageRotation;
