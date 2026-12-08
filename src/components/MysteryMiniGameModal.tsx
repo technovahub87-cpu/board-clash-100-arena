@@ -254,8 +254,8 @@ export const MysteryMiniGameModal: React.FC<MysteryMiniGameModalProps> = ({
       : game.rewardCoins) + bonusSummary.extraCoins;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#060918]/88 p-2.5 sm:p-4">
-      <div className="w-full max-w-xl max-h-[85vh] rounded-2xl border-2 border-amber-400/50 bg-[#0b1228] p-3.5 sm:p-4 shadow-2xl flex flex-col overflow-hidden">
+    <div className="astra-arcade-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#060918]/72 backdrop-blur-[3px] p-2.5 sm:p-4">
+      <div className="astra-arcade-panel w-full max-w-2xl max-h-[92dvh] rounded-[24px] border-2 p-3.5 sm:p-5 shadow-[0_26px_90px_rgba(0,0,0,.62)] flex flex-col overflow-y-auto overscroll-contain" style={{ borderColor: game.accentColor, background: `radial-gradient(ellipse at 50% 0%, ${game.accentColor}28, transparent 55%), linear-gradient(145deg, #111b38, #080e20 68%, #17102b)`, boxShadow: `0 26px 90px rgba(0,0,0,.62), 0 0 34px ${game.accentColor}22, inset 0 1px rgba(255,255,255,.12)` }}>
         {/* Compact Header */}
         <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-2 shrink-0">
           <div className="min-w-0">
