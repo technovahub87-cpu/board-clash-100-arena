@@ -1324,17 +1324,23 @@ export class ArenaEngine {
         const isRoyalArchitecture = (theme.sceneryStyle === 'arcade' || theme.sceneryStyle === 'sky') && index >= 2 && index < 4;
         const targetSize = isRoyalFlag ? 4.2 : isRoyalArchitecture ? 7.0 : index < 2 ? 8.4 : 5.8;
         const fitScale = Math.min(2.1, targetSize / maxDimension);
-        // Place scenery on a genuinely outer ring, never beside or over the playable tiles.
-        // Keep the board's full 1–100 surface and its corners unobstructed at every orbit angle.
-        // Keep every scenic prop and its stone dais well outside the 10x10 board.
-        // The board spans roughly +/-13.5 units; these anchors leave a clear buffer.
+        // Keep all landmarks in the camera-facing foreground horseshoe.
+        // The rear half of the arena stays deliberately empty: rear props were hidden
+        // behind the board in the normal play view and only appeared after orbiting.
+        // Every anchor remains outside the board's +/-13.5 playable footprint.
         const perimeter = [
-          { x: -22.5, z: 0, yaw: Math.PI / 2 }, { x: 22.5, z: 0, yaw: -Math.PI / 2 },
-          { x: -21.5, z: -19.5, yaw: Math.PI / 4 }, { x: 21.5, z: -19.5, yaw: -Math.PI / 4 },
-          { x: -21.5, z: 19.5, yaw: (3 * Math.PI) / 4 }, { x: 21.5, z: 19.5, yaw: -(3 * Math.PI) / 4 },
-          { x: 0, z: -23.0, yaw: 0 }, { x: 0, z: 23.0, yaw: Math.PI },
-          { x: -9.5, z: -23.0, yaw: Math.PI / 8 }, { x: 9.5, z: -23.0, yaw: -Math.PI / 8 },
-          { x: -9.5, z: 23.0, yaw: (7 * Math.PI) / 8 }, { x: 9.5, z: 23.0, yaw: -(7 * Math.PI) / 8 },
+          { x: -27.0, z: 5.0, yaw: Math.PI / 3 },
+          { x: -26.0, z: 15.0, yaw: Math.PI / 3.5 },
+          { x: -20.0, z: 23.0, yaw: Math.PI / 4 },
+          { x: -10.0, z: 27.0, yaw: Math.PI / 8 },
+          { x: 0.0, z: 29.0, yaw: 0 },
+          { x: 10.0, z: 27.0, yaw: -Math.PI / 8 },
+          { x: 20.0, z: 23.0, yaw: -Math.PI / 4 },
+          { x: 26.0, z: 15.0, yaw: -Math.PI / 3.5 },
+          { x: 27.0, z: 5.0, yaw: -Math.PI / 3 },
+          { x: -15.0, z: 31.0, yaw: Math.PI / 10 },
+          { x: 15.0, z: 31.0, yaw: -Math.PI / 10 },
+          { x: 0.0, z: 35.0, yaw: 0 },
         ];
         const anchor = perimeter[index % perimeter.length];
         // Each individual level rotates its landmark ring a little, so the
