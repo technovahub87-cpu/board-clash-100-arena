@@ -63,9 +63,9 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
       : `${result.rivalName} reached Tile 100 first (you finished on Tile ${result.playerTile}).`;
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#060918]/84 px-4">
+    <div className="astra-result-backdrop pointer-events-none fixed inset-0 z-40 flex items-center justify-end bg-[#060918]/18 p-2.5 sm:p-4">
       <div
-        className={`w-full max-w-md rounded-2xl border bg-[#0d142c] p-6 shadow-2xl ${
+        className={`pointer-events-auto w-full max-w-[min(390px,94vw)] max-h-[92dvh] overflow-y-auto rounded-2xl border bg-[#0d142c]/96 p-4 sm:p-5 shadow-[0_24px_80px_rgba(0,0,0,.62)] backdrop-blur-xl ${
           isBossWin
             ? 'border-amber-300 shadow-amber-500/20'
             : isWin
