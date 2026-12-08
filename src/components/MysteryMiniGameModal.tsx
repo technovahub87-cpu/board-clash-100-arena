@@ -26,6 +26,7 @@ import {
   TempleRunnerCanvas,
 } from './ArcadeMiniGameCanvases';
 import { MINI_GAME_VISUALS } from './MiniGameCardArt';
+import { LadderSprintCanvas, WarpPortalCanvas, CoinRushCanvas, DangerRunCanvas } from './AdvancedMiniGameCanvases';
 
 interface MysteryMiniGameModalProps {
   visible: boolean;
@@ -156,7 +157,7 @@ export const MysteryMiniGameModal: React.FC<MysteryMiniGameModalProps> = ({
     return () => window.clearInterval(interval);
   }, [finishChallenge, game, stage, visible]);
 
-  // Unified score / combo callback from all 4 canvas engines
+  // Unified score / combo callback shared by all eight arcade canvas engines
   const handleCanvasScoreDelta = useCallback(
     (
       delta: number,
@@ -502,6 +503,31 @@ export const MysteryMiniGameModal: React.FC<MysteryMiniGameModalProps> = ({
                 <div className="text-center text-[11px] font-bold text-orange-200">
                   Aim &amp; Tap/Click to Blast Rolling Vaults &amp; Chests — Spare Lion Rex!
                 </div>
+              </div>
+            )}
+
+            {game.id === 'ladder_sprint' && (
+              <div className="flex flex-col gap-1.5">
+                <LadderSprintCanvas active={stage === 'playing'} timeLeft={timeLeft} skin={playerSkin} onScoreDelta={handleCanvasScoreDelta} />
+                <div className="text-center text-[11px] font-bold text-emerald-200">Tap the left and right halves alternately to climb</div>
+              </div>
+            )}
+            {game.id === 'warp_portal' && (
+              <div className="flex flex-col gap-1.5">
+                <WarpPortalCanvas active={stage === 'playing'} timeLeft={timeLeft} skin={playerSkin} onScoreDelta={handleCanvasScoreDelta} />
+                <div className="text-center text-[11px] font-bold text-cyan-200">Find the active cyan gate and synchronize the portal</div>
+              </div>
+            )}
+            {game.id === 'coin_rush' && (
+              <div className="flex flex-col gap-1.5">
+                <CoinRushCanvas active={stage === 'playing'} timeLeft={timeLeft} skin={playerSkin} onScoreDelta={handleCanvasScoreDelta} />
+                <div className="text-center text-[11px] font-bold text-amber-200">Tap the falling coins and diamonds before they disappear</div>
+              </div>
+            )}
+            {game.id === 'danger_run' && (
+              <div className="flex flex-col gap-1.5">
+                <DangerRunCanvas active={stage === 'playing'} timeLeft={timeLeft} skin={playerSkin} onScoreDelta={handleCanvasScoreDelta} />
+                <div className="text-center text-[11px] font-bold text-rose-200">Tap one of the three lanes to dodge volcanic hazards</div>
               </div>
             )}
           </div>
