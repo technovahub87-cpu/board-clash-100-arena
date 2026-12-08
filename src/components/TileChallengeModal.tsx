@@ -463,7 +463,7 @@ export const TileChallengeModal: React.FC<TileChallengeModalProps> = ({
   return (
     <div className="astra-challenge-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#060918]/88 p-3" style={{ paddingTop: "max(10px, env(safe-area-inset-top))", paddingBottom: "max(10px, env(safe-area-inset-bottom))", paddingLeft: "max(10px, env(safe-area-inset-left))", paddingRight: "max(10px, env(safe-area-inset-right))" }}>
       <div
-        className={`astra-challenge-panel w-full max-w-lg max-h-[min(88dvh,720px)] rounded-2xl border-2 ${accentBorder} bg-[#0b132b] p-3.5 sm:p-4 shadow-2xl flex flex-col gap-2.5 overflow-hidden`}
+        className={`astra-challenge-panel astra-challenge-${data.kind} w-full max-w-2xl max-h-[min(94dvh,820px)] rounded-[22px] border-2 ${accentBorder} bg-[#0b132b] p-3.5 sm:p-5 shadow-2xl flex flex-col gap-3 overflow-y-auto overscroll-contain`}
       >
         {/* Header */}
         <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
@@ -543,10 +543,10 @@ export const TileChallengeModal: React.FC<TileChallengeModalProps> = ({
         </div>
 
         {/* Optional Visual Identification Artwork */}
-        {activeVisualId && <VisualCardArt visualId={activeVisualId} />}
+        {activeVisualId && <VisualCardArt visualId={activeVisualId} /> }
 
         {/* Prompt Card */}
-        <div className="rounded-xl border border-slate-700/80 bg-[#111c3d] px-3 py-2.5 text-center shrink-0">
+        <div className="astra-challenge-prompt rounded-xl border border-slate-700/80 bg-[#111c3d] px-4 py-3 text-center shrink-0">
           <p className="font-display text-sm sm:text-base font-bold leading-snug text-white">
             {getChallengePromptText(voiceLang, data.promptEn, data.promptHi)}
           </p>
@@ -624,7 +624,7 @@ export const TileChallengeModal: React.FC<TileChallengeModalProps> = ({
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             {(data.kind === 'clash' && data.blitzQuiz
               ? voiceLang === 'hi'
                 ? data.blitzQuiz.optionsHi
