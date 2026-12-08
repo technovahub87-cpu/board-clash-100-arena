@@ -461,9 +461,9 @@ export const TileChallengeModal: React.FC<TileChallengeModalProps> = ({
       : `-${data.loseSteps} Steps`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#060918]/88 p-3">
+    <div className="astra-challenge-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#060918]/88 p-3" style={{ paddingTop: "max(10px, env(safe-area-inset-top))", paddingBottom: "max(10px, env(safe-area-inset-bottom))", paddingLeft: "max(10px, env(safe-area-inset-left))", paddingRight: "max(10px, env(safe-area-inset-right))" }}>
       <div
-        className={`w-full max-w-lg max-h-[85vh] rounded-2xl border-2 ${accentBorder} bg-[#0b132b] p-3.5 sm:p-4 shadow-2xl flex flex-col gap-2.5 overflow-hidden`}
+        className={`astra-challenge-panel w-full max-w-lg max-h-[min(88dvh,720px)] rounded-2xl border-2 ${accentBorder} bg-[#0b132b] p-3.5 sm:p-4 shadow-2xl flex flex-col gap-2.5 overflow-hidden`}
       >
         {/* Header */}
         <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
