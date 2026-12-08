@@ -1505,3 +1505,32 @@
     background: linear-gradient(135deg,rgba(75,12,32,.72),rgba(15,19,44,.96));
   }
 }
+
+
+/* Compact cinematic dice control: scenery stays visible until the player expands the HUD. */
+.astra-action-toggle{display:none}
+@media screen and (max-width:900px) and (orientation:landscape){
+  .astra-roll-dice-pod.is-compact{
+    width:66px!important;max-height:none!important;height:auto!important;
+    padding:4px!important;gap:5px!important;overflow:visible!important;
+    border:0!important;background:transparent!important;box-shadow:none!important;
+  }
+  .astra-roll-dice-pod.is-compact>.astra-action-toggle{
+    display:flex!important;align-items:center;justify-content:center;align-self:center;
+    width:28px;height:20px;border:1px solid rgba(226,232,240,.3);
+    border-radius:9px;background:rgba(7,15,37,.88);color:#f8d77b;
+  }
+  .astra-roll-dice-pod.is-compact>:not(.astra-action-toggle):not(.astra-roll-primary){display:none!important}
+  .astra-roll-dice-pod.is-compact>.astra-roll-primary{
+    width:56px!important;height:56px!important;min-height:56px!important;
+    padding:0!important;border-radius:19px!important;gap:0!important;
+    border:1px solid rgba(255,239,174,.9);box-shadow:0 5px 22px rgba(245,158,11,.35)!important;
+  }
+  .astra-roll-dice-pod.is-compact>.astra-roll-primary svg{width:25px!important;height:25px!important}
+  .astra-roll-dice-pod.is-compact>.astra-roll-primary .astra-roll-label{display:none!important}
+  .astra-roll-dice-pod:not(.is-compact)>.astra-action-toggle{
+    display:flex!important;align-items:center;justify-content:center;align-self:flex-end;
+    width:25px;height:18px;border:1px solid rgba(148,163,184,.25);
+    border-radius:7px;background:rgba(7,15,37,.7);color:#f8d77b;
+  }
+}
