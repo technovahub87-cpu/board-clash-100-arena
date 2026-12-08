@@ -122,7 +122,7 @@ export const CrashAlertBanner: React.FC<CrashAlertBannerProps> = ({
   if (!visible) return null;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-14 sm:top-16 z-30 flex justify-center px-4">
+    <div className="astra-dramatic-event pointer-events-none fixed inset-x-0 top-14 sm:top-16 z-30 flex justify-center px-4">
       <div className="flex items-center gap-3 rounded-2xl border-2 border-rose-400 bg-[#2b0910]/96 px-5 py-3 shadow-2xl">
         <AlertTriangle className="h-6 w-6 shrink-0 text-amber-300" />
         <div>
