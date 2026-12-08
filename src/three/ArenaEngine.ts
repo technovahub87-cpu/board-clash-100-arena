@@ -1119,6 +1119,76 @@ export class ArenaEngine {
         'rgba(22,43,68,.42)';
       skyContext.fill();
 
+      // Layered atmospheric bands give every biome a cinematic horizon.
+      // Drawn into the existing small sky texture so mobile GPU cost stays low.
+      const farHaze = style === 'jungle' ? 'rgba(115,205,145,.20)' :
+        style === 'canyon' || style === 'volcanic' ? 'rgba(255,154,91,.20)' :
+        style === 'aurora' || style === 'crystal' ? 'rgba(120,232,255,.22)' :
+        style === 'temple' || style === 'ruins' ? 'rgba(202,151,255,.18)' :
+        'rgba(151,205,255,.18)';
+      const distantRidge = skyContext.createLinearGradient(0, 150, 0, 218);
+      distantRidge.addColorStop(0, 'rgba(255,255,255,0)');
+      distantRidge.addColorStop(1, farHaze);
+      skyContext.fillStyle = distantRidge;
+      skyContext.beginPath();
+      skyContext.moveTo(0, 190);
+      for (let x = 0; x <= 512; x += 12) {
+        const wave = Math.sin(x * .018 + theme.id) * 10 + Math.sin(x * .039 + theme.id * .4) * 5;
+        skyContext.lineTo(x, 177 + wave);
+      }
+      skyContext.lineTo(512, 225);
+      skyContext.lineTo(0, 225);
+      skyContext.closePath();
+      skyContext.fill();
+
+      // Long, soft cloud ribbons create scale without obscuring the arena.
+      for (let band = 0; band < 4; band++) {
+        const y = 52 + band * 24 + (theme.id % 3) * 5;
+        const cloud = skyContext.createLinearGradient(0, y, 512, y + 8);
+        cloud.addColorStop(0, 'rgba(255,255,255,0)');
+        cloud.addColorStop(.28, farHaze);
+        cloud.addColorStop(.72, 'rgba(255,255,255,.08)');
+        cloud.addColorStop(1, 'rgba(255,255,255,0)');
+        skyContext.strokeStyle = cloud;
+        skyContext.lineWidth = band % 2 === 0 ? 8 : 4;
+        skyContext.beginPath();
+        skyContext.moveTo(-10, y + 7);
+        skyContext.bezierCurveTo(118, y - 13, 286, y + 18, 522, y - 4);
+        skyContext.stroke();
+      }
+
+      // Biome signature in the sky: aurora curtains, ember trails or jungle mist.
+      if (style === 'aurora' || style === 'crystal') {
+        for (let ribbon = 0; ribbon < 3; ribbon++) {
+          const x = 80 + ribbon * 145;
+          const aurora = skyContext.createLinearGradient(x, 12, x + 90, 155);
+          aurora.addColorStop(0, 'rgba(80,255,220,0)');
+          aurora.addColorStop(.48, 'rgba(89,245,222,.18)');
+          aurora.addColorStop(1, 'rgba(104,160,255,0)');
+          skyContext.fillStyle = aurora;
+          skyContext.beginPath();
+          skyContext.moveTo(x, 8);
+          skyContext.quadraticCurveTo(x + 72, 62, x + 30, 154);
+          skyContext.quadraticCurveTo(x + 92, 82, x + 90, 8);
+          skyContext.closePath();
+          skyContext.fill();
+        }
+      } else if (style === 'volcanic' || style === 'canyon') {
+        for (let ember = 0; ember < 34; ember++) {
+          const x = (ember * 97 + theme.id * 31) % 512;
+          const y = 92 + (ember * 37) % 100;
+          skyContext.fillStyle = `rgba(255,190,112,${ember % 3 === 0 ? .48 : .2})`;
+          skyContext.fillRect(x, y, ember % 4 === 0 ? 2 : 1, ember % 4 === 0 ? 2 : 1);
+        }
+      } else if (style === 'jungle' || style === 'savanna') {
+        const mist = skyContext.createLinearGradient(0, 150, 0, 218);
+        mist.addColorStop(0, 'rgba(220,255,194,0)');
+        mist.addColorStop(.55, 'rgba(220,255,194,.13)');
+        mist.addColorStop(1, 'rgba(220,255,194,0)');
+        skyContext.fillStyle = mist;
+        skyContext.fillRect(0, 145, 512, 75);
+      }
+
       // A restrained celestial disc and fine stars add depth without visual noise.
       const orbX = 385 - (theme.id % 4) * 34;
       const orbY = 74 + (theme.id % 3) * 13;
