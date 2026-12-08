@@ -1602,3 +1602,52 @@
 .astra-challenge-panel .astra-puzzle-art{max-height:220px}
 @media(max-width:640px){.astra-puzzle-art{height:clamp(140px,25dvh,190px)}}
 @media(orientation:landscape) and (max-height:520px){.astra-puzzle-art{height:clamp(112px,25dvh,160px)}}
+
+/* Landscape phone: keep the full result action stack inside the safe viewport. */
+@media screen and (max-width: 900px) and (orientation: landscape) {
+  .astra-result-backdrop { align-items:center!important; justify-content:flex-end!important; padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom))!important; }
+  .astra-result-card { width:min(440px,56vw)!important; max-width:440px!important; max-height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important; padding:10px!important; border-radius:15px!important; overscroll-behavior:contain; }
+  .astra-result-header>div:first-child { display:none!important; }
+  .astra-result-header h2 { font-size:19px!important; line-height:1.12!important; }
+  .astra-result-header p { margin-top:3px!important; font-size:10px!important; line-height:1.25!important; }
+  .astra-result-header>div { margin-bottom:3px!important; }
+  .astra-result-stats { margin-top:7px!important; padding:7px 0!important; gap:5px 10px!important; }
+  .astra-result-stats>div>div:first-child { font-size:9px!important; }
+  .astra-result-stats .text-lg { font-size:13px!important; }
+  .astra-result-stats .text-base { font-size:11px!important; }
+  .astra-result-actions { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px!important; margin-top:8px!important; }
+  .astra-result-actions>div:first-child { grid-column:1/-1; }
+  .astra-result-actions>div:first-child>div { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px!important; }
+  .astra-result-actions>div:first-child button { min-height:34px; padding:7px 6px!important; font-size:10px!important; line-height:1.15!important; }
+  .astra-result-actions>button { grid-column:1/-1; min-height:31px; padding:6px 8px!important; font-size:10px!important; }
+  .astra-result-actions>div:nth-child(2) button { min-height:31px; padding:6px 5px!important; font-size:9px!important; }
+}
+@media screen and (max-width: 900px) and (orientation: landscape) and (max-height: 430px) {
+  .astra-result-card { width:min(410px,54vw)!important; }
+  .astra-result-stats { display:none!important; }
+}
+
+/* Landscape timed challenges: reduce artwork height, preserve the question and all four answers. */
+@media screen and (max-width: 900px) and (orientation: landscape) {
+  .astra-challenge-backdrop { padding:5px!important; }
+  .astra-challenge-panel { width:min(760px,calc(100vw - 12px))!important; max-height:calc(100dvh - 10px)!important; padding:8px!important; gap:5px!important; overflow-y:auto!important; }
+  .astra-challenge-panel .astra-visual-card,.astra-challenge-panel .astra-puzzle-art { height:clamp(72px,20dvh,104px)!important; max-height:104px!important; min-height:72px!important; }
+  .astra-challenge-panel .astra-challenge-prompt { padding:7px 10px!important; }
+  .astra-challenge-panel .astra-challenge-prompt p { font-size:12px!important; line-height:1.2!important; }
+  .astra-challenge-choices { gap:5px!important; }
+  .astra-challenge-choices button { min-height:34px; padding:6px 8px!important; font-size:11px!important; line-height:1.15!important; }
+  .astra-challenge-panel>.flex.items-center.justify-between { padding-bottom:5px!important; }
+  .astra-challenge-panel>.flex.items-center.justify-center { font-size:9px!important; }
+}
+@media screen and (max-width: 900px) and (orientation: landscape) and (max-height: 430px) {
+  .astra-challenge-panel .astra-visual-card,.astra-challenge-panel .astra-puzzle-art { height:68px!important; min-height:68px!important; }
+}
+
+/* Event callouts are compact and appear after the creature animation. */
+.astra-dramatic-event { max-width:min(360px,calc(100vw - 24px)); }
+@media screen and (max-width: 900px) and (orientation: landscape) {
+  .astra-dramatic-event { top:8px!important; max-width:min(330px,42vw); }
+  .astra-dramatic-event>div { padding:6px 9px!important; gap:7px!important; }
+  .astra-dramatic-event>div>div>div:nth-child(2) { font-size:11px!important; }
+  .astra-dramatic-event>div>div>div:nth-child(3) { font-size:9px!important; }
+}
