@@ -986,11 +986,18 @@ export class ArenaEngine {
         '/assets/board/scene-decor/nature/bush_small.glb',
       ],
     };
-    const basePaths = sceneryByStyle[theme.sceneryStyle] ?? sceneryByStyle.arcade;
-    // Twelve grounded landmarks frame the board from the sides, corners and front/rear sightlines.
-    // Repeat only the already-curated GLBs for this theme; never load the full asset library at once.
-    const levelAssetOffset = (theme.id - 1) % basePaths.length;
-    const paths = Array.from(
+    // The starter kingdom's castle/tower set is intentionally reserved for the
+    // final Tile-100 arena. Level 1 stays open and uncluttered; the finale gets
+    // the grand architecture as a visible foreground reveal.
+    const isFinaleStage = theme.id === 100;
+    const isStarterStage = theme.id === 1;
+    const basePaths = isFinaleStage
+      ? sceneryByStyle.sky
+      : (sceneryByStyle[theme.sceneryStyle] ?? sceneryByStyle.arcade);
+    // Never load the starter architecture into Level 1. Keep the other worlds
+    // on their own biome asset family and load only this stage's curated set.
+    const levelAssetOffset = isFinaleStage ? 0 : (theme.id - 1) % basePaths.length;
+    const paths = isStarterStage ? [] : Array.from(
       { length: 12 },
       (_, index) => basePaths[(index + levelAssetOffset) % basePaths.length]
     );
@@ -1320,28 +1327,42 @@ export class ArenaEngine {
         const size = bounds.getSize(new THREE.Vector3());
         const center = bounds.getCenter(new THREE.Vector3());
         const maxDimension = Math.max(size.x, size.y, size.z, 0.001);
-        const isRoyalFlag = (theme.sceneryStyle === 'arcade' || theme.sceneryStyle === 'sky') && index >= 4;
-        const isRoyalArchitecture = (theme.sceneryStyle === 'arcade' || theme.sceneryStyle === 'sky') && index >= 2 && index < 4;
+        const isRoyalStage = isFinaleStage || theme.sceneryStyle === 'arcade' || theme.sceneryStyle === 'sky';
+        const isRoyalFlag = isRoyalStage && index >= 4;
+        const isRoyalArchitecture = isRoyalStage && index >= 2 && index < 4;
         const targetSize = isRoyalFlag ? 4.2 : isRoyalArchitecture ? 7.0 : index < 2 ? 8.4 : 5.8;
         const fitScale = Math.min(2.1, targetSize / maxDimension);
-        // Keep all landmarks in the camera-facing foreground horseshoe.
-        // The rear half of the arena stays deliberately empty: rear props were hidden
-        // behind the board in the normal play view and only appeared after orbiting.
-        // Every anchor remains outside the board's +/-13.5 playable footprint.
-        const perimeter = [
-          { x: -27.0, z: 5.0, yaw: Math.PI / 3 },
-          { x: -26.0, z: 15.0, yaw: Math.PI / 3.5 },
-          { x: -20.0, z: 23.0, yaw: Math.PI / 4 },
-          { x: -10.0, z: 27.0, yaw: Math.PI / 8 },
-          { x: 0.0, z: 29.0, yaw: 0 },
-          { x: 10.0, z: 27.0, yaw: -Math.PI / 8 },
-          { x: 20.0, z: 23.0, yaw: -Math.PI / 4 },
-          { x: 26.0, z: 15.0, yaw: -Math.PI / 3.5 },
-          { x: 27.0, z: 5.0, yaw: -Math.PI / 3 },
-          { x: -15.0, z: 31.0, yaw: Math.PI / 10 },
-          { x: 15.0, z: 31.0, yaw: -Math.PI / 10 },
-          { x: 0.0, z: 35.0, yaw: 0 },
-        ];
+        // The final boss architecture is concentrated in the camera-facing foreground.
+        // The far/rear side remains clear so the castle silhouettes are visible in normal play.
+        const perimeter = isFinaleStage
+          ? [
+              { x: -23.0, z: 17.0, yaw: Math.PI / 3 },
+              { x: -19.0, z: 23.0, yaw: Math.PI / 4 },
+              { x: -13.0, z: 27.0, yaw: Math.PI / 6 },
+              { x: -7.0, z: 29.0, yaw: Math.PI / 10 },
+              { x: 0.0, z: 30.0, yaw: 0 },
+              { x: 7.0, z: 29.0, yaw: -Math.PI / 10 },
+              { x: 13.0, z: 27.0, yaw: -Math.PI / 6 },
+              { x: 19.0, z: 23.0, yaw: -Math.PI / 4 },
+              { x: 23.0, z: 17.0, yaw: -Math.PI / 3 },
+              { x: -10.0, z: 33.0, yaw: Math.PI / 12 },
+              { x: 10.0, z: 33.0, yaw: -Math.PI / 12 },
+              { x: 0.0, z: 36.0, yaw: 0 },
+            ]
+          : [
+              { x: -27.0, z: 5.0, yaw: Math.PI / 3 },
+              { x: -26.0, z: 15.0, yaw: Math.PI / 3.5 },
+              { x: -20.0, z: 23.0, yaw: Math.PI / 4 },
+              { x: -10.0, z: 27.0, yaw: Math.PI / 8 },
+              { x: 0.0, z: 29.0, yaw: 0 },
+              { x: 10.0, z: 27.0, yaw: -Math.PI / 8 },
+              { x: 20.0, z: 23.0, yaw: -Math.PI / 4 },
+              { x: 26.0, z: 15.0, yaw: -Math.PI / 3.5 },
+              { x: 27.0, z: 5.0, yaw: -Math.PI / 3 },
+              { x: -15.0, z: 31.0, yaw: Math.PI / 10 },
+              { x: 15.0, z: 31.0, yaw: -Math.PI / 10 },
+              { x: 0.0, z: 35.0, yaw: 0 },
+            ];
         const anchor = perimeter[index % perimeter.length];
         // Each individual level rotates its landmark ring a little, so the
         // same world family gets a fresh silhouette across its ten stages.
