@@ -500,6 +500,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
               <span>HERO HP</span><span>{playerHealth}</span>
             </div>
             <div className="astra-hero-health-track"><span style={{ width: `${playerHealth}%` }} /></div>
+            <div className="mt-1 flex items-center justify-between gap-1 text-[8px] font-black text-cyan-100"><span>HERO CHANCES</span><span>{playerLives}/3</span></div>
           </div>
         )}
 
