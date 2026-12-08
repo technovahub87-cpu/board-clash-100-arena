@@ -1592,3 +1592,13 @@
 @media(max-width:700px){.astra-result-backdrop{align-items:flex-end;justify-content:center;padding:8px}.astra-result-backdrop>div{max-width:min(430px,96vw);max-height:78dvh;padding:14px}.astra-challenge-panel{max-height:94dvh}}
 @media(orientation:landscape) and (max-height:520px){.astra-challenge-panel{max-height:96dvh;padding:10px;gap:8px}.astra-visual-card{height:clamp(112px,25dvh,170px)}.astra-arcade-panel{max-height:96dvh;padding:10px}}
 @media(prefers-reduced-motion:reduce){.astra-result-backdrop{animation:none}}
+
+
+/* Full-width puzzle category art and shared visual challenge frame */
+.astra-puzzle-art{background:linear-gradient(145deg,#111d3b,#080f23 58%,#211638);box-shadow:0 16px 42px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.14)}
+.astra-puzzle-art svg{display:block;filter:saturate(1.08)}
+.astra-challenge-panel .astra-visual-card{margin-inline:auto}
+.astra-challenge-panel .astra-visual-card img{object-fit:contain!important}
+.astra-challenge-panel .astra-puzzle-art{max-height:220px}
+@media(max-width:640px){.astra-puzzle-art{height:clamp(140px,25dvh,190px)}}
+@media(orientation:landscape) and (max-height:520px){.astra-puzzle-art{height:clamp(112px,25dvh,160px)}}
