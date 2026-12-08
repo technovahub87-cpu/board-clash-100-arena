@@ -45,7 +45,7 @@ export const LevelTwistBanner: React.FC<LevelTwistBannerProps> = ({
     if (!visible) return;
     const dismissTimer = window.setTimeout(onDismiss, 1250);
     return () => window.clearTimeout(dismissTimer);
-  }, [visible, specialTwist, groupTwist, onDismiss]);
+  }, [visible, specialTwist?.title, groupTwist.title]);
 
   if (!visible || !autoVisible) return null;
 
