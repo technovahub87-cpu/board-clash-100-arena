@@ -2730,7 +2730,7 @@ export class ArenaEngine {
 
     this.tempEffects.push({
       age: 0,
-      duration: 4.35,
+      duration: 5.4,
       onUpdate: (t) => {
         const approach = Math.min(1, t / 0.36);
         const ease = approach * approach * (3 - 2 * approach);
@@ -2740,7 +2740,7 @@ export class ArenaEngine {
         root.position.y += Math.abs(Math.sin(t * Math.PI * 4)) * 0.018;
         root.rotation.x = t > 0.38 && t < 0.68 ? -Math.sin(((t - 0.38) / 0.3) * Math.PI) * 0.16 : 0;
         lion.rotation.z = Math.sin(t * Math.PI * 7) * 0.035;
-        mixer?.setTime(t * 4.35);
+        mixer?.setTime(t * 5.4);
         if (!impactDone && t >= 0.47) {
           impactDone = true;
           onBiteImpact?.();
@@ -2772,7 +2772,7 @@ export class ArenaEngine {
       },
     });
 
-    await this.waitMs(4350);
+    await this.waitMs(5400);
     if (!this.disposed) {
       if (!impactDone) onBiteImpact?.();
       this.clearCameraFocus();
@@ -2863,7 +2863,7 @@ export class ArenaEngine {
     let impactDone = false;
     this.tempEffects.push({
       age: 0,
-      duration: 3.9,
+      duration: 5.2,
       onUpdate: (t, delta) => {
         const rise = t < 0.26 ? t / 0.26 : t < 0.54 ? 1 : Math.max(0.72, 1 - (t - 0.54) * 0.42);
         const strike = t > 0.54 && t < 0.72 ? Math.sin(((t - 0.54) / 0.18) * Math.PI) : 0;
@@ -2914,7 +2914,7 @@ export class ArenaEngine {
         fangMat.dispose();
       },
     });
-    await this.waitMs(3900);
+    await this.waitMs(5200);
     if (!this.disposed) {
       if (!impactDone) onBiteImpact?.();
       this.clearCameraFocus();
@@ -4355,7 +4355,7 @@ export class ArenaEngine {
       vortex.add(p); dust.push(p);
     }
     this.tempEffects.push({
-      age: 0, duration: 3.25,
+      age: 0, duration: 5.0,
       onUpdate: (t) => {
         vortex.rotation.y = t * Math.PI * 7 * (forward ? 1 : -1);
         const fade = Math.min(1, t * 5) * Math.min(1, (1 - t) * 5);
@@ -4364,7 +4364,7 @@ export class ArenaEngine {
       },
       onDispose: () => { this.effectsGroup.remove(vortex); ribbons.forEach(r => r.geometry.dispose()); mats.forEach(m => m.dispose()); dustGeo.dispose(); dustMat.dispose(); },
     });
-    await this.waitMs(3250);
+    await this.waitMs(5000);
     this.clearCameraFocus();
   }
 
