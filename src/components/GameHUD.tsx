@@ -134,13 +134,22 @@ export const GameHUD: React.FC<GameHUDProps> = ({
 
   useEffect(() => {
     const syncOrientationLayout = () => {
-      setStatusOpen(window.matchMedia('(orientation: landscape)').matches || window.innerWidth >= 768);
       setActionPodCompact(window.matchMedia('(max-width: 900px) and (orientation: landscape)').matches);
     };
     window.addEventListener('resize', syncOrientationLayout, { passive: true });
     window.addEventListener('orientationchange', syncOrientationLayout, { passive: true });
     return () => { window.removeEventListener('resize', syncOrientationLayout); window.removeEventListener('orientationchange', syncOrientationLayout); };
   }, []);
+
+  // Give mobile players a clean board view after the level opens, while keeping
+  // the compact level chip available for a manual show/hide at any time.
+  useEffect(() => {
+    const mobileLandscape = window.matchMedia('(max-width: 900px) and (orientation: landscape)').matches;
+    setStatusOpen(true);
+    if (!mobileLandscape) return;
+    const hideTimer = window.setTimeout(() => setStatusOpen(false), 2600);
+    return () => window.clearTimeout(hideTimer);
+  }, [level, actionPodCompact]);
 
   const canPlayerAct = turn === 'player' && !isBusy && !isPaused;
   const totalPowerUpsLeft =
