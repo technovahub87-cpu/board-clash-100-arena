@@ -1361,8 +1361,10 @@ export class ArenaEngine {
         // same world family gets a fresh silhouette across its ten stages.
         // Keep the scenic border aligned identically across all 100 levels.
         const stageRotation = 0;
-        const anchorX = anchor.x;
-        const anchorZ = anchor.z;
+        // Nudge the U-shaped landmarks slightly toward the board-side foreground
+        // so towers and biome props remain visible in the normal play camera.
+        const anchorX = anchor.x * 0.94;
+        const anchorZ = anchor.z * 0.94;
         const stageScale = fitScale * (0.96 + ((theme.id + index) % 3) * 0.025);
         model.scale.setScalar(stageScale);
         model.rotation.y = anchor.yaw + stageRotation;
