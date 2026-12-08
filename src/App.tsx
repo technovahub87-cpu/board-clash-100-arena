@@ -2523,16 +2523,6 @@ export default function App() {
                 ? `Lion Bite Trap! Back to ${biteTarget} (+15 Risk Coins!)`
                 : `Lion Bite Trap! ${actorName} knocked back to ${biteTarget}!`;
             setStatusBanner(lionMsg);
-            setDramaticEvent({
-              kind: 'lion',
-              title: owner === 'rival' ? 'RIVAL LION BITE!' : 'LION BITE!',
-              reason: chainSourceLabel
-                ? `${chainSourceLabel} → Tile ${curr}`
-                : owner === 'rival'
-                ? 'Rival Ambushed!'
-                : 'Wild Predator Ambush',
-              detail: `${actorName} knocked back ${curr} → Tile ${biteTarget}!`,
-            });
             await engine.playLionBiteEffect(owner, curr, false, () => {
               if (matchIdRef.current === currentMatchId && !pausedRef.current) {
                 soundEngine.playLionBiteImpact();
@@ -2552,7 +2542,17 @@ export default function App() {
               await engine.animateTokenStep(owner, curr, 0xfb923c, 235);
               if (!(await waitWhilePaused(currentMatchId))) return;
             }
-            setDramaticEvent(null);
+            setDramaticEvent({
+              kind: 'lion',
+              title: owner === 'rival' ? 'RIVAL LION BITE!' : 'LION BITE!',
+              reason: chainSourceLabel
+                ? chainSourceLabel + ' → Tile ' + curr
+                : owner === 'rival'
+                ? 'Rival Ambushed!'
+                : 'Wild Predator Ambush',
+              detail: actorName + ' retreated to Tile ' + biteTarget + '!',
+            });
+            window.setTimeout(() => setDramaticEvent(null), 1500);
           }
           break;
         } else if (landed.type === 'cobra') {
