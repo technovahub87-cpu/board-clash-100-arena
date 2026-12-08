@@ -1412,6 +1412,80 @@ export class ArenaEngine {
     }).catch(() => {
       // Decorative scenery is optional; never block or replace the playable board.
     });
+    // A second, low-profile U-shaped prop line adds the near layer without
+    // entering the playable tiles or filling the open space behind the outer U.
+    this.loadNearWorldAccents(theme, requestId);
+  }
+
+  private loadNearWorldAccents(theme: LevelTheme, requestId: number) {
+    const nearAssetsByStyle: Record<LevelTheme['sceneryStyle'], string[]> = {
+      savanna: ['/assets/board/scene-decor/nature/bush_large.glb','/assets/board/scene-decor/nature/rock-cluster-01.glb','/assets/board/scene-decor/nature/grass.glb'],
+      jungle: ['/assets/board/scene-decor/nature/bush3_1.glb','/assets/board/scene-decor/nature/grass_1.glb','/assets/board/scene-decor/nature/rock-cluster-01.glb'],
+      comic: ['/assets/board/scene-decor/ruins-details/Candles_1.glb','/assets/board/scene-decor/ruins-details/rubble-pile.glb','/assets/board/scene-decor/ruins-details/broken-column.glb'],
+      temple: ['/assets/board/scene-decor/ruins-details/tourch.glb','/assets/board/scene-decor/ruins-details/Candles_2.glb','/assets/board/scene-decor/ruins-details/stone-lantern.glb'],
+      canyon: ['/assets/board/scene-decor/nature/Rock_A.glb','/assets/board/scene-decor/nature/rock_large.glb','/assets/board/scene-decor/nature/dead_tree_1.glb'],
+      village: ['/assets/board/scene-decor/village-details/lamp_post.glb','/assets/board/scene-decor/village-details/barrel.glb','/assets/board/scene-decor/village-details/wooden-fence-01.glb'],
+      pirate: ['/assets/board/scene-decor/village-details/barrel.glb','/assets/board/scene-decor/village-details/crate.glb','/assets/board/scene-decor/medieval-kingdom/flag_round.glb'],
+      aurora: ['/assets/board/scene-decor/nature/bush_small.glb','/assets/board/scene-decor/nature/rock_small.glb','/assets/board/scene-decor/nature/pine-tree-01.glb'],
+      sky: ['/assets/board/scene-decor/medieval-kingdom/flag_blue.glb','/assets/board/scene-decor/medieval-kingdom/flag_gothic.glb','/assets/board/scene-decor/ruins-details/stone-lantern.glb'],
+      arcade: ['/assets/board/scene-decor/medieval-kingdom/flag_blue.glb','/assets/board/scene-decor/medieval-kingdom/flag_gothic.glb','/assets/board/scene-decor/ruins-details/stone-lantern.glb'],
+      ruins: ['/assets/board/scene-decor/ruins-details/stone-lantern.glb','/assets/board/scene-decor/ruins-details/Candles_1.glb','/assets/board/scene-decor/ruins-details/rubble-pile.glb'],
+      volcanic: ['/assets/board/scene-decor/ruins-details/stone-lantern.glb','/assets/board/scene-decor/ruins-details/SKULL.glb','/assets/board/scene-decor/ruins-details/rubble-pile.glb'],
+      crystal: ['/assets/board/scene-decor/nature/rock_small.glb','/assets/board/scene-decor/nature/bush_small.glb','/assets/board/scene-decor/nature/pine-tree-01.glb'],
+    };
+    const anchors = [
+      { x: -18.2, z: 10.5 }, { x: -18.5, z: 0 }, { x: -18.2, z: -10.5 },
+      { x: -12, z: -18.2 }, { x: -4, z: -18.8 }, { x: 4, z: -18.8 }, { x: 12, z: -18.2 },
+      { x: 18.2, z: -10.5 }, { x: 18.5, z: 0 }, { x: 18.2, z: 10.5 },
+    ];
+    const paths = nearAssetsByStyle[theme.sceneryStyle] ?? nearAssetsByStyle.sky;
+    Promise.all(anchors.map((_, index) => {
+      const path = paths[(index + theme.id) % paths.length];
+      let promise = this.environmentAssetPromises.get(path);
+      if (!promise) {
+        promise = this.tokenGltfLoader.loadAsync(path).then((gltf) => gltf.scene);
+        this.environmentAssetPromises.set(path, promise);
+        promise.catch(() => this.environmentAssetPromises.delete(path));
+      }
+      return promise.then((template) => ({ template, path })).catch(() => null);
+    })).then((loaded) => {
+      if (this.disposed || requestId !== this.environmentRequestId) return;
+      loaded.forEach((entry, index) => {
+        if (!entry) return;
+        const model = entry.template.clone(true);
+        model.name = `level-${theme.id}-near-accent-${index}`;
+        model.traverse((object) => {
+          const mesh = object as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          mesh.geometry = mesh.geometry.clone();
+          const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          const clones = materials.map((material) => material.clone());
+          mesh.material = Array.isArray(mesh.material) ? clones : clones[0];
+          mesh.castShadow = false;
+          mesh.receiveShadow = false;
+          mesh.frustumCulled = true;
+        });
+        model.updateMatrixWorld(true);
+        const bounds = new THREE.Box3().setFromObject(model);
+        if (bounds.isEmpty()) return;
+        const size = bounds.getSize(new THREE.Vector3());
+        const center = bounds.getCenter(new THREE.Vector3());
+        const maxDimension = Math.max(size.x, size.y, size.z, 0.001);
+        const fitScale = Math.min(1.7, 2.55 / maxDimension);
+        const anchor = anchors[index];
+        model.scale.setScalar(fitScale);
+        model.rotation.y = ((theme.id + index) % 8) * Math.PI / 4;
+        model.position.set(
+          anchor.x - center.x * fitScale,
+          -0.66 - bounds.min.y * fitScale,
+          anchor.z - center.z * fitScale
+        );
+        this.environmentGroup.add(model);
+      });
+      this.environmentGroup.visible = this.environmentGroup.children.length > 0;
+    }).catch(() => {
+      // Near-layer props are optional and must never interrupt the board.
+    });
   }
 
   /** Uses the uploaded production chest GLB on treasure tiles instead of placeholder boxes. */
