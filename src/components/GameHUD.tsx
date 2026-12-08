@@ -127,6 +127,17 @@ export const GameHUD: React.FC<GameHUDProps> = ({
   const [statusOpen, setStatusOpen] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia('(orientation: landscape)').matches || window.innerWidth >= 768 : true
   );
+  const [bannerVisible, setBannerVisible] = useState(Boolean(statusBanner));
+  useEffect(() => {
+    if (!statusBanner) {
+      setBannerVisible(false);
+      return;
+    }
+    setBannerVisible(true);
+    const dismissTimer = window.setTimeout(() => setBannerVisible(false), 1050);
+    return () => window.clearTimeout(dismissTimer);
+  }, [statusBanner]);
+
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [actionPodCompact, setActionPodCompact] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia('(max-width: 900px) and (orientation: landscape)').matches : false
@@ -402,8 +413,8 @@ export const GameHUD: React.FC<GameHUDProps> = ({
       </div>
 
       {/* Top-Center Event Status Strip (never blocks Tiles 1-20 or side controls) */}
-      {statusBanner && (
-        <div className="pointer-events-none fixed left-1/2 top-2.5 sm:top-3.5 -translate-x-1/2 z-20 max-w-[min(32rem,calc(100vw-27rem))] hidden md:flex justify-center">
+      {statusBanner && bannerVisible && (
+        <div className="astra-quick-status-banner pointer-events-none fixed left-1/2 top-2.5 sm:top-3.5 -translate-x-1/2 z-20 max-w-[min(32rem,calc(100vw-27rem))] hidden md:flex justify-center">
           <div className="rounded-lg border border-slate-700/80 bg-[#0a1024]/92 px-3 py-1.5 text-xs font-medium text-slate-100 shadow-lg text-center line-clamp-2 leading-snug">
             {statusBanner}
           </div>
