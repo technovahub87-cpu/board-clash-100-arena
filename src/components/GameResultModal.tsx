@@ -65,7 +65,7 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
   return (
     <div className="astra-result-backdrop pointer-events-none fixed inset-0 z-40 flex items-center justify-end bg-[#060918]/18 p-2.5 sm:p-4">
       <div
-        className={`pointer-events-auto w-full max-w-[min(390px,94vw)] max-h-[92dvh] overflow-y-auto rounded-2xl border bg-[#0d142c]/96 p-4 sm:p-5 shadow-[0_24px_80px_rgba(0,0,0,.62)] backdrop-blur-xl ${
+        className={`astra-result-card pointer-events-auto w-full max-w-[min(390px,94vw)] max-h-[92dvh] overflow-y-auto rounded-2xl border bg-[#0d142c]/96 p-4 sm:p-5 shadow-[0_24px_80px_rgba(0,0,0,.62)] backdrop-blur-xl ${
           isBossWin
             ? 'border-amber-300 shadow-amber-500/20'
             : isWin
@@ -73,7 +73,7 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
             : 'border-rose-500/40'
         }`}
       >
-        <div className="flex flex-col items-center text-center">
+        <div className="astra-result-header flex flex-col items-center text-center">
           <div
             className={`mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border ${
               isBossWin
@@ -123,7 +123,7 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
           )}
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-3 border-y border-slate-800 py-4 text-left">
+        <div className="astra-result-stats mt-5 grid grid-cols-2 gap-3 border-y border-slate-800 py-4 text-left">
           <div>
             <div className="text-xs text-slate-400">Coins Earned</div>
             <div className="font-mono-num text-lg font-bold text-amber-300 inline-flex items-center gap-1.5">
@@ -154,7 +154,7 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
           </div>
         </div>
 
-        <div className="mt-5 flex flex-col gap-2.5">
+        <div className="astra-result-actions mt-5 flex flex-col gap-2.5">
           {isWin ? (
             <div className="flex flex-col gap-2">
               <button
