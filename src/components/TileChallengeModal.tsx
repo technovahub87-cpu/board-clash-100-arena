@@ -24,6 +24,7 @@ import {
 } from '../utils/tileChallenges';
 import { VisualCardArt } from './VisualCardArt';
 import { PuzzleCardArt } from './PuzzleCardArt';
+import { RiddleCardArt } from './RiddleCardArt';
 
 interface TileChallengeModalProps {
   visible: boolean;
@@ -546,6 +547,8 @@ export const TileChallengeModal: React.FC<TileChallengeModalProps> = ({
         {/* Optional Visual Identification Artwork */}
         {activeVisualId && <VisualCardArt visualId={activeVisualId} />}
         {data.kind === 'puzzle' && <PuzzleCardArt category={data.categoryLabel} />}
+        {data.kind === 'riddle' && !data.visualId && <RiddleCardArt category={data.subCategory} />}
+        {data.kind === 'clash' && data.blitzQuiz && !data.blitzQuiz.visualId && <RiddleCardArt category={data.blitzQuiz.subCategory} />}
 
         {/* Prompt Card */}
         <div className="astra-challenge-prompt rounded-xl border border-slate-700/80 bg-[#111c3d] px-4 py-3 text-center shrink-0">
