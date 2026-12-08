@@ -128,9 +128,15 @@ export const GameHUD: React.FC<GameHUDProps> = ({
     typeof window !== 'undefined' ? window.matchMedia('(orientation: landscape)').matches || window.innerWidth >= 768 : true
   );
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [actionPodCompact, setActionPodCompact] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 900px) and (orientation: landscape)').matches : false
+  );
 
   useEffect(() => {
-    const syncOrientationLayout = () => setStatusOpen(window.matchMedia('(orientation: landscape)').matches || window.innerWidth >= 768);
+    const syncOrientationLayout = () => {
+      setStatusOpen(window.matchMedia('(orientation: landscape)').matches || window.innerWidth >= 768);
+      setActionPodCompact(window.matchMedia('(max-width: 900px) and (orientation: landscape)').matches);
+    };
     window.addEventListener('resize', syncOrientationLayout, { passive: true });
     window.addEventListener('orientationchange', syncOrientationLayout, { passive: true });
     return () => { window.removeEventListener('resize', syncOrientationLayout); window.removeEventListener('orientationchange', syncOrientationLayout); };
@@ -397,10 +403,20 @@ export const GameHUD: React.FC<GameHUDProps> = ({
 
       {/* Side ROLL DICE Action Pod (Right edge on desktop, wide bottom dock on mobile) */}
       <aside
-        className={`astra-roll-dice-pod pointer-events-auto fixed right-2.5 bottom-2.5 sm:right-4 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 w-48 rounded-2xl border bg-[#0a1024]/95 p-2.5 shadow-2xl flex flex-col gap-2 transition-colors ${
+        className={`astra-roll-dice-pod ${actionPodCompact ? 'is-compact' : ''} pointer-events-auto fixed right-2.5 bottom-2.5 sm:right-4 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 w-48 rounded-2xl border bg-[#0a1024]/95 p-2.5 shadow-2xl flex flex-col gap-2 transition-colors ${
           isFinalStretch ? 'border-rose-400/80' : 'border-slate-700/90'
         }`}
       >
+        <button
+          type="button"
+          className="astra-action-toggle"
+          onClick={() => setActionPodCompact((value) => !value)}
+          aria-label={actionPodCompact ? 'Expand game controls' : 'Minimize game controls'}
+          aria-expanded={!actionPodCompact}
+          title={actionPodCompact ? 'Expand controls' : 'Minimize controls'}
+        >
+          {actionPodCompact ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+        </button>
         {isFinalStretch && (
           <div className="flex items-center justify-center gap-1 rounded-md border border-rose-500/40 bg-rose-950/60 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-rose-200">
             <Flame className="h-2.5 w-2.5 text-amber-300 shrink-0" />
@@ -453,7 +469,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
           type="button"
           onClick={onRollDice}
           disabled={!canPlayerAct}
-          className={`flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-3 font-display text-sm font-bold tracking-wide transition-all cursor-pointer ${
+          className={`astra-roll-primary flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-3 font-display text-sm font-bold tracking-wide transition-all cursor-pointer ${
             canPlayerAct
               ? isBonusSixRoll
                 ? 'bg-emerald-400 text-slate-950 shadow-lg hover:bg-emerald-300 active:scale-[0.97]'
@@ -462,7 +478,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
           }`}
         >
           <Dices className="h-4 w-4" />
-          <span>
+          <span className="astra-roll-label">
             {isPaused
               ? 'PAUSED'
               : turn === 'rival'
