@@ -1361,7 +1361,7 @@ export class ArenaEngine {
         const anchor = perimeter[index % perimeter.length];
         // Each individual level rotates its landmark ring a little, so the
         // same world family gets a fresh silhouette across its ten stages.
-        const stageRotation = 0; // Keep every landmark on the visible foreground side at all 100 levels.
+        const stageRotation = ((theme.id - 1) % 10) * (Math.PI / 45);
         const stageCos = Math.cos(stageRotation);
         const stageSin = Math.sin(stageRotation);
         const anchorX = anchor.x * stageCos - anchor.z * stageSin;
