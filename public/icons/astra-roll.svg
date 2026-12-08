@@ -1,9 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#07152f"/><stop offset="1" stop-color="#172b61"/></linearGradient><linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff1a8"/><stop offset=".48" stop-color="#f8c84e"/><stop offset="1" stop-color="#a85d12"/></linearGradient><radialGradient id="glow"><stop stop-color="#38bdf8" stop-opacity=".55"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient></defs>
-<rect width="512" height="512" rx="112" fill="url(#bg)"/><circle cx="256" cy="245" r="205" fill="url(#glow)"/>
-<path d="M105 344 155 260 214 302 274 184 339 264 402 205 419 350Z" fill="#10244c" stroke="#6dd8f5" stroke-width="9" stroke-linejoin="round"/>
-<path d="m145 212 39-70 44 56 30-87 40 87 54-53 24 67-54-20-26 35-39-41-34 57-39-39-31 33Z" fill="url(#gold)" stroke="#fff0a6" stroke-width="8" stroke-linejoin="round"/>
-<path d="M126 354h260v48H126z" rx="12" fill="url(#gold)" stroke="#fff1b5" stroke-width="8"/>
-<text x="256" y="386" text-anchor="middle" font-family="Georgia,serif" font-size="37" font-weight="bold" fill="#17203b">AR</text>
-<circle cx="105" cy="120" r="8" fill="#fff"/><circle cx="406" cy="104" r="6" fill="#fff"/><circle cx="420" cy="420" r="7" fill="#67e8f9"/>
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#06152f"/><stop offset=".55" stop-color="#102957"/><stop offset="1" stop-color="#171b4b"/></linearGradient>
+ <radialGradient id="halo"><stop stop-color="#1e78b9" stop-opacity=".6"/><stop offset="1" stop-color="#1e78b9" stop-opacity="0"/></radialGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff2b0"/><stop offset=".45" stop-color="#f6c451"/><stop offset="1" stop-color="#a95d17"/></linearGradient>
+ <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b8f5ff"/><stop offset="1" stop-color="#24bce9"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<circle cx="256" cy="235" r="218" fill="url(#halo)"/>
+<g fill="#d9efff"><circle cx="76" cy="92" r="4"/><circle cx="425" cy="112" r="3"/><circle cx="432" cy="414" r="4"/><circle cx="104" cy="395" r="2.5"/></g>
+<ellipse cx="256" cy="278" rx="190" ry="142" fill="none" stroke="#d6c58b" stroke-width="5" opacity=".72" transform="rotate(-18 256 278)"/>
+<text x="256" y="180" text-anchor="middle" font-family="Georgia,serif" font-size="67" font-weight="bold" letter-spacing="-3" fill="url(#gold)" stroke="#70401c" stroke-width="2" paint-order="stroke">ASTRA</text>
+<text x="256" y="244" text-anchor="middle" font-family="Georgia,serif" font-size="76" font-weight="bold" letter-spacing="-2" fill="url(#cyan)" stroke="#082b57" stroke-width="3" paint-order="stroke">ROLL</text>
+<g filter="url(#glow)" transform="translate(256 350) rotate(-9)">
+ <rect x="-92" y="-75" width="184" height="150" rx="28" fill="url(#gold)" stroke="#fff0ad" stroke-width="7"/>
+ <circle cx="-42" cy="-28" r="12" fill="#10244b"/><circle cx="42" cy="28" r="12" fill="#10244b"/><circle cx="0" cy="0" r="12" fill="#10244b"/>
+</g>
+<text x="256" y="472" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="700" letter-spacing="5" fill="#d6e9ff">ROLL · MOVE · CONQUER</text>
 </svg>
