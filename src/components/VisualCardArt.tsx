@@ -177,14 +177,14 @@ export const VisualCardArt: React.FC<{ visualId: VisualCardId }> = ({ visualId }
   const photo = LOCAL_PHOTO_MAP[visualId];
 
   return (
-    <div className="relative h-32 sm:h-36 w-full overflow-hidden rounded-xl border border-cyan-400/35 bg-slate-900 shadow-inner">
+    <div className="astra-visual-card relative h-[clamp(168px,30dvh,250px)] w-full shrink-0 overflow-hidden rounded-2xl border-2 border-amber-300/45 bg-[radial-gradient(ellipse_at_50%_20%,rgba(56,189,248,.18),transparent_60%),linear-gradient(145deg,#172554,#071326_62%,#25153d)] shadow-[0_14px_36px_rgba(0,0,0,.42),inset_0_1px_rgba(255,255,255,.16)]">
       {photo && !imgFailed ? (
         <img
           src={photo.src}
           alt={photo.alt}
           referrerPolicy="no-referrer"
           onError={() => setImgFailed(true)}
-          className="h-full w-full object-cover object-center"
+          className="relative z-10 h-full w-full object-contain object-center p-1.5 drop-shadow-[0_10px_18px_rgba(0,0,0,.48)]"
         />
       ) : (
         <FallbackOrSvgArt id={visualId} />
