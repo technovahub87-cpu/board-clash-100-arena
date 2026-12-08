@@ -805,6 +805,12 @@ export class ArenaEngine {
   public loadLevel(tiles: TileData[], theme: LevelTheme) {
     this.tiles = tiles;
     this.currentTheme = theme;
+    // Biome-tinted atmospheric depth separates the board, landmarks and far horizon.
+    // Keep density restrained so every tile number stays crisp and readable.
+    this.scene.fog = new THREE.FogExp2(
+      theme.fogHex,
+      Math.min(0.0048, Math.max(0.0018, theme.fogDensity * 0.42))
+    );
     // Each ten-level world gets its own cinematic lighting palette.
     this.keyLight.color.setHex(theme.keyLightHex);
     this.keyLight.intensity = theme.keyLightIntensity;
