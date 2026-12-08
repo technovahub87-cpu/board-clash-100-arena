@@ -1479,3 +1479,29 @@
     flex: 0 0 auto !important;
   }
 }
+
+
+/* Boss arenas: reserve the top-right for Missions/Pause and keep the full
+   dice + boss-health stack anchored in the lower-right safe area. */
+@media screen and (max-width: 900px) and (orientation: landscape) {
+  .astra-roll-dice-pod:has(.astra-boss-mini-hud) {
+    top: auto !important;
+    right: max(10px, env(safe-area-inset-right)) !important;
+    bottom: max(8px, env(safe-area-inset-bottom)) !important;
+    left: auto !important;
+    transform: none !important;
+    width: clamp(168px, 21vw, 194px) !important;
+    max-height: min(58dvh, calc(100dvh - 82px - env(safe-area-inset-top) - env(safe-area-inset-bottom))) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    z-index: 90 !important;
+  }
+  .astra-roll-dice-pod:has(.astra-boss-mini-hud) .astra-boss-mini-hud {
+    flex: 0 0 auto;
+    border-radius: 10px;
+    padding: 7px 8px !important;
+    border: 1px solid rgba(251,113,133,.42);
+    background: linear-gradient(135deg,rgba(75,12,32,.72),rgba(15,19,44,.96));
+  }
+}
